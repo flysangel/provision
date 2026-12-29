@@ -77,7 +77,7 @@
 
 **Independent Test**: 以正確、違反共同規矩、第二次結果不同的腳本分別執行離線檢查與實測判定。
 
-- [ ] T018 [US2] 在 `tools/environments/__init__.py` 定義環境介面（建立、複製檔案、執行指令、清除、缺少工具、映像識別、時限），並在 `tools/environments/local.py` 實作只在暫存目錄執行的本機版本（research.md R11）
+- [X] T018 [US2] 在 `tools/environments/__init__.py` 定義環境介面（建立、複製檔案、執行指令、清除、缺少工具、映像識別、時限），並在 `tools/environments/local.py` 實作只在暫存目錄執行的本機版本（research.md R11）
 - [ ] T019 [P] [US2] 依 `contracts/script-contract.md`「離線檢查的規則」在 `tools/check.py` 實作全部代號，檢查完全部檔案才結束；測試寫在 `tests/test_check.py`（US2-1、US2-7、US2-8）
 - [ ] T020 [P] [US2] 在 `tools/judge.py` 實作 `test` 命令：組成與下載整組相同結構的腳本組、每支腳本與系統版本用全新環境、執行與驗證各兩次、比對 `state:` 行、總時限、指紋改變判失敗、失敗也清除、`--script` 過濾、寫入紀錄（`data-model.md`「結果的決定」）；測試寫在 `tests/test_judge.py`（US2-3 到 US2-6、US2-10 到 US2-12）
 - [ ] T021 [P] [US2] 在 `tools/environments/container.py` 實作 Podman 容器層（research.md R8：digest、`--cgroups=disabled`），缺少工具時回報失敗；以指令替身測試，寫在 `tests/test_env_container.py`
