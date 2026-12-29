@@ -63,8 +63,8 @@
 - [X] T012 [P] [US1] 依 `contracts/script-contract.md` 在 `linux/lib/common.sh` 實作 `provision_run`、`provision_require_root`、`provision_ok`、`provision_skip`、`provision_die`，以及非由入口啟動時改經 `run.sh` 重新執行（research.md R5、R6）
 - [X] T013 [P] [US1] 建立 `linux/alpine/demo-base.sh`、`linux/alpine/demo-base.verify.sh`、`linux/alpine/demo-chain.sh`、`linux/alpine/demo-chain.verify.sh`：依 `contracts/script-contract.md`，只寫 `/var/lib/provision-demo/`，`demo-chain` 串接 `demo-base`，宣告三種環境且 `demo-chain` 為 `image-build yes`，驗證腳本輸出 `state:` 行
 - [X] T014 [P] [US1] 建立 `linux/ubuntu/demo-base.sh`、`linux/ubuntu/demo-base.verify.sh`、`linux/ubuntu/demo-chain.sh`、`linux/ubuntu/demo-chain.verify.sh`，內容要求與 `linux/alpine/` 的示範腳本相同
-- [ ] T015 [US1] 在 `linux/run.sh` 實作參數解析、`--help`、支援版本清單、系統版本、x86-64 與發行版檢查，以及檢查通過後才補裝 bash、curl、CA 憑證（`contracts/access-cli.md` 行為順序 1 到 3、research.md R2）
-- [ ] T016 [US1] 在 `linux/run.sh` 實作決定版本、版本行、暫存目錄、下載與比對 `SHA256SUMS`、交給該版的 `run.sh`、串接沿用、整組目錄內執行（讀 `VERSION`），以及把 `download` 交給 `linux/lib/download.sh`（先比對校驗碼）；欄位依 `data-model.md` 一趟執行.版本、一趟執行.來源、一趟執行.校驗碼清單、一趟執行.已取得的檔案
+- [X] T015 [US1] 在 `linux/run.sh` 實作參數解析、`--help`、支援版本清單、系統版本、x86-64 與發行版檢查，以及檢查通過後才補裝 bash、curl、CA 憑證（`contracts/access-cli.md` 行為順序 1 到 3、research.md R2）
+- [X] T016 [US1] 在 `linux/run.sh` 實作決定版本、版本行、暫存目錄、下載與比對 `SHA256SUMS`、交給該版的 `run.sh`、串接沿用、整組目錄內執行（讀 `VERSION`），以及把 `download` 交給 `linux/lib/download.sh`（先比對校驗碼）；欄位依 `data-model.md` 一趟執行.版本、一趟執行.來源、一趟執行.校驗碼清單、一趟執行.已取得的檔案
 - [ ] T017 [US1] 執行 `uv run python -m tools index` 產生 `linux/alpine/index.tsv`、`linux/ubuntu/index.tsv`、`docs/scripts.md`，並讓 `tests/test_run_access.py` 與 `tests/test_version_rules.py` 全部通過
 
 **Checkpoint**: US1 可用本機 HTTP 伺服器獨立驗證。
