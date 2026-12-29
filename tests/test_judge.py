@@ -2,6 +2,7 @@
 
 import argparse
 import contextlib
+import hashlib
 import io
 import shutil
 import tempfile
@@ -57,6 +58,8 @@ class RecordingSession(LocalSession):
         )
         version = files / "set" / "VERSION"
         self.owner.version = version.read_text(encoding="utf-8") if version.exists() else None
+        sums = files / "set" / "SHA256SUMS"
+        self.owner.sums = sums.read_text(encoding="utf-8") if sums.exists() else None
         super().close()
 
 
@@ -189,6 +192,8 @@ class JudgeTest(unittest.TestCase):
         self.assertEqual(set(files), expected)
         self.assertEqual({mode & 0o100 for name, mode in files.items() if name.endswith(".sh")}, {0o100})
         self.assertEqual(environment.version, "0.0.0-dev\n指定\n")
+        digest = hashlib.sha256(environment.version.encode()).hexdigest()
+        self.assertIn(f"{digest}  VERSION", environment.sums.splitlines())
 
     def test_chained_script(self):
         self.add("base")

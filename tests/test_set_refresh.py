@@ -56,7 +56,7 @@ def snapshot(directory: Path) -> dict[str, tuple[bytes | None, int]]:
 
 
 def write_copy(target: Path, existing: dict) -> None:
-    """依案例建立舊複本。"""
+    """依案例建立舊複本；manifest 沒有列 VERSION 時，補上未修改的 VERSION。"""
 
     def write(path: str, content: str) -> None:
         file = target / path
@@ -64,15 +64,17 @@ def write_copy(target: Path, existing: dict) -> None:
         file.write_bytes(content.encode())
 
     target.mkdir()
-    for path, content in existing["files"].items():
+    manifest, files = existing["manifest"], existing["files"]
+    if manifest is not None and "VERSION" not in manifest:
+        manifest = manifest | {"VERSION": "1.0.0\n指定\n"}
+        files = files | {"VERSION": manifest["VERSION"]}
+    for path, content in files.items():
         write(path, content)
-    manifest = existing["manifest"]
     if manifest is not None:
         write(
             "SHA256SUMS",
             "".join(f"{hashlib.sha256(manifest[p].encode()).hexdigest()}  {p}\n" for p in sorted(manifest)),
         )
-        write("VERSION", "1.0.0\n指定\n")
 
 
 @dataclass
@@ -210,7 +212,7 @@ class SetRefreshTest(unittest.TestCase):
         self.assertEqual(files["VERSION"].decode(), f"{VERSION}\n{source}\n")
 
         sums = [line.split("  ", 1) for line in files["SHA256SUMS"].decode().splitlines()]
-        self.assertEqual(sorted(path for _, path in sums), sorted(published))
+        self.assertEqual(sorted(path for _, path in sums), sorted([*published, "VERSION"]))
         for digest, path in sums:
             self.assertEqual(digest, hashlib.sha256(files[path]).hexdigest(), path)
 

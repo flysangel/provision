@@ -35,4 +35,6 @@
 | `expect.modified`、`expect.missing`、`expect.extra` | `stop` 時列出的路徑，依字母排序 |
 
 `manifest` 是舊複本下載時的內容，測試程式由它產生 `SHA256SUMS`；`null` 表示舊複本沒有該檔案，此時全部檔案都是多出的。
+下載的整組一定有 `VERSION` 並列在清單內：`manifest` 不是 `null` 且沒有列 `VERSION` 時，測試程式 MUST 在舊複本與清單補上
+同一份未修改的 `VERSION`；要測 `VERSION` 被修改或缺少的案例，在 `manifest` 明列它。
 `stop` 與 `fail` 之後，原有內容 MUST 完全不變。

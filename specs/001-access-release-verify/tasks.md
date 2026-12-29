@@ -177,4 +177,4 @@ US5：T031（只有一項；與 US3、US4 改不同檔案）
 
 ## Phase 9: Convergence
 
-- [ ] T034 在 `linux/lib/download.sh` 讓下載的整組的 `VERSION` 也受修改檢查：把它的校驗碼列入該組的 `SHA256SUMS`，不再無條件視為已知檔案，使 `VERSION` 被修改或缺少時以結束碼 5 停止、列在「修改」或「缺少」且原有內容不變，`--force` 時才換新；`tools/scripts.py` 的 `set_manifest` 與 `tools/judge.py` 組成的整組維持與下載整組相同的結構；在 `tests/test_set_refresh.py` 補上 `VERSION` 被修改、缺少與指定覆蓋的測試，並讓既有案例的舊複本符合新的清單內容（目前修改 `VERSION` 後重新下載會以結束碼 0 直接蓋掉修改）per FR-007、SC-006、US4/AC3 (partial)
+- [X] T034 在 `linux/lib/download.sh` 讓下載的整組的 `VERSION` 也受修改檢查：把它的校驗碼列入該組的 `SHA256SUMS`，不再無條件視為已知檔案，使 `VERSION` 被修改或缺少時以結束碼 5 停止、列在「修改」或「缺少」且原有內容不變，`--force` 時才換新；`tools/scripts.py` 的 `set_manifest` 與 `tools/judge.py` 組成的整組維持與下載整組相同的結構；在 `tests/test_set_refresh.py` 補上 `VERSION` 被修改、缺少與指定覆蓋的測試，並讓既有案例的舊複本符合新的清單內容（目前修改 `VERSION` 後重新下載會以結束碼 0 直接蓋掉修改）per FR-007、SC-006、US4/AC3 (partial)

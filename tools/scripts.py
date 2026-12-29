@@ -206,9 +206,10 @@ def manifest(root: Path) -> str:
     return "".join(f"{_sha256(root / 'linux' / f)}  linux/{f}\n" for f in published_files(root))
 
 
-def set_manifest(root: Path, distro: str) -> str:
-    """下載的整組內的 SHA256SUMS，路徑相對於該組的目錄。"""
-    return "".join(f"{_sha256(root / 'linux' / f)}  {f}\n" for f in published_files(root, distro))
+def set_manifest(root: Path, distro: str, version: str) -> str:
+    """下載的整組內的 SHA256SUMS，路徑相對於該組的目錄；version 是 VERSION 檔的內容。"""
+    files = "".join(f"{_sha256(root / 'linux' / f)}  {f}\n" for f in published_files(root, distro))
+    return f"{files}{hashlib.sha256(version.encode()).hexdigest()}  VERSION\n"
 
 
 def supported_platforms(root: Path) -> list[str]:

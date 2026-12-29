@@ -151,8 +151,12 @@ class ScriptsTest(unittest.TestCase):
         )
         self.assertEqual(lines[1].split("  ")[0], hashlib.sha256(b"# common\n").hexdigest())
         self.assertEqual(
-            [line.split("  ")[1] for line in scripts.set_manifest(self.root, "ubuntu").splitlines()],
-            ["lib/common.sh", "run.sh", "ubuntu/a.sh", "ubuntu/index.tsv"],
+            [line.split("  ")[1] for line in scripts.set_manifest(self.root, "ubuntu", "1.0.0\n").splitlines()],
+            ["lib/common.sh", "run.sh", "ubuntu/a.sh", "ubuntu/index.tsv", "VERSION"],
+        )
+        self.assertEqual(
+            scripts.set_manifest(self.root, "ubuntu", "1.0.0\n").splitlines()[-1],
+            f"{hashlib.sha256(b'1.0.0' + bytes([10])).hexdigest()}  VERSION",
         )
 
     def test_supported_platforms(self):

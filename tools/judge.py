@@ -43,7 +43,7 @@ def _build_stage(root: Path, script: Script, stage: Path) -> None:
     for name in published_files(root, script.distro):
         put(f"set/{name}", (root / "linux" / name).read_bytes())
     put("set/VERSION", VERSION.encode())
-    put("set/SHA256SUMS", set_manifest(root, script.distro).encode())
+    put("set/SHA256SUMS", set_manifest(root, script.distro, VERSION).encode())
     put(f"verify/{script.verify_path}", (root / "linux" / script.verify_path).read_bytes())
 
 

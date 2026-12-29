@@ -31,9 +31,6 @@ check_target() {
     mapfile -t lines <"$target/SHA256SUMS" || die 4 "無法讀取 $target/SHA256SUMS"
     # 索引加上 /，避免空字串或特殊檔名造成錯誤
     listed["/SHA256SUMS"]=1
-    if is_plain_file "$target/VERSION"; then
-      listed["/VERSION"]=1
-    fi
   fi
 
   for line in "${lines[@]}"; do
@@ -164,9 +161,14 @@ for path in "${paths[@]}"; do
   install_file "$PROVISION_RUN_DIR/$path" "$stage/new/$path" "$mode" || die 4 "無法寫入 $path"
 done
 install_file "$PROVISION_RUN_DIR/VERSION" "$stage/new/VERSION" 0644 || die 4 "無法寫入 VERSION"
-for i in "${!paths[@]}"; do
-  printf '%s  %s\n' "${sums[i]}" "${paths[i]}"
-done >"$stage/new/SHA256SUMS" || die 4 "無法寫入 SHA256SUMS"
+# VERSION 也列入清單，修改或缺少時同樣會停止
+version_sum=$(sha256sum <"$stage/new/VERSION") || die 4 "無法計算 VERSION 的校驗碼"
+{
+  for i in "${!paths[@]}"; do
+    printf '%s  %s\n' "${sums[i]}" "${paths[i]}"
+  done
+  printf '%s  VERSION\n' "${version_sum%% *}"
+} >"$stage/new/SHA256SUMS" || die 4 "無法寫入 SHA256SUMS"
 chmod 0644 "$stage/new/SHA256SUMS" || die 4 "無法寫入 SHA256SUMS"
 
 # 4. 下載期間舊複本可能被修改，替換前再檢查一次
