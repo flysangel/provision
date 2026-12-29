@@ -96,8 +96,8 @@
 
 **Independent Test**: 以三支有串接關係的腳本，在紀錄齊全、缺一筆、實測後又修改三種情況執行發佈步驟。
 
-- [ ] T026 [US3] 在 `tools/release.py` 實作 `affected` 與 `release` 的四步核對（`contracts/tools-cli.md`「release」、research.md R15、R17），欄位依 `data-model.md` 發佈版本.版本號、發佈版本.是否不相容、發佈版本.有改動的腳本、發佈版本.受影響的腳本；無法得知上一版時失敗；測試寫在 `tests/test_release.py`，使用暫時的 git repo 與 `gh` 替身（US3-1 到 US3-4、US3-6 到 US3-8）
-- [ ] T027 [US3] 在 `tools/release.py` 實作說明與附件、`--dry-run`、以 `gh release create` 發佈並標為最新，欄位依 `data-model.md` 發佈版本.說明、發佈版本.附件；在 `tests/test_release.py` 補上 US3-5，含說明列出對應的 Alpine 版本
+- [X] T026 [US3] 在 `tools/release.py` 實作 `affected` 與 `release` 的四步核對（`contracts/tools-cli.md`「release」、research.md R15、R17），欄位依 `data-model.md` 發佈版本.版本號、發佈版本.是否不相容、發佈版本.有改動的腳本、發佈版本.受影響的腳本；無法得知上一版時失敗；測試寫在 `tests/test_release.py`，使用暫時的 git repo 與 `gh` 替身（US3-1 到 US3-4、US3-6 到 US3-8）
+- [X] T027 [US3] 在 `tools/release.py` 實作說明與附件、`--dry-run`、以 `gh release create` 發佈並標為最新，欄位依 `data-model.md` 發佈版本.說明、發佈版本.附件；在 `tests/test_release.py` 補上 US3-5，含說明列出對應的 Alpine 版本
 
 **Checkpoint**: US3 由單元測試獨立驗證，不建立真正的 Release。
 
