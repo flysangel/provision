@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "沒有舊複本時建立",
+      "existing": null,
+      "force": false,
+      "expect": {"action": "replace"}
+    },
+    {
+      "name": "沒有舊複本且指定覆蓋時建立",
+      "existing": null,
+      "force": true,
+      "expect": {"action": "replace"}
+    },
+    {
+      "name": "未修改的舊複本直接換新",
+      "existing": {
+        "manifest": {"run.sh": "old entry\n", "ubuntu/a.sh": "old a\n"},
+        "files": {"run.sh": "old entry\n", "ubuntu/a.sh": "old a\n"}
+      },
+      "force": false,
+      "expect": {"action": "replace"}
+    },
+    {
+      "name": "未修改的舊複本且指定覆蓋時換新",
+      "existing": {
+        "manifest": {"run.sh": "old entry\n"},
+        "files": {"run.sh": "old entry\n"}
+      },
+      "force": true,
+      "expect": {"action": "replace"}
+    },
+    {
+      "name": "有修改的檔案時停止",
+      "existing": {
+        "manifest": {"run.sh": "old entry\n", "ubuntu/a.sh": "old a\n", "ubuntu/b.sh": "old b\n"},
+        "files": {"run.sh": "old entry\n", "ubuntu/a.sh": "my a\n", "ubuntu/b.sh": "my b\n"}
+      },
+      "force": false,
+      "expect": {"action": "stop", "modified": ["ubuntu/a.sh", "ubuntu/b.sh"], "missing": [], "extra": []}
+    },
+    {
+      "name": "缺少檔案時停止",
+      "existing": {
+        "manifest": {"run.sh": "old entry\n", "ubuntu/a.sh": "old a\n"},
+        "files": {"run.sh": "old entry\n"}
+      },
+      "force": false,
+      "expect": {"action": "stop", "modified": [], "missing": ["ubuntu/a.sh"], "extra": []}
+    },
+    {
+      "name": "多出檔案時停止",
+      "existing": {
+        "manifest": {"run.sh": "old entry\n"},
+        "files": {"run.sh": "old entry\n", "notes.txt": "mine\n", "ubuntu/我的 筆記.txt": "mine\n"}
+      },
+      "force": false,
+      "expect": {"action": "stop", "modified": [], "missing": [], "extra": ["notes.txt", "ubuntu/我的 筆記.txt"]}
+    },
+    {
+      "name": "多出隱藏檔時停止",
+      "existing": {
+        "manifest": {"run.sh": "old entry\n"},
+        "files": {"run.sh": "old entry\n", ".env": "mine\n"}
+      },
+      "force": false,
+      "expect": {"action": "stop", "modified": [], "missing": [], "extra": [".env"]}
+    },
+    {
+      "name": "同時有修改、缺少與多出時全部列出",
+      "existing": {
+        "manifest": {"run.sh": "old entry\n", "ubuntu/a.sh": "old a\n", "ubuntu/b.sh": "old b\n"},
+        "files": {"run.sh": "old entry\n", "ubuntu/a.sh": "my a\n", "notes.txt": "mine\n"}
+      },
+      "force": false,
+      "expect": {
+        "action": "stop",
+        "modified": ["ubuntu/a.sh"],
+        "missing": ["ubuntu/b.sh"],
+        "extra": ["notes.txt"]
+      }
+    },
+    {
+      "name": "有修改、缺少與多出但指定覆蓋時換新",
+      "existing": {
+        "manifest": {"run.sh": "old entry\n", "ubuntu/a.sh": "old a\n", "ubuntu/b.sh": "old b\n"},
+        "files": {"run.sh": "old entry\n", "ubuntu/a.sh": "my a\n", "notes.txt": "mine\n"}
+      },
+      "force": true,
+      "expect": {"action": "replace"}
+    },
+    {
+      "name": "舊複本沒有校驗碼清單時全部視為多出",
+      "existing": {
+        "manifest": null,
+        "files": {"run.sh": "old entry\n", "ubuntu/a.sh": "old a\n"}
+      },
+      "force": false,
+      "expect": {"action": "stop", "modified": [], "missing": [], "extra": ["run.sh", "ubuntu/a.sh"]}
+    },
+    {
+      "name": "舊複本沒有校驗碼清單但指定覆蓋時換新",
+      "existing": {
+        "manifest": null,
+        "files": {"run.sh": "old entry\n"}
+      },
+      "force": true,
+      "expect": {"action": "replace"}
+    },
+    {
+      "name": "沒有舊複本且下載中途失敗",
+      "existing": null,
+      "force": false,
+      "download_fails": true,
+      "expect": {"action": "fail"}
+    },
+    {
+      "name": "未修改的舊複本在下載中途失敗時不變",
+      "existing": {
+        "manifest": {"run.sh": "old entry\n"},
+        "files": {"run.sh": "old entry\n"}
+      },
+      "force": false,
+      "download_fails": true,
+      "expect": {"action": "fail"}
+    },
+    {
+      "name": "指定覆蓋但下載中途失敗時不變",
+      "existing": {
+        "manifest": {"run.sh": "old entry\n", "ubuntu/a.sh": "old a\n"},
+        "files": {"run.sh": "old entry\n", "ubuntu/a.sh": "my a\n", "notes.txt": "mine\n"}
+      },
+      "force": true,
+      "download_fails": true,
+      "expect": {"action": "fail"}
+    }
+  ]
+}
