@@ -1,50 +1,86 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# provision Constitution
+
+provision 在 Linux（Alpine、Ubuntu LTS）與 Windows 主機上安裝軟體與設定系統。下游是 `images`
+（建置映像時執行）與 `infra`（VM 首次開機時執行）。
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. 文件語言
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- 文件 MUST 使用繁體中文，MUST、SHOULD 等規範詞保留英文。
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+理由：每個新 repo 的共同慣例。
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. 內容有依據
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+- 沒有依據的內容 MUST 標為待確認，MUST NOT 寫成事實。
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+理由：每個新 repo 的共同慣例。
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. 不記錄機密值，預設密碼必提醒
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- 機密值 MUST NOT 寫入 repo 的任何檔案，只記錄它的位置與用途。
+- 公開的預設密碼不算機密，可以寫在 repo；執行時 MUST 可用呼叫端提供的密碼覆寫。
+- 使用了預設密碼時，MUST 在執行結尾與該帳號每次登入時提醒更改，直到改掉為止。
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+理由：不記錄機密值是共同慣例。預設密碼是維護者的決定，已知風險是改掉之前，連得到機器的人都能登入。
+
+### IV. 公開 repo
+
+- repo 在 GitHub 上公開，任何人不需登入就能取用腳本。
+- repo MUST NOT 放任何第三方執行檔；需要時在執行當下從上游下載。
+
+理由：VM 首次開機與映像建置不必帶任何憑證就能取檔；代價是內容任何人都看得到。
+
+### V. 以已發佈的版本取用
+
+- 下游 MUST 只取用已發佈且釘住的版本。
+- Linux 與 Windows 的取用方式一致：沒有指定版本時，改用最新的已發佈版本，MUST NOT 取用未發佈的內容
+  （例如 main 的最新內容）。
+- 一趟執行只決定一次版本，之後串接的全部腳本 MUST 沿用同一個版本。
+- 輸出 MUST 寫明實際使用的版本，以及它是指定的還是自動選的。
+
+理由：手動執行方便，且至少是發佈過的內容。已知代價是同一行指令隔天可能裝出不同結果，下游漏設版本
+也不會因此失敗。
+
+### VI. 驗證過才發佈
+
+- 發佈前離線檢查 MUST 全部通過。
+- 發佈前，有改動的腳本，以及直接或間接串接它的腳本，MUST 在實機驗證中通過；Linux 與 Windows 都適用。
+
+理由：沒有指定版本的人會直接用到最新發佈版。已知代價是沒改的腳本被外部上游變動弄壞時不會發現。
+
+### VII. 明確的支援平台
+
+- 列入支援的版本 MUST 都經過實機驗證；沒列入的版本，腳本 MUST 在開頭就拒絕執行。
+- Ubuntu 支援全部仍在標準維護期內的 LTS 版本，目前是 22.04、24.04、26.04；標準維護期結束的版本
+  移出支援（20.04 不支援）。
+- Alpine 只支援最新穩定版；每次發佈 MUST 寫明對應的 Alpine 版本。仍在用舊 Alpine 的機器釘住舊的
+  provision 版本。
+- Windows 支援 Windows Server 2022、Windows Server 2025、Windows 10、Windows 11。Windows 10 的一般支援
+  已在 2025-10-14 結束，是維護者明確列入的例外。
+
+理由：支援等於驗證過，不留下沒有驗證的相容處理。
+
+### VIII. 腳本的共同規矩
+
+- 每支腳本 MUST 可單獨執行，自己補齊前置。
+- 重複執行 MUST 得到相同結果。
+- 一支腳本內任一步失敗 MUST 停止並回報失敗。
+- 回報成功前 MUST 讀回實際狀態確認；沒有做事時 MUST 明確寫「略過」，MUST NOT 回報成功。
+
+理由：下游是無人值守執行，缺任何一條都會出現查不到的壞機器。
+
+### IX. 外部下載固定版本並驗證
+
+- 直接下載的檔案 MUST 固定版本並比對校驗碼；上游沒有提供校驗碼時，使用自行量測並寫明的值。
+- 只有上游僅提供最新版的軟體可以例外，MUST 列在例外清單並說明理由。
+- 經套件庫安裝的軟體由套件庫簽章保證，版本可以跟隨套件庫。
+
+理由：避免下載內容被替換或版本漂移而沒有人發現。
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- 修訂 constitution MUST 經維護者確認，並更新版本號。
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-29
