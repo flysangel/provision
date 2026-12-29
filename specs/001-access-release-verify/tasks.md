@@ -38,8 +38,8 @@
 - [X] T003 [P] 依 `contracts/tools-cli.md` 在 `tools/__main__.py` 實作全部子命令（`doctor`、`check`、`selftest`、`test`、`verify`、`index`、`affected`、`release`）與參數，用法錯誤結束碼 2，模組延遲載入；`verify` 直接在此實作：依序執行 check、selftest、三層實測，任一步失敗即中止並列出沒有執行的步驟（FR-019、US2-13）；測試寫在 `tests/test_cli.py`（以假模組取代各命令）
 - [X] T004 [P] 建立 `tools/platforms.json`：`alpine-3.25`、`ubuntu-22.04`、`ubuntu-24.04`、`ubuntu-26.04` 各自的欄位依 `data-model.md`「支援的系統版本」，容器映像來源依 research.md R8、VM 映像依 R10；digest 與校驗碼 MUST 向上游實際查得，不得填假值
 - [X] T005 在 `tools/scripts.py` 實作腳本掃描、檔頭解析、`provision_run` 串接關係（含循環偵測）、內容指紋（`data-model.md`「內容指紋」）與產生 `SHA256SUMS` 內容（`data-model.md` 發佈版本.附件）；限制依 `data-model.md` 腳本.發行版、腳本.名稱、腳本.說明、腳本.支援的環境、腳本.供映像建置使用、腳本.串接的腳本；測試寫在 `tests/test_scripts.py`
-- [ ] T006 [P] 在 `tools/records.py` 實作紀錄的路徑、讀寫與「有效的通過紀錄」判定，欄位依 `data-model.md` 實測紀錄.schema、實測紀錄.script、實測紀錄.environment、實測紀錄.platform、實測紀錄.result、實測紀錄.reason、實測紀錄.fingerprint、實測紀錄.image、實測紀錄.finished_at；測試寫在 `tests/test_records.py`，含不記錄主機名稱、使用者名稱、路徑與輸出
-- [ ] T007 [P] 在 `tools/index.py` 實作產生 `linux/<發行版>/index.tsv` 與 `docs/scripts.md`（`data-model.md`「腳本索引」），並提供「是否為最新」的查詢給離線檢查；測試寫在 `tests/test_index.py`，含新增腳本後清單與索引都包含它（FR-008、US5-1）
+- [X] T006 [P] 在 `tools/records.py` 實作紀錄的路徑、讀寫與「有效的通過紀錄」判定，欄位依 `data-model.md` 實測紀錄.schema、實測紀錄.script、實測紀錄.environment、實測紀錄.platform、實測紀錄.result、實測紀錄.reason、實測紀錄.fingerprint、實測紀錄.image、實測紀錄.finished_at；測試寫在 `tests/test_records.py`，含不記錄主機名稱、使用者名稱、路徑與輸出
+- [X] T007 [P] 在 `tools/index.py` 實作產生 `linux/<發行版>/index.tsv` 與 `docs/scripts.md`（`data-model.md`「腳本索引」），並提供「是否為最新」的查詢給離線檢查；測試寫在 `tests/test_index.py`，含新增腳本後清單與索引都包含它（FR-008、US5-1）
 
 **Checkpoint**: `uv run python -m unittest discover -s tests -t .` 全部通過。
 
