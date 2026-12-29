@@ -1,0 +1,5 @@
+# 腳本在 Linux 上執行，且校驗碼需要位元組完全一致，因此文字檔一律固定使用 LF 換行。
+*.sh text eol=lf
+*.tsv text eol=lf
+*.json text eol=lf
+*.md text eol=lf

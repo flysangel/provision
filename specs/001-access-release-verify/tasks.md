@@ -26,8 +26,8 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] 建立 `pyproject.toml`（Python 3.12 以上、沒有任何依賴）、以 `uv lock` 產生 `uv.lock`，並建立空的 `tools/__init__.py` 與 `tests/__init__.py`
-- [ ] T002 [P] 建立 `.gitattributes`（`*.sh` 固定 LF）與 `.gitignore`（忽略 `__pycache__/`）
+- [X] T001 [P] 建立 `pyproject.toml`（Python 3.12 以上、沒有任何依賴）、以 `uv lock` 產生 `uv.lock`，並建立空的 `tools/__init__.py` 與 `tests/__init__.py`
+- [X] T002 [P] 建立 `.gitattributes`（`*.sh` 固定 LF）與 `.gitignore`（忽略 `__pycache__/`）
 
 ---
 
