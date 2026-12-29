@@ -123,7 +123,7 @@
 
 **Independent Test**: 在缺少一個必要命令與缺少一個實測工具的情況各執行一次環境檢查。
 
-- [ ] T031 [US5] 在 `tools/doctor.py` 實作環境檢查（`contracts/tools-cli.md`「doctor」、research.md R18：實測工具只查檔案是否存在，不執行、不安裝）；測試寫在 `tests/test_doctor.py`（US5-2、US5-3）
+- [X] T031 [US5] 在 `tools/doctor.py` 實作環境檢查（`contracts/tools-cli.md`「doctor」、research.md R18：實測工具只查檔案是否存在，不執行、不安裝）；測試寫在 `tests/test_doctor.py`（US5-2、US5-3）
 
 ---
 
