@@ -78,11 +78,11 @@
 **Independent Test**: 以正確、違反共同規矩、第二次結果不同的腳本分別執行離線檢查與實測判定。
 
 - [X] T018 [US2] 在 `tools/environments/__init__.py` 定義環境介面（建立、複製檔案、執行指令、清除、缺少工具、映像識別、時限），並在 `tools/environments/local.py` 實作只在暫存目錄執行的本機版本（research.md R11）
-- [ ] T019 [P] [US2] 依 `contracts/script-contract.md`「離線檢查的規則」在 `tools/check.py` 實作全部代號，檢查完全部檔案才結束；測試寫在 `tests/test_check.py`（US2-1、US2-7、US2-8）
-- [ ] T020 [P] [US2] 在 `tools/judge.py` 實作 `test` 命令：組成與下載整組相同結構的腳本組、每支腳本與系統版本用全新環境、執行與驗證各兩次、比對 `state:` 行、總時限、指紋改變判失敗、失敗也清除、`--script` 過濾、寫入紀錄（`data-model.md`「結果的決定」）；測試寫在 `tests/test_judge.py`（US2-3 到 US2-6、US2-10 到 US2-12）
-- [ ] T021 [P] [US2] 在 `tools/environments/container.py` 實作 Podman 容器層（research.md R8：digest、`--cgroups=disabled`），缺少工具時回報失敗；以指令替身測試，寫在 `tests/test_env_container.py`
-- [ ] T022 [P] [US2] 在 `tools/environments/system_container.py` 實作 Incus 層（research.md R9，記錄映像 fingerprint），並建立 `docs/download-exceptions.md` 列出 Incus 映像來源的例外與理由；以指令替身測試，寫在 `tests/test_env_system_container.py`
-- [ ] T023 [P] [US2] 在 `tools/environments/vm.py` 實作 QEMU／KVM 層（research.md R10：校驗映像、全新 overlay、`cloud-localds`、一次性 SSH 金鑰、`doas` 或 `sudo` 提權、逾時不留下 VM）；以指令替身測試，寫在 `tests/test_env_vm.py`（US2-6、US2-12）
+- [X] T019 [P] [US2] 依 `contracts/script-contract.md`「離線檢查的規則」在 `tools/check.py` 實作全部代號，檢查完全部檔案才結束；測試寫在 `tests/test_check.py`（US2-1、US2-7、US2-8）
+- [X] T020 [P] [US2] 在 `tools/judge.py` 實作 `test` 命令：組成與下載整組相同結構的腳本組、每支腳本與系統版本用全新環境、執行與驗證各兩次、比對 `state:` 行、總時限、指紋改變判失敗、失敗也清除、`--script` 過濾、寫入紀錄（`data-model.md`「結果的決定」）；測試寫在 `tests/test_judge.py`（US2-3 到 US2-6、US2-10 到 US2-12）
+- [X] T021 [P] [US2] 在 `tools/environments/container.py` 實作 Podman 容器層（research.md R8：digest、`--cgroups=disabled`），缺少工具時回報失敗；以指令替身測試，寫在 `tests/test_env_container.py`
+- [X] T022 [P] [US2] 在 `tools/environments/system_container.py` 實作 Incus 層（research.md R9，記錄映像 fingerprint），並建立 `docs/download-exceptions.md` 列出 Incus 映像來源的例外與理由；以指令替身測試，寫在 `tests/test_env_system_container.py`
+- [X] T023 [P] [US2] 在 `tools/environments/vm.py` 實作 QEMU／KVM 層（research.md R10：校驗映像、全新 overlay、`cloud-localds`、一次性 SSH 金鑰、`doas` 或 `sudo` 提權、逾時不留下 VM）；以指令替身測試，寫在 `tests/test_env_vm.py`（US2-6、US2-12）
 - [ ] T024 [P] [US2] 在 `tools/selftest.py` 與 `tests/fixtures/selftest/` 實作自我檢查，案例至少涵蓋 `contracts/tools-cli.md`「selftest」所列各項，使用真正的 `tools/check.py`、`tools/judge.py` 與本機環境；測試寫在 `tests/test_selftest.py`（US2-9）
 - [ ] T025 [P] [US2] 在 `.github/workflows/check.yml` 設定所有分支每次 push 執行 check、selftest 與單元測試；第三方 action 以 commit SHA 釘住，ShellCheck 0.11.0 與 shfmt 3.8.0 下載後比對實際量測的校驗碼（research.md R13、R14）
 
