@@ -53,8 +53,8 @@
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] 依 `contracts/shared-cases.md` 建立 `tests/cases/version-rules.json`，涵蓋五條版本規則與三種 `expect.error`
-- [ ] T009 [P] [US1] 在 `tests/support.py` 建立共用測試輔助：以標準函式庫 HTTP 伺服器模擬 Release 與 raw 網址（含 `releases/latest` 轉址）、建立假的發佈版與 `os-release`、以 PATH 替身取代 `uname`、`apk`、`apt-get`；需要 POSIX shell 的測試在 Windows 上 skip
+- [X] T008 [P] [US1] 依 `contracts/shared-cases.md` 建立 `tests/cases/version-rules.json`，涵蓋五條版本規則與三種 `expect.error`
+- [X] T009 [P] [US1] 在 `tests/support.py` 建立共用測試輔助：以標準函式庫 HTTP 伺服器模擬 Release 與 raw 網址（含 `releases/latest` 轉址）、建立假的發佈版與 `os-release`、以 PATH 替身取代 `uname`、`apk`、`apt-get`；需要 POSIX shell 的測試在 Windows 上 skip
 - [ ] T010 [P] [US1] 在 `tests/test_version_rules.py` 分別以 `sh` 與 `bash` 執行 `tests/cases/version-rules.json` 的全部案例，並核對版本行文字
 - [ ] T011 [P] [US1] 在 `tests/test_run_access.py` 依 `contracts/access-cli.md` 測試 US1-1 到 US1-6、結束碼 2、3、4、版本行只印一次、不印出腳本參數，以及直接執行整組內的腳本
 

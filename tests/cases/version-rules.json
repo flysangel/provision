@@ -1,0 +1,217 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "指定已發佈的版本",
+      "requested": "1.2.3",
+      "published": ["1.2.3", "1.3.0"],
+      "latest": "1.3.0",
+      "expect": {"version": "1.2.3", "source": "specified"}
+    },
+    {
+      "name": "指定版本帶 v 開頭",
+      "requested": "v1.2.3",
+      "published": ["1.2.3", "1.3.0"],
+      "latest": "1.3.0",
+      "expect": {"version": "1.2.3", "source": "specified"}
+    },
+    {
+      "name": "指定比最新版舊的版本",
+      "requested": "1.0.0",
+      "published": ["1.0.0", "1.1.0", "2.0.0"],
+      "latest": "2.0.0",
+      "expect": {"version": "1.0.0", "source": "specified"}
+    },
+    {
+      "name": "指定的版本等於最新版時來源仍為指定",
+      "requested": "2.0.0",
+      "published": ["1.0.0", "2.0.0"],
+      "latest": "2.0.0",
+      "expect": {"version": "2.0.0", "source": "specified"}
+    },
+    {
+      "name": "無法得知最新版時仍可使用指定版本",
+      "requested": "1.0.0",
+      "published": ["1.0.0", "1.1.0"],
+      "latest": null,
+      "expect": {"version": "1.0.0", "source": "specified"}
+    },
+    {
+      "name": "沒有指定時自動選最新版",
+      "requested": null,
+      "published": ["1.0.0", "1.1.0"],
+      "latest": "1.1.0",
+      "expect": {"version": "1.1.0", "source": "automatic"}
+    },
+    {
+      "name": "指定空字串視為沒有指定",
+      "requested": "",
+      "published": ["1.0.0", "1.1.0"],
+      "latest": "1.1.0",
+      "expect": {"version": "1.1.0", "source": "automatic"}
+    },
+    {
+      "name": "自動選使用標示的最新版而非數字最大或清單第一個",
+      "requested": null,
+      "published": ["2.0.0", "1.4.0", "1.5.0"],
+      "latest": "1.5.0",
+      "expect": {"version": "1.5.0", "source": "automatic"}
+    },
+    {
+      "name": "自動選多位數版本號",
+      "requested": null,
+      "published": ["1.9.0", "1.10.0"],
+      "latest": "1.10.0",
+      "expect": {"version": "1.10.0", "source": "automatic"}
+    },
+    {
+      "name": "指定多位數版本號",
+      "requested": "v10.20.30",
+      "published": ["10.20.30", "10.20.31"],
+      "latest": "10.20.31",
+      "expect": {"version": "10.20.30", "source": "specified"}
+    },
+    {
+      "name": "指定主版本號為零的版本",
+      "requested": "0.1.0",
+      "published": ["0.1.0", "0.2.0"],
+      "latest": "0.2.0",
+      "expect": {"version": "0.1.0", "source": "specified"}
+    },
+    {
+      "name": "指定的版本沒有發佈時不改用最新版",
+      "requested": "1.2.0",
+      "published": ["1.1.0", "1.3.0"],
+      "latest": "1.3.0",
+      "expect": {"error": "version-not-found"}
+    },
+    {
+      "name": "沒有任何已發佈版本時指定版本",
+      "requested": "1.0.0",
+      "published": [],
+      "latest": null,
+      "expect": {"error": "version-not-found"}
+    },
+    {
+      "name": "沒有指定且無法得知最新版",
+      "requested": null,
+      "published": ["1.0.0"],
+      "latest": null,
+      "expect": {"error": "latest-unknown"}
+    },
+    {
+      "name": "指定空字串且無法得知最新版",
+      "requested": "",
+      "published": ["1.0.0"],
+      "latest": null,
+      "expect": {"error": "latest-unknown"}
+    },
+    {
+      "name": "版本格式只有兩段",
+      "requested": "1.2",
+      "published": ["1.2.0"],
+      "latest": "1.2.0",
+      "expect": {"error": "invalid-version"}
+    },
+    {
+      "name": "版本格式有四段",
+      "requested": "1.2.3.4",
+      "published": ["1.2.3"],
+      "latest": "1.2.3",
+      "expect": {"error": "invalid-version"}
+    },
+    {
+      "name": "版本格式使用萬用字元 x",
+      "requested": "1.2.x",
+      "published": ["1.2.3"],
+      "latest": "1.2.3",
+      "expect": {"error": "invalid-version"}
+    },
+    {
+      "name": "版本指定為 latest 字樣",
+      "requested": "latest",
+      "published": ["1.2.3"],
+      "latest": "1.2.3",
+      "expect": {"error": "invalid-version"}
+    },
+    {
+      "name": "版本只有 v",
+      "requested": "v",
+      "published": ["1.2.3"],
+      "latest": "1.2.3",
+      "expect": {"error": "invalid-version"}
+    },
+    {
+      "name": "主版本號有多餘的前導零",
+      "requested": "01.2.3",
+      "published": ["1.2.3"],
+      "latest": "1.2.3",
+      "expect": {"error": "invalid-version"}
+    },
+    {
+      "name": "次版本號有多餘的前導零",
+      "requested": "1.02.3",
+      "published": ["1.2.3"],
+      "latest": "1.2.3",
+      "expect": {"error": "invalid-version"}
+    },
+    {
+      "name": "不支援預先發佈版",
+      "requested": "1.2.3-rc1",
+      "published": ["1.2.3"],
+      "latest": "1.2.3",
+      "expect": {"error": "invalid-version"}
+    },
+    {
+      "name": "版本帶兩個 v",
+      "requested": "vv1.2.3",
+      "published": ["1.2.3"],
+      "latest": "1.2.3",
+      "expect": {"error": "invalid-version"}
+    },
+    {
+      "name": "版本帶大寫 V",
+      "requested": "V1.2.3",
+      "published": ["1.2.3"],
+      "latest": "1.2.3",
+      "expect": {"error": "invalid-version"}
+    },
+    {
+      "name": "版本前面有空白",
+      "requested": " 1.2.3",
+      "published": ["1.2.3"],
+      "latest": "1.2.3",
+      "expect": {"error": "invalid-version"}
+    },
+    {
+      "name": "版本中間有空段",
+      "requested": "1..3",
+      "published": ["1.2.3"],
+      "latest": "1.2.3",
+      "expect": {"error": "invalid-version"}
+    },
+    {
+      "name": "版本含路徑跳脫字串",
+      "requested": "../1.2.3",
+      "published": ["1.2.3"],
+      "latest": "1.2.3",
+      "expect": {"error": "invalid-version"}
+    },
+    {
+      "name": "自動選定版本後發佈新版本不改變",
+      "requested": null,
+      "published": ["1.0.0", "1.1.0"],
+      "latest": "1.1.0",
+      "latest_after_start": "1.2.0",
+      "expect": {"version": "1.1.0", "source": "automatic"}
+    },
+    {
+      "name": "指定版本後發佈新版本不改變",
+      "requested": "1.0.0",
+      "published": ["1.0.0", "1.1.0"],
+      "latest": "1.1.0",
+      "latest_after_start": "1.2.0",
+      "expect": {"version": "1.0.0", "source": "specified"}
+    }
+  ]
+}
