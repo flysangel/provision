@@ -84,7 +84,8 @@
 2. **Given** 有啟用 swap 的主機，**When** 停用 swap，**Then** 立即停用、重開機後仍停用，只刪除實際當作 swap 使用的檔案。
 3. **Given** 不指定任何值，**When** 設定時區、校時、套件來源與 DNS，**Then** 使用台灣預設值。
 4. **Given** 指定了其他的值，**When** 執行同樣的設定，**Then** 使用指定的值。
-5. **Given** 沒有執行過一鍵基準的主機，**When** 只執行任一項設定，**Then** 該項設定生效，不需先手動執行其他腳本。
+5. **Given** 沒有執行過一鍵基準的主機（鎖定 root 時，主機另已有可使用 sudo 的帳號），**When** 只執行任一項設定，
+   **Then** 該項設定生效，不需先手動執行其他腳本。
 6. **Given** 全新的 VM，**When** 執行網路設定並重開機，**Then** IPv4 轉送為開啟、ICMP redirect 為關閉、IPv6 為停用。
 7. **Given** 已啟用開機腳本服務並放入一支開機腳本，**When** 重開機，**Then** 該腳本已執行。
 8. **Given** 不指定任何值，**When** 設定套件來源，**Then** Alpine 只啟用目前穩定版的 main 與 community，Ubuntu 沒有啟用 proposed。

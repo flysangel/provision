@@ -14,7 +14,7 @@
 ## Requirement Completeness
 
 - [x] No [NEEDS CLARIFICATION] markers remain
-- [ ] Requirements are testable and unambiguous
+- [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
 - [x] All acceptance scenarios are defined
@@ -31,23 +31,18 @@
 
 ## Notes
 
-2026-12-30 逐項對照 `spec.md`、constitution v1.1.0 與 001 的約定審查兩次。第一次有 7 項不成立；維護者採用全部建議
-（R1 到 R12、D1 到 D16，R3 另補「案例定義改變時舊紀錄失效」）並寫入規格後，第二次審查有 15 項成立，1 項不成立。
-US1-3 表示 User Story 1 的第 3 個驗收情境，Edge 表示 Edge Cases。
+2026-12-30 逐項對照 `spec.md`、constitution v1.1.0 與 001 的約定審查三次，最後 16 項都成立。第一次有 7 項不成立；維護者採用
+全部建議（R1 到 R12、D1 到 D16，R3 另補「案例定義改變時舊紀錄失效」）並寫入規格後，第二次剩 1 項不成立；維護者決定
+US4-5 與 FR-017 的矛盾後，第三次全部成立。US1-3 表示 User Story 1 的第 3 個驗收情境，Edge 表示 Edge Cases。
 
-### 不成立的項目
+### 先前不成立、修改後成立的項目
 
 **Requirements are testable and unambiguous**
 
-- US4-5 與 FR-017 在一種情況下互相衝突：US4-5 要求在沒有執行過一鍵基準的主機上，單獨執行任一項設定都會生效；FR-017 要求
-  主機沒有其他可使用 sudo 的帳號時停止，不鎖定 root。在只有 root 的主機上單獨執行鎖定 root，兩者不可能同時成立。
-  - 建議：保留 FR-017，把 US4-5 的前提改為「沒有執行過一鍵基準，且已有可使用 sudo 的帳號的主機」。
-  - 另一個選項：讓鎖定 root 的腳本先自動建立 `bigred`；代價是只想鎖定 root 的人會多出一個使用公開預設密碼的帳號。
-
-其餘原因都已解決：環境的分類（FR-025）、常用工具（FR-005）、UID（FR-006）、提醒的條件（FR-007）、swap 大小（FR-010）、
-校時的判定（FR-012）、管理群組（FR-017）、等待時限（FR-019）與各項預設值（FR-020、FR-022、FR-023）。
-
-### 第一次不成立、修改後成立的項目
+- 已寫明環境的分類（FR-025）、常用工具（FR-005）、UID（FR-006）、提醒的條件（FR-007）、swap 大小（FR-010）、
+  校時的判定（FR-012）、管理群組（FR-017）、等待時限（FR-019）與各項預設值（FR-020、FR-022、FR-023）。
+- US4-5 與 FR-017 原本在只有 root 的主機上互相衝突。維護者決定保留 FR-017：主機沒有其他可使用 sudo 的帳號時停止並回報失敗，
+  不自動建立 `bigred`。US4-5 因此只對鎖定 root 加上前提，其他設定仍不需要先有可使用 sudo 的帳號。
 
 **All acceptance scenarios are defined**，以及 **All functional requirements have clear acceptance criteria**
 
