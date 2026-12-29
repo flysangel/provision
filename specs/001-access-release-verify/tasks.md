@@ -129,7 +129,7 @@
 
 ## Phase 8: Polish
 
-- [ ] T032 [P] 撰寫 `README.md`：取用指令（含 `images` 與 `infra` 用法與全新 Ubuntu 容器的注意事項）、下載整組、維護指令與發佈步驟
+- [X] T032 [P] 撰寫 `README.md`：取用指令（含 `images` 與 `infra` 用法與全新 Ubuntu 容器的注意事項）、下載整組、維護指令與發佈步驟
 - [ ] T033 依 `quickstart.md` 前置與第 1 節執行 `doctor`、單元測試、`check`、`selftest`，修正 `linux/`、`tools/`、`tests/` 中未通過的項目；索引過期時重新產生 `linux/alpine/index.tsv`、`linux/ubuntu/index.tsv`、`docs/scripts.md`
 
 ---

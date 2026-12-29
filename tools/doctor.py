@@ -9,13 +9,13 @@ from tools.environments.vm import VirtualMachine
 
 SECONDS = 10
 
-# 命令對應到版本查詢，與確認種類的樣式；樣式的群組是版本
+# 命令對應到 --version 輸出的樣式，用來確認種類；群組是版本
 REQUIRED = {
-    "git": (("--version",), r"git version (\S+)"),
-    "bash": (("--version",), r"GNU bash, .*?version (\S+)"),
-    "shellcheck": (("--version",), r"ShellCheck - shell script analysis tool\s+version: (\S+)"),
-    "shfmt": (("--version",), r"v?([0-9]+\.[0-9]+\.[0-9]+)\s*\Z"),
-    "gh": (("--version",), r"gh version (\S+)"),
+    "git": r"git version (\S+)",
+    "bash": r"GNU bash, .*?version (\S+)",
+    "shellcheck": r"ShellCheck - shell script analysis tool\s+version: (\S+)",
+    "shfmt": r"v?([0-9]+\.[0-9]+\.[0-9]+)\s*\Z",
+    "gh": r"gh version (\S+)",
 }
 # 與 .github/workflows/check.yml 相同的版本，本機與 CI 才有相同結果
 PINNED = {"shellcheck": "0.11.0", "shfmt": "3.8.0"}
@@ -25,10 +25,9 @@ def _version(command: str) -> tuple[str | None, str]:
     """回傳版本與問題；沒有問題時為空字串。"""
     if absent([command]):
         return None, "找不到命令"
-    arguments, pattern = REQUIRED[command]
     try:
         result = subprocess.run(
-            [command, *arguments],
+            [command, "--version"],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             encoding="utf-8",
@@ -37,7 +36,7 @@ def _version(command: str) -> tuple[str | None, str]:
         )
     except (OSError, subprocess.TimeoutExpired):
         return None, "無法查詢版本"
-    match = re.match(pattern, result.stdout)
+    match = re.match(REQUIRED[command], result.stdout)
     if result.returncode != 0 or not match:
         return None, "同名但不是預期的軟體"
     return match[1], ""
