@@ -1,0 +1,9 @@
+[project]
+name = "provision"
+version = "0.0.0"
+description = "在 Linux 與 Windows 主機上安裝軟體與設定系統的腳本，以及維護工具"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv]
+package = false

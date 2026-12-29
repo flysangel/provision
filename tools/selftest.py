@@ -1,0 +1,101 @@
+"""驗證工具的自我檢查：以已知結果的示範案例執行真正的檢查與判定（contracts/tools-cli.md「selftest」）。"""
+
+import argparse
+import contextlib
+import io
+import json
+import shutil
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from tools import check, index, judge, records
+from tools.environments.local import Local
+from tools.scripts import ROOT, load, load_platforms, verify_path
+
+FIXTURES = "tests/fixtures/selftest"
+PLATFORM = "ubuntu-24.04"
+
+
+def _cases(fixtures: Path) -> list[dict]:
+    """讀取 cases.json；沒有案例或名稱重複時丟出 ValueError。"""
+    cases = json.loads((fixtures / "cases.json").read_text(encoding="utf-8"))["cases"]
+    names = {case["name"] for case in cases}
+    if not cases or len(names) != len(cases):
+        raise ValueError("沒有案例，或案例的名稱重複")
+    return cases
+
+
+def _install(root: Path, fixtures: Path, name: str, target: Path) -> None:
+    """組成只有一支示範腳本的 repo，其餘檔案都是真正的內容。"""
+    shutil.copytree(root / "linux" / "lib", target / "linux" / "lib")
+    shutil.copy(root / "linux" / "run.sh", target / "linux" / "run.sh")
+    (target / "tools").mkdir()
+    shutil.copy(root / "tools" / "platforms.json", target / "tools" / "platforms.json")
+    (target / "linux" / "ubuntu").mkdir()
+    shutil.copy(fixtures / f"{name}.sh", target / "linux" / "ubuntu")
+    # verify-missing 的案例沒有驗證腳本
+    verify = fixtures / verify_path(f"{name}.sh")
+    if verify.exists():
+        shutil.copy(verify, target / "linux" / "ubuntu")
+
+
+def _describe(outcome: dict) -> str:
+    """判定結果或規則代號的文字；預期與實際以這段文字比較。"""
+    if "codes" in outcome:
+        return "、".join(sorted(outcome["codes"])) or "沒有問題"
+    reason = f"（{outcome['reason']}）" if outcome["reason"] else ""
+    return records.LABELS[outcome["result"]] + reason
+
+
+def _judge(root: Path, case: dict) -> dict:
+    environment = Local(case.get("environment", "container"), tuple(case.get("missing", ())))
+    spec = load_platforms(root)[PLATFORM]
+    path = f"ubuntu/{case['script']}.sh"
+    record = judge.judge(root, load(root), path, PLATFORM, spec, environment, case.get("timeout"))
+    return {"result": record.result, "reason": record.reason}
+
+
+def _check(root: Path, case: dict) -> dict:
+    # 宣告有問題時無法產生索引，check 也不會檢查索引
+    index.main(argparse.Namespace(), root)
+    return {"codes": {problem.code for problem in check.run(root)}}
+
+
+def _mismatch(root: Path, fixtures: Path, case: dict) -> str:
+    """執行一個案例；符合預期時為空字串。"""
+    expected = "有效的案例"
+    try:
+        execute = {"judge": _judge, "check": _check}[case["kind"]]
+        expected = _describe(case["expect"])
+        with tempfile.TemporaryDirectory(prefix="provision-selftest-") as directory:
+            target = Path(directory)
+            _install(root, fixtures, case["script"], target)
+            actual = _describe(execute(target, case))
+    except Exception as error:
+        actual = f"{type(error).__name__}: {error}"
+    return "" if actual == expected else f"{case['name']}：預期 {expected}，實際 {actual}"
+
+
+def run(root: Path = ROOT, fixtures: Path | None = None) -> list[str]:
+    """與預期不同的案例，依 cases.json 的順序。"""
+    fixtures = fixtures or root / FIXTURES
+    try:
+        cases = _cases(fixtures)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return [f"cases.json：預期 有效的案例清單，實際 {type(error).__name__}: {error}"]
+    # 重新導向影響整個程序，所以包住全部案例，不在各執行緒內進行
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output), ThreadPoolExecutor() as pool:
+        return list(filter(None, pool.map(lambda case: _mismatch(root, fixtures, case), cases)))
+
+
+def main(args: argparse.Namespace, root: Path = ROOT) -> int:
+    mismatches = run(root)
+    for mismatch in mismatches:
+        print(mismatch)
+    if mismatches:
+        print(f"自我檢查未通過：{len(mismatches)} 個案例")
+        return 1
+    print(f"自我檢查通過：{len(_cases(root / FIXTURES))} 個案例")
+    return 0

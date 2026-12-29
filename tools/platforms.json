@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "platforms": {
+    "alpine-3.25": {
+      "distro": "alpine",
+      "container": "public.ecr.aws/docker/library/alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+      "incus": "images:alpine/3.25",
+      "vm": {
+        "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/cloud/alpine-3.25.1-x86_64-cloudinit-r0.qcow2",
+        "algorithm": "sha512",
+        "checksum": "4d63904efaf98fa2ac46b15a5ba5260e961e8638c328705ff410aa7246211d4c68c91b736d2a442b562cf3521ea7428b107a08d97b7de60db2610db8fd5bf641",
+        "user": "alpine",
+        "elevate": "doas"
+      }
+    },
+    "ubuntu-22.04": {
+      "distro": "ubuntu",
+      "container": "public.ecr.aws/docker/library/ubuntu@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f",
+      "incus": "images:ubuntu/22.04",
+      "vm": {
+        "url": "https://cloud-images.ubuntu.com/releases/jammy/release-20261213/ubuntu-22.04-server-cloudimg-amd64.img",
+        "algorithm": "sha256",
+        "checksum": "3b788f8261b332ecda073aae2d3eed458b54a824479c045a4902bc4861932143",
+        "user": "ubuntu",
+        "elevate": "sudo"
+      }
+    },
+    "ubuntu-24.04": {
+      "distro": "ubuntu",
+      "container": "public.ecr.aws/docker/library/ubuntu@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
+      "incus": "images:ubuntu/24.04",
+      "vm": {
+        "url": "https://cloud-images.ubuntu.com/releases/noble/release-20261213/ubuntu-24.04-server-cloudimg-amd64.img",
+        "algorithm": "sha256",
+        "checksum": "ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2",
+        "user": "ubuntu",
+        "elevate": "sudo"
+      }
+    },
+    "ubuntu-26.04": {
+      "distro": "ubuntu",
+      "container": "public.ecr.aws/docker/library/ubuntu@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd",
+      "incus": "images:ubuntu/26.04",
+      "vm": {
+        "url": "https://cloud-images.ubuntu.com/releases/resolute/release-20261212/ubuntu-26.04-server-cloudimg-amd64.img",
+        "algorithm": "sha256",
+        "checksum": "3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0",
+        "user": "ubuntu",
+        "elevate": "sudo"
+      }
+    }
+  }
+}

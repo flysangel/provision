@@ -1,0 +1,146 @@
+"""tools/records.py 的測試。"""
+
+import getpass
+import json
+import socket
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from tools import records
+
+SCRIPT = "ubuntu/demo-base.sh"
+KEY = (SCRIPT, "container", "ubuntu-24.04")
+PASSED = records.Record(
+    script=f"linux/{SCRIPT}",
+    environment="container",
+    platform="ubuntu-24.04",
+    result=records.PASS,
+    reason="",
+    fingerprint="f" * 64,
+    image="sha256:" + "a" * 64,
+    finished_at="2026-12-29T01:02:03Z",
+)
+EXPECTED = {
+    "schema": 1,
+    "script": "linux/ubuntu/demo-base.sh",
+    "environment": "container",
+    "platform": "ubuntu-24.04",
+    "result": "pass",
+    "reason": "",
+    "fingerprint": "f" * 64,
+    "image": "sha256:" + "a" * 64,
+    "finished_at": "2026-12-29T01:02:03Z",
+}
+
+
+class RecordsTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.path = records.record_path(self.root, *KEY)
+
+    def put(self, content):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_bytes(content)
+
+    def reason(self, fingerprint=PASSED.fingerprint):
+        return records.missing_reason(self.root, *KEY, fingerprint)
+
+    def test_path(self):
+        self.assertEqual(self.path, self.root / "records/linux/ubuntu/demo-base/container--ubuntu-24.04.json")
+
+    def test_roundtrip(self):
+        self.assertIsNone(records.read(self.root, *KEY))
+        self.assertEqual(records.write(self.root, PASSED), self.path)
+        self.assertEqual(records.read(self.root, *KEY), PASSED)
+
+    def test_file_format(self):
+        records.write(self.root, replace(PASSED, result=records.FAIL, reason=records.TIMEOUT))
+        content = self.path.read_bytes()
+        self.assertTrue(content.startswith(b'{\n  "schema": 1,\n'))
+        self.assertTrue(content.endswith(b"}\n"))
+        self.assertNotIn(b"\r", content)
+        self.assertIn("逾時".encode(), content)
+
+    def test_file_has_only_the_allowed_values(self):
+        records.write(self.root, PASSED)
+        data = json.loads(self.path.read_bytes())
+        # 鍵與值完全相符，就不可能另外記下主機名稱、使用者名稱、路徑或輸出
+        self.assertEqual(data, EXPECTED)
+        private = {socket.gethostname(), getpass.getuser(), str(self.root)}
+        self.assertFalse(private & {str(value) for value in data.values()})
+
+    def test_rejects_free_text(self):
+        failed = {"result": records.FAIL, "reason": records.TIMEOUT}
+        cases = {
+            "自由的原因": {**failed, "reason": "bash: /home/x: not found"},
+            "原因後接輸出": {**failed, "reason": records.TIMEOUT + "\noutput"},
+            "pass 帶原因": {"reason": records.TIMEOUT},
+            "fail 沒有原因": {"result": records.FAIL},
+            "skip 沒有原因": {"result": records.SKIP},
+            "不認得的結果": {"result": "ok"},
+            "不認得的環境": {"environment": "docker"},
+            "映像是路徑": {"image": "/var/lib/images/a.qcow2"},
+            "映像是 Windows 路徑": {"image": "C:\\images\\a.qcow2"},
+            "映像含空白": {"image": "sha256:a b"},
+            "腳本是本機路徑": {"script": str(self.root / "linux" / SCRIPT)},
+            "平台是路徑": {"platform": "../x"},
+            "欄位不是字串": {"fingerprint": None},
+        }
+        for name, changes in cases.items():
+            with self.subTest(name), self.assertRaises(ValueError):
+                replace(PASSED, **changes)
+
+    def test_accepts_every_reason_and_empty_image(self):
+        for reason in records.REASONS:
+            replace(PASSED, result=records.FAIL, reason=reason, image="")
+        self.assertEqual(len(records.REASONS), 11)
+
+    def test_missing_reason(self):
+        self.assertEqual(self.reason(), records.NO_RECORD)
+        for result, reason, expected in (
+            (records.PASS, "", None),
+            (records.SKIP, records.NOT_DECLARED, records.WAS_SKIPPED),
+            (records.FAIL, records.CREATE_FAILED, records.WAS_FAILED),
+        ):
+            with self.subTest(result):
+                records.write(self.root, replace(PASSED, result=result, reason=reason))
+                self.assertEqual(self.reason(), expected)
+                # 指紋不同時，不論結果都是內容已改變
+                self.assertEqual(self.reason("0" * 64), records.OUTDATED)
+
+    def test_invalid_files_do_not_count(self):
+        def encode(data):
+            return json.dumps(data).encode()
+
+        cases = {
+            "空檔案": b"",
+            "不是 JSON": b"{",
+            "不是 UTF-8": b"\xff\xfe\x00",
+            "不是物件": b"[]",
+            "schema 不同": encode({**EXPECTED, "schema": 2}),
+            "schema 是布林": encode({**EXPECTED, "schema": True}),
+            "缺 schema": encode({k: v for k, v in EXPECTED.items() if k != "schema"}),
+            "缺欄位": encode({k: v for k, v in EXPECTED.items() if k != "image"}),
+            "多欄位": encode({**EXPECTED, "host": "x"}),
+            "型別錯誤": encode({**EXPECTED, "result": ["pass"]}),
+            "自由的原因": encode({**EXPECTED, "result": "fail", "reason": "其他"}),
+            "腳本不符": encode({**EXPECTED, "script": "linux/ubuntu/other.sh"}),
+            "環境不符": encode({**EXPECTED, "environment": "vm"}),
+            "平台不符": encode({**EXPECTED, "platform": "ubuntu-22.04"}),
+        }
+        for name, content in cases.items():
+            with self.subTest(name):
+                self.put(content)
+                self.assertIsNone(records.read(self.root, *KEY))
+                self.assertEqual(self.reason(), records.NO_RECORD)
+
+    def test_now(self):
+        self.assertRegex(records.now(), r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+
+
+if __name__ == "__main__":
+    unittest.main()
