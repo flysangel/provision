@@ -199,6 +199,15 @@
 - **支援清單**在 `run.sh` 內是 `SUPPORTED_PLATFORMS="..."` 一行，供 `tools/scripts.py` 讀取。
 - **容器映像以 `名稱@digest` 記錄，不帶 tag**。digest 與 VM 映像的校驗碼是 2026-12-29 向上游查得的值。
 
+- **實測（2026-12-29，實作 VM 層與容器層時）**：四個系統版本的 VM 映像都能開機並登入，`demo-chain` 在每個版本約 25 秒內通過；
+  容器層也實際執行通過。R10 對 Ubuntu 映像的待確認已解決，但 1800 秒是否足夠仍要等之後功能的真正腳本才能確認。
+  Incus 層仍然沒有實際執行過。這些實測在暫存副本執行，沒有寫入 `records/`；正式紀錄由維護者產生。
+- **收到 SIGTERM 時也清除環境**。理由：實測時發現以 `timeout` 終止工具會留下容器。
+- **下載的 ShellCheck 0.11.0 沒有上游校驗碼**，`check.yml` 使用自行量測並寫明的值（原則 IX）；shfmt 的值與上游的 `sha256sums.txt` 相同。
+- **上一版的查詢固定針對 `flysangel/provision`**，與入口的預設網址一致，不受 git remote 設定影響。GitHub 查詢成功且沒有任何
+  已發佈的 Release 時才是第一次發佈；其他情況都視為無法得知。上一版的內容從 origin 的 tag 取得，不改動本機的 tag。
+- **要發佈的 tag 已存在時拒絕**。理由：`gh` 會沿用既有的 tag，發佈的內容可能不是核對過的內容。
+
 ## 原標待確認的三項能力
 
 FR-006、FR-008、FR-019 在舊專案沒有驗證依據。設計分別在 R7、R18 與 [contracts/tools-cli.md](./contracts/tools-cli.md)；

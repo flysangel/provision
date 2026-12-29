@@ -2,6 +2,7 @@
 
 import argparse
 import importlib
+import signal
 import sys
 
 ENVIRONMENTS = ("container", "system-container", "vm")
@@ -83,4 +84,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # 被終止時也要執行清除，不留下容器或 VM
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     sys.exit(main())

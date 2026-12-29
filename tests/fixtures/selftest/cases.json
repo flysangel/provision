@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "通過",
+      "kind": "judge",
+      "script": "correct",
+      "expect": {"result": "pass", "reason": ""}
+    },
+    {
+      "name": "沒有宣告而略過",
+      "kind": "judge",
+      "script": "correct",
+      "environment": "vm",
+      "expect": {"result": "skip", "reason": "腳本沒有宣告支援這個環境"}
+    },
+    {
+      "name": "缺少工具",
+      "kind": "judge",
+      "script": "correct",
+      "missing": ["podman"],
+      "expect": {"result": "fail", "reason": "缺少實測工具"}
+    },
+    {
+      "name": "第一次執行失敗",
+      "kind": "judge",
+      "script": "first-run-fails",
+      "expect": {"result": "fail", "reason": "第 1 次執行失敗"}
+    },
+    {
+      "name": "驗證失敗",
+      "kind": "judge",
+      "script": "verify-fails",
+      "expect": {"result": "fail", "reason": "第 1 次驗證失敗"}
+    },
+    {
+      "name": "第二次執行失敗",
+      "kind": "judge",
+      "script": "second-run-fails",
+      "expect": {"result": "fail", "reason": "第 2 次執行失敗"}
+    },
+    {
+      "name": "第二次狀態改變",
+      "kind": "judge",
+      "script": "state-changed",
+      "expect": {"result": "fail", "reason": "兩次驗證的狀態不同"}
+    },
+    {
+      "name": "沒有 state 行",
+      "kind": "judge",
+      "script": "no-state",
+      "expect": {"result": "fail", "reason": "驗證腳本沒有輸出 state 行"}
+    },
+    {
+      "name": "逾時",
+      "kind": "judge",
+      "script": "timeout",
+      "timeout": 2,
+      "expect": {"result": "fail", "reason": "逾時"}
+    },
+    {
+      "name": "離線檢查：正確的腳本",
+      "kind": "check",
+      "script": "correct",
+      "expect": {"codes": []}
+    },
+    {
+      "name": "離線檢查：語法錯誤",
+      "kind": "check",
+      "script": "syntax",
+      "expect": {"codes": ["syntax"]}
+    },
+    {
+      "name": "離線檢查：格式不符",
+      "kind": "check",
+      "script": "format",
+      "expect": {"codes": ["format"]}
+    },
+    {
+      "name": "離線檢查：沒有設定失敗即停止",
+      "kind": "check",
+      "script": "strict-mode",
+      "expect": {"codes": ["strict-mode"]}
+    },
+    {
+      "name": "離線檢查：沒有宣告實測環境",
+      "kind": "check",
+      "script": "declaration",
+      "expect": {"codes": ["declaration"]}
+    },
+    {
+      "name": "離線檢查：供映像建置使用但沒有宣告 container",
+      "kind": "check",
+      "script": "image-build",
+      "expect": {"codes": ["image-build"]}
+    },
+    {
+      "name": "離線檢查：沒有驗證腳本",
+      "kind": "check",
+      "script": "verify-missing",
+      "expect": {"codes": ["verify-missing"]}
+    }
+  ]
+}

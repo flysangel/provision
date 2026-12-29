@@ -1,0 +1,130 @@
+"""tools/selftest.py 的測試（US2-9、FR-012）。"""
+
+import argparse
+import contextlib
+import io
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from tests import support
+from tools import check, judge, records, selftest
+
+FIXTURES = support.REPO / selftest.FIXTURES
+CASES = json.loads((FIXTURES / "cases.json").read_text(encoding="utf-8"))["cases"]
+JUDGE = [case for case in CASES if case["kind"] == "judge"]
+CHECK = [case for case in CASES if case["kind"] == "check"]
+MISSING = [name for name in ("bash", "sh", "curl", "shellcheck", "shfmt") if not shutil.which(name)]
+PASSED = records.Record("linux/ubuntu/correct.sh", "container", "ubuntu-24.04", records.PASS, "", "", "", "")
+
+
+def main(root=support.REPO):
+    """執行 main，回傳結束碼與 stdout 的各行。"""
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+        status = selftest.main(argparse.Namespace(), root)
+    return status, output.getvalue().splitlines()
+
+
+@support.posix_only
+@unittest.skipUnless(not MISSING, f"缺少命令：{'、'.join(MISSING)}")
+class SelftestTest(unittest.TestCase):
+    def assert_failed(self, mismatches):
+        self.assertEqual(main(), (1, [*mismatches, f"自我檢查未通過：{len(mismatches)} 個案例"]))
+
+    def test_passes_without_real_environments(self):
+        with mock.patch("tools.environments.get", side_effect=AssertionError("不能使用真正的環境")) as get:
+            self.assertEqual(main(), (0, [f"自我檢查通過：{len(CASES)} 個案例"]))
+        get.assert_not_called()
+
+    def test_judge_that_always_passes_is_detected(self):
+        with mock.patch.object(judge, "judge", return_value=PASSED):
+            self.assert_failed(
+                [
+                    f"{case['name']}：預期 {records.LABELS[expect['result']]}（{expect['reason']}），實際 通過"
+                    for case in JUDGE
+                    if (expect := case["expect"])["result"] != records.PASS
+                ]
+            )
+
+    def test_check_that_finds_nothing_is_detected(self):
+        with mock.patch.object(check, "run", return_value=[]):
+            self.assert_failed(
+                [
+                    f"{case['name']}：預期 {'、'.join(case['expect']['codes'])}，實際 沒有問題"
+                    for case in CHECK
+                    if case["expect"]["codes"]
+                ]
+            )
+
+
+@support.posix_only
+class CasesTest(unittest.TestCase):
+    """案例檔本身，以及不需要外部檢查工具的行為。"""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.fixtures = Path(directory.name) / "selftest"
+        shutil.copytree(FIXTURES, self.fixtures)
+
+    def run_cases(self, text):
+        (self.fixtures / "cases.json").write_text(text, encoding="utf-8")
+        return selftest.run(support.REPO, self.fixtures)
+
+    def test_required_cases(self):
+        self.assertLessEqual(
+            {
+                (records.PASS, ""),
+                (records.SKIP, records.NOT_DECLARED),
+                (records.FAIL, records.MISSING_TOOL),
+                (records.FAIL, records.FIRST_RUN_FAILED),
+                (records.FAIL, records.FIRST_VERIFY_FAILED),
+                (records.FAIL, records.SECOND_RUN_FAILED),
+                (records.FAIL, records.STATE_CHANGED),
+                (records.FAIL, records.NO_STATE),
+                (records.FAIL, records.TIMEOUT),
+            },
+            {(case["expect"]["result"], case["expect"]["reason"]) for case in JUDGE},
+        )
+        self.assertLessEqual(
+            {(), ("syntax",), ("format",), ("strict-mode",), ("declaration",), ("image-build",), ("verify-missing",)},
+            {tuple(case["expect"]["codes"]) for case in CHECK},
+        )
+
+    def test_exception_is_reported_for_its_case(self):
+        def fake(root, scripts, path, *_):
+            if path == "ubuntu/no-state.sh":
+                raise RuntimeError("壞掉")
+            return PASSED
+
+        cases = [case for case in JUDGE if case["script"] == "no-state" or case["expect"]["result"] == records.PASS]
+        self.assertEqual(len(cases), 2)
+        with mock.patch.object(judge, "judge", side_effect=fake):
+            self.assertEqual(
+                self.run_cases(json.dumps({"schema": 1, "cases": cases})),
+                [f"沒有 state 行：預期 失敗（{records.NO_STATE}），實際 RuntimeError: 壞掉"],
+            )
+
+    def test_invalid_case_is_reported(self):
+        cases = [{**JUDGE[0], "name": "種類錯誤", "kind": "other"}, {**JUDGE[0], "name": "沒有檔案", "script": "none"}]
+        mismatches = self.run_cases(json.dumps({"schema": 1, "cases": cases}))
+        self.assertEqual([text.split("：")[0] for text in mismatches], ["種類錯誤", "沒有檔案"])
+
+    def test_unusable_case_file_never_passes(self):
+        duplicated = json.dumps({"schema": 1, "cases": [JUDGE[0], JUDGE[0]]})
+        for text in ("", "{", "[]", "{}", '{"schema": 1, "cases": []}', duplicated):
+            with self.subTest(text):
+                (mismatch,) = self.run_cases(text)
+                self.assertTrue(mismatch.startswith("cases.json："))
+
+    def test_missing_case_file(self):
+        status, lines = main(self.fixtures)
+        self.assertEqual((status, lines[-1]), (1, "自我檢查未通過：1 個案例"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -83,8 +83,8 @@
 - [X] T021 [P] [US2] 在 `tools/environments/container.py` 實作 Podman 容器層（research.md R8：digest、`--cgroups=disabled`），缺少工具時回報失敗；以指令替身測試，寫在 `tests/test_env_container.py`
 - [X] T022 [P] [US2] 在 `tools/environments/system_container.py` 實作 Incus 層（research.md R9，記錄映像 fingerprint），並建立 `docs/download-exceptions.md` 列出 Incus 映像來源的例外與理由；以指令替身測試，寫在 `tests/test_env_system_container.py`
 - [X] T023 [P] [US2] 在 `tools/environments/vm.py` 實作 QEMU／KVM 層（research.md R10：校驗映像、全新 overlay、`cloud-localds`、一次性 SSH 金鑰、`doas` 或 `sudo` 提權、逾時不留下 VM）；以指令替身測試，寫在 `tests/test_env_vm.py`（US2-6、US2-12）
-- [ ] T024 [P] [US2] 在 `tools/selftest.py` 與 `tests/fixtures/selftest/` 實作自我檢查，案例至少涵蓋 `contracts/tools-cli.md`「selftest」所列各項，使用真正的 `tools/check.py`、`tools/judge.py` 與本機環境；測試寫在 `tests/test_selftest.py`（US2-9）
-- [ ] T025 [P] [US2] 在 `.github/workflows/check.yml` 設定所有分支每次 push 執行 check、selftest 與單元測試；第三方 action 以 commit SHA 釘住，ShellCheck 0.11.0 與 shfmt 3.8.0 下載後比對實際量測的校驗碼（research.md R13、R14）
+- [X] T024 [P] [US2] 在 `tools/selftest.py` 與 `tests/fixtures/selftest/` 實作自我檢查，案例至少涵蓋 `contracts/tools-cli.md`「selftest」所列各項，使用真正的 `tools/check.py`、`tools/judge.py` 與本機環境；測試寫在 `tests/test_selftest.py`（US2-9）
+- [X] T025 [P] [US2] 在 `.github/workflows/check.yml` 設定所有分支每次 push 執行 check、selftest 與單元測試；第三方 action 以 commit SHA 釘住，ShellCheck 0.11.0 與 shfmt 3.8.0 下載後比對實際量測的校驗碼（research.md R13、R14）
 
 **Checkpoint**: `check`、`selftest` 對本 repo 通過；三層實測的判定由單元測試涵蓋。
 
