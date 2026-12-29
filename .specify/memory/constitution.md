@@ -79,8 +79,21 @@ provision 在 Linux（Alpine、Ubuntu LTS）與 Windows 主機上安裝軟體與
 
 理由：避免下載內容被替換或版本漂移而沒有人發現。
 
+### X. 實作語言
+
+- 在目標機器上執行的腳本與驗證腳本，Linux MUST 使用 Bash，Windows MUST 使用系統內建的
+  Windows PowerShell 5.1；下一條的共用入口除外。
+- Linux MUST 共用一支 POSIX sh 入口，負責補裝 bash 與 curl、決定並印出版本，再執行指定的 Bash 腳本。
+- Linux 腳本的副檔名 MUST 為 `.sh`。
+- 維護工具（離線檢查、實測流程、受影響腳本的計算、實測紀錄核對、發佈）MUST 使用 Python 並以 uv 執行；
+  Python 與 uv MUST NOT 成為目標機器的前置。
+
+理由：目標端多半是呼叫系統指令，用原生 shell 最直接，全新機器也不必先裝執行環境；全新的 Alpine 沒有
+bash，由共用入口補上。維護工具的判斷邏輯用 Python 較容易閱讀與測試。已知代價是版本規則在 Linux 與
+Windows 各有一份實作。
+
 ## Governance
 
 - 修訂 constitution MUST 經維護者確認，並更新版本號。
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-29
+**Version**: 1.1.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-29
