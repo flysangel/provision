@@ -110,8 +110,8 @@
 **Independent Test**: 在空目錄下載一次，再於未修改、已修改、多出檔案三種情況重新下載。
 
 - [X] T028 [US4] 依 `contracts/shared-cases.md` 建立 `tests/cases/set-refresh.json`，涵蓋 `data-model.md`「下載的整組」的每個狀態與下載中途失敗
-- [ ] T029 [P] [US4] 在 `tests/test_set_refresh.py` 使用 `tests/support.py` 執行全部案例，核對結束碼 5 的清單格式、`stop` 與 `fail` 後內容不變、下載的腳本可直接執行（US4-1 到 US4-4、SC-006）
-- [ ] T030 [P] [US4] 在 `linux/lib/download.sh` 實作下載整組：暫存資料夾下載並校驗後才替換、以舊複本的 `SHA256SUMS` 判斷修改、缺少與多出、`--force`、寫入 `VERSION`、補上執行權限（research.md R7、`contracts/access-cli.md`「下載整組」）
+- [X] T029 [P] [US4] 在 `tests/test_set_refresh.py` 使用 `tests/support.py` 執行全部案例，核對結束碼 5 的清單格式、`stop` 與 `fail` 後內容不變、下載的腳本可直接執行（US4-1 到 US4-4、SC-006）
+- [X] T030 [P] [US4] 在 `linux/lib/download.sh` 實作下載整組：暫存資料夾下載並校驗後才替換、以舊複本的 `SHA256SUMS` 判斷修改、缺少與多出、`--force`、寫入 `VERSION`、補上執行權限（research.md R7、`contracts/access-cli.md`「下載整組」）
 
 **Checkpoint**: US4 可用本機 HTTP 伺服器獨立驗證。
 
