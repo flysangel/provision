@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/demo-chain.sh",
+  "environment": "system-container",
+  "platform": "ubuntu-24.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "ffda874abcc15f0a0a9bb018a6dde1c5514832c27525f61ac65604f7aa9e2925",
+  "image": "4040e0b4c1f5ed81fb964de657ca27f153efe5e6d62c7e044da360cd190f7a27",
+  "finished_at": "2026-12-29T23:18:09Z"
+}
