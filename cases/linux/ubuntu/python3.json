@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container",
+        "system-container",
+        "vm"
+      ],
+      "logins": [
+        {
+          "name": "root",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "useradd -m -s /bin/bash casedev"
+          ]
+        },
+        {
+          "name": "console",
+          "user": "casedev",
+          "via": "console",
+          "commands": [
+            "sh -c 'python --version && pip --version && echo commands-$((40+2))'",
+            "pip install --user markupsafe </dev/null || echo refused-user-$((40+2))",
+            "pip install markupsafe </dev/null || echo refused-plain-$((40+2))",
+            "python -m venv ~/venv && ~/venv/bin/pip install --no-binary :all: --no-cache-dir markupsafe </dev/null",
+            "~/venv/bin/python -c 'import markupsafe._speedups as m; print(\"extension-\" + str(40+2) + \"-\" + m.__file__.rsplit(\".\", 1)[1])'"
+          ]
+        },
+        {
+          "name": "system",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "pip install markupsafe </dev/null || echo refused-root-$((40+2))"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "existing-config",
+      "environments": [
+        "container"
+      ],
+      "setup": true
+    }
+  ]
+}

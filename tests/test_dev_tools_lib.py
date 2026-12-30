@@ -4,6 +4,7 @@ import hashlib
 import io
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -420,6 +421,67 @@ class DevToolsInstallTest(unittest.TestCase):
         names = ("PROVISION_GO_VERSION", "GO_VERSION", "tool_version", "mode", "package", "placing")
         result = self.install("go", **dict.fromkeys(names, "9.9.9"))
         self.assertEqual(result.stdout, "成功：已安裝 go 2.0.0\n1\n", result.stderr)
+
+
+@posix_only
+class GoProfileTest(unittest.TestCase):
+    """go.sh 寫入 /etc/profile.d 的內容：直接取出 heredoc，以 dash 與 Bash 重複載入。"""
+
+    # 載入前後各列出一次變數與函式，中間以分隔行區隔
+    SCRIPT = 'set -eu\nset\necho ----\n. "$1"\n. "$1"\necho ----\nset\necho ----\nprintf \'%s\\n\' "$PATH"\n'
+    GO = "/usr/local/go/bin"
+
+    def setUp(self) -> None:
+        text = (LINUX / "ubuntu/go.sh").read_text(encoding="utf-8")
+        body = re.search(r"<<'EOF'\n(.*?)^EOF$", text, re.MULTILINE | re.DOTALL)[1]
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.profile = Path(temporary.name) / "provision-go.sh"
+        self.profile.write_text(body, encoding="utf-8")
+
+    @staticmethod
+    def names(listing: str) -> set[str]:
+        # PIPESTATUS 與 _ 由 shell 自己更動
+        return set(re.findall(r"^([A-Za-z_]\w*)(?==| \(\))", listing, re.MULTILINE)) - {"_", "PIPESTATUS"}
+
+    def load(self, shell: str, path: str, home: str | None) -> str:
+        env = {"PATH": path} if home is None else {"PATH": path, "HOME": home}
+        result = subprocess.run(
+            [shell, "-c", self.SCRIPT, "test", str(self.profile)],
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+        )
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        before, _, after, found = re.split(r"^----\n", result.stdout, flags=re.MULTILINE)
+        self.assertEqual(self.names(after) - self.names(before), set())
+        return found.removesuffix("\n")
+
+    def test_path(self) -> None:
+        go, home = self.GO, "/home/a user"
+        user = f"{home}/go/bin"
+        cases = (
+            ("/usr/bin:/bin", home, f"{go}:/usr/bin:/bin:{user}"),
+            ("", home, f"{go}:{user}"),
+            (f"/usr/bin:{go}", home, f"/usr/bin:{go}:{user}"),
+            (f"{go}:/usr/bin", home, f"{go}:/usr/bin:{user}"),
+            (f"{user}:/usr/bin", home, f"{go}:{user}:/usr/bin"),
+            (f"{go}:/usr/bin:{user}", home, f"{go}:/usr/bin:{user}"),
+            (f"{go}-old:/usr/local/go", home, f"{go}:{go}-old:/usr/local/go:{user}"),
+            ("/usr/bin", None, f"{go}:/usr/bin"),
+            ("/usr/bin", "", f"{go}:/usr/bin"),
+        )
+        for name in ("dash", "bash"):
+            with self.subTest(name):
+                shell = shutil.which(name)
+                if shell is None:
+                    self.skipTest(f"沒有 {name}")
+                for path, user_home, expected in cases:
+                    with self.subTest(shell=name, path=path, home=user_home):
+                        self.assertEqual(self.load(shell, path, user_home), expected)
 
 
 if __name__ == "__main__":

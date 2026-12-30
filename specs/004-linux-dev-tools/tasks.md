@@ -94,9 +94,9 @@
 **Independent Test**: 每個支援的 Ubuntu 版本安裝後，以新登入的 shell 編譯一個 Go 程式、在虛擬環境安裝含 C 擴充的套件，
 並確認建置工具可執行。
 
-- [ ] T011 [P] [US2] Go（research.md R10；US2-1、FR-006）：`linux/ubuntu/go.sh`、`linux/ubuntu/go.verify.sh`、`cases/linux/ubuntu/go.json`；使用 `linux/lib/dev-tools.sh`；寫入 `/etc/profile.d/provision-go.sh`（`data-model.md`「目標機器上的檔案」），略過工具時仍補齊；在 `tests/test_dev_tools_lib.py` 驗證以 dash 與 Bash 重複載入時不重複加入路徑；編譯並執行程式以 `logins` 進行
-- [ ] T012 [P] [US2] Python 3（research.md R8；US2-2、US2-4、FR-007）：`linux/ubuntu/python3.sh`、`linux/ubuntu/python3.verify.sh`、`cases/linux/ubuntu/python3.json`、`cases/linux/ubuntu/python3.setup.sh`；套件依 `data-model.md`「Python 3」清單；設定值依 `data-model.md` 全系統 pip 設定.global.timeout、全系統 pip 設定.global.index-url、全系統 pip 設定.global.require-virtualenv；案例含既有的其他 pip 設定保留
-- [ ] T013 [P] [US2] Hadoop 建置工具（research.md R9；US2-3、FR-008；依賴 T007）：`linux/ubuntu/hadoop-build.sh`、`linux/ubuntu/hadoop-build.verify.sh`、`cases/linux/ubuntu/hadoop-build.json`、`cases/linux/ubuntu/hadoop-build.setup.sh`；先串接 `openjdk-8`；套件依 `data-model.md`「Hadoop 建置套件」清單，驗證腳本逐項確認；案例含已有 OpenJDK 11 為預設時不變；VM 時間不足時調高 `--timeout`
+- [X] T011 [P] [US2] Go（research.md R10；US2-1、FR-006）：`linux/ubuntu/go.sh`、`linux/ubuntu/go.verify.sh`、`cases/linux/ubuntu/go.json`；使用 `linux/lib/dev-tools.sh`；寫入 `/etc/profile.d/provision-go.sh`（`data-model.md`「目標機器上的檔案」），略過工具時仍補齊；在 `tests/test_dev_tools_lib.py` 驗證以 dash 與 Bash 重複載入時不重複加入路徑；編譯並執行程式以 `logins` 進行
+- [X] T012 [P] [US2] Python 3（research.md R8；US2-2、US2-4、FR-007）：`linux/ubuntu/python3.sh`、`linux/ubuntu/python3.verify.sh`、`cases/linux/ubuntu/python3.json`、`cases/linux/ubuntu/python3.setup.sh`；套件依 `data-model.md`「Python 3」清單；設定值依 `data-model.md` 全系統 pip 設定.global.timeout、全系統 pip 設定.global.index-url、全系統 pip 設定.global.require-virtualenv；案例含既有的其他 pip 設定保留
+- [X] T013 [P] [US2] Hadoop 建置工具（research.md R9；US2-3、FR-008；依賴 T007）：`linux/ubuntu/hadoop-build.sh`、`linux/ubuntu/hadoop-build.verify.sh`、`cases/linux/ubuntu/hadoop-build.json`、`cases/linux/ubuntu/hadoop-build.setup.sh`；先串接 `openjdk-8`；套件依 `data-model.md`「Hadoop 建置套件」清單，驗證腳本逐項確認；案例含已有 OpenJDK 11 為預設時不變；VM 時間不足時調高 `--timeout`
 - [ ] T014 [US2] 執行 `uv run python -m tools index` 更新 `linux/ubuntu/index.tsv`、`docs/scripts.md`，並把與 `specs/004-linux-dev-tools/research.md` 不同或原本待確認的實測結果記在該檔
 
 **Checkpoint**: `go`、`python3`、`hadoop-build` 的案例全部通過。
