@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": ["container", "system-container", "vm"]
+    },
+    {
+      "name": "edge",
+      "environments": ["container"],
+      "setup": true
+    }
+  ]
+}

@@ -10,8 +10,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from tools import check, index, judge, records
+from tools.cases import case_path, setup_path
 from tools.environments.local import Local
-from tools.scripts import ROOT, load, load_platforms, verify_path
+from tools.scripts import ROOT, load, load_platforms, scan, verify_path
 
 FIXTURES = "tests/fixtures/selftest"
 PLATFORM = "ubuntu-24.04"
@@ -38,6 +39,12 @@ def _install(root: Path, fixtures: Path, name: str, target: Path) -> None:
     verify = fixtures / verify_path(f"{name}.sh")
     if verify.exists():
         shutil.copy(verify, target / "linux" / "ubuntu")
+    # 只有多案例的示範有案例檔與前置腳本
+    for source, destination in ((f"{name}.json", case_path), (f"{name}.setup.sh", setup_path)):
+        if (fixtures / source).exists():
+            file = target / destination(f"ubuntu/{name}.sh")
+            file.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(fixtures / source, file)
 
 
 def _describe(outcome: dict) -> str:
@@ -57,8 +64,11 @@ def _judge(root: Path, case: dict) -> dict:
 
 
 def _check(root: Path, case: dict) -> dict:
-    # 宣告有問題時無法產生索引，check 也不會檢查索引
-    index.main(argparse.Namespace(), root)
+    # 不使用 index.main：library 有問題時它不產生索引，結果會多出 index
+    for name, content in index.render(scan(root)[0]).items():
+        file = root / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(content.encode())
     return {"codes": {problem.code for problem in check.run(root)}}
 
 

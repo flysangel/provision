@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/bigred.sh",
+  "environment": "vm",
+  "platform": "ubuntu-22.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "a58743ed618f3ea685f7c4bf1c0f900e960154d707d39776f6f2234b9987c354",
+  "image": "sha256:3b788f8261b332ecda073aae2d3eed458b54a824479c045a4902bc4861932143",
+  "finished_at": "2026-12-30T06:11:32Z"
+}

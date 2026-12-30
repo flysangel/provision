@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/network.sh",
+  "environment": "container",
+  "platform": "ubuntu-24.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "5f1b13fae2b4612aa3f58306029fc740e6505d67adaa66ac6f8d823c4ecd9f64",
+  "image": "sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
+  "finished_at": "2026-12-30T06:53:41Z"
+}

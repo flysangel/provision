@@ -29,6 +29,12 @@ NO_STATE = "驗證腳本沒有輸出 state 行"
 STATE_CHANGED = "兩次驗證的狀態不同"
 TIMEOUT = "逾時"
 CONTENT_CHANGED = "實測期間內容改變"
+SETUP_FAILED = "前置狀態失敗"
+UNEXPECTED_SUCCESS = "預期失敗卻成功"
+REBOOT_FAILED = "重開機失敗"
+REBOOT_VERIFY_FAILED = "重開機後驗證失敗"
+LOGIN_FAILED = "登入檢查失敗"
+IMAGE_COMPARE_FAILED = "映像比較失敗"
 REASONS = frozenset(
     {
         NOT_DECLARED,
@@ -42,6 +48,12 @@ REASONS = frozenset(
         STATE_CHANGED,
         TIMEOUT,
         CONTENT_CHANGED,
+        SETUP_FAILED,
+        UNEXPECTED_SUCCESS,
+        REBOOT_FAILED,
+        REBOOT_VERIFY_FAILED,
+        LOGIN_FAILED,
+        IMAGE_COMPARE_FAILED,
     }
 )
 

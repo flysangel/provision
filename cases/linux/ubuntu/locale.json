@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "console",
+      "environments": ["container", "system-container"],
+      "logins": [
+        {"name": "console", "user": "root", "via": "console", "commands": ["echo \"lang=$LANG all=$LC_ALL\""]}
+      ]
+    },
+    {
+      "name": "login",
+      "environments": ["vm"],
+      "logins": [
+        {"name": "console", "user": "ubuntu", "via": "console", "commands": ["echo \"lang=$LANG all=$LC_ALL\""]},
+        {"name": "ssh", "user": "ubuntu", "via": "ssh", "commands": ["echo \"lang=$LANG all=$LC_ALL\""]}
+      ]
+    }
+  ]
+}

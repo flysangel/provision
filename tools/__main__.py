@@ -55,7 +55,9 @@ def _parser() -> argparse.ArgumentParser:
     test = command("test", "一層實測")
     test.add_argument("environment", choices=ENVIRONMENTS, help="實測環境")
     test.add_argument("--script", action="append", default=[], metavar="<路徑>", help="只測指定腳本，可重複")
-    test.add_argument("--timeout", type=_seconds, metavar="<秒>", help="每支腳本在每個系統版本的總時限")
+    test.add_argument(
+        "--timeout", type=_seconds, metavar="<秒>", help="每支腳本在每個系統版本的總時限；有案例時是每個案例的總時限"
+    )
 
     verify = command("verify", "組合驗證")
     verify.add_argument("--timeout", type=_seconds, metavar="<秒>", help="傳給每一層實測的時限")

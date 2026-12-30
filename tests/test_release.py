@@ -88,6 +88,12 @@ class ReleaseTest(unittest.TestCase):
         file.write_text(text, encoding="utf-8")
         (self.root / "linux" / scripts.verify_path(path)).write_text("echo 'state: a=b'\n", encoding="utf-8")
 
+    def case(self, path, text, suffix=".json"):
+        """寫入案例定義或前置腳本；這裡只比對內容，不執行案例。"""
+        file = self.root / "cases" / "linux" / (path.removesuffix(".sh") + suffix)
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(text, encoding="utf-8")
+
     def commit(self, push=True):
         with contextlib.redirect_stdout(io.StringIO()):
             index.main(argparse.Namespace(), self.root)
@@ -178,6 +184,24 @@ class ReleaseTest(unittest.TestCase):
         with (self.root / "linux/run.sh").open("a", encoding="utf-8") as file:
             file.write("# changed\n")
         self.assertEqual(self.affected()[1:], [f"受影響：{path}" for path in (OTHER, A, B, C)])
+
+    def test_previous_release_without_cases(self):
+        """上一版沒有 cases/ 時視為沒有案例；案例只影響自己的腳本，不影響串接它的腳本。"""
+        self.publish("1.2.0")
+        self.case(A, "{}\n")
+        self.assertEqual(self.affected(), ["上一版：1.2.0", f"受影響：{A}"])
+
+    def test_previous_release_with_cases(self):
+        self.case(A, "{}\n")
+        self.case(A, "echo setup\n", ".setup.sh")
+        self.case(OTHER, "{}\n")
+        self.commit()
+        self.publish("1.2.0")
+        self.assertEqual(self.affected()[1:], ["沒有受影響的腳本"])
+        self.case(A, "echo changed\n", ".setup.sh")
+        self.assertEqual(self.affected()[1:], [f"受影響：{A}"])
+        (self.root / "cases/linux/alpine/other.json").unlink()
+        self.assertEqual(self.affected()[1:], [f"受影響：{OTHER}", f"受影響：{A}"])
 
     def test_previous_release_that_breaks_current_rules(self):
         """上一版不符合現在的規則時仍可比對。"""
@@ -297,6 +321,19 @@ class ReleaseTest(unittest.TestCase):
             (1, [f"缺少紀錄：{path} container {platform}（內容已改變）" for path in (B, C) for platform in UBUNTU]),
         )
 
+    def test_case_changed_after_test(self):
+        """US5-3、US5-4：實測後修改案例定義，只有該腳本的紀錄失效。"""
+        self.case(A, "{}\n")
+        self.case(OTHER, "{}\n")
+        self.ready()
+        self.case(A, '{"changed": true}\n')
+        self.commit()
+        # 第一次發佈會核對全部腳本，沒有列出的就是紀錄仍有效
+        self.assertEqual(
+            self.release("0.1.0")[:2],
+            (1, [f"缺少紀錄：{A} container {platform}（內容已改變）" for platform in UBUNTU]),
+        )
+
     def test_skipped_and_failed_records(self):
         """US3-4"""
         self.ready()
@@ -352,10 +389,25 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(
             (self.gh / "published-notes.md").read_text(encoding="utf-8"),
             f"## 有改動的腳本\n\n- `{A}`（修改）\n\n"
-            f"## 因串接或共用檔案而受影響的腳本\n\n- `{B}`\n- `{C}`\n\n"
+            f"## 因串接、共用檔案或案例定義而受影響的腳本\n\n- `{B}`\n- `{C}`\n\n"
             "## 不相容之處\n\n- a 改名\n- 移除 舊參數\n\n"
             "## 支援的系統版本（x86-64）\n\n- Alpine 3.25\n- Ubuntu 22.04、24.04、26.04\n",
         )
+
+    def test_publish_with_changed_case(self):
+        """只有案例定義改變的腳本列為受影響；案例不列入校驗碼。"""
+        self.case(A, "{}\n")
+        self.commit()
+        self.publish("1.2.0")
+        self.case(A, '{"changed": true}\n')
+        self.record(A)
+        self.commit()
+        code, _, err = self.release("1.2.1")
+        self.assertEqual((code, err), (0, ""))
+        text = (self.gh / "published-notes.md").read_text(encoding="utf-8")
+        self.assertIn("## 有改動的腳本\n\n沒有。\n", text)
+        self.assertIn(f"## 因串接、共用檔案或案例定義而受影響的腳本\n\n- `{A}`\n\n", text)
+        self.assertNotIn("cases/", (self.gh / "published-SHA256SUMS").read_text(encoding="utf-8"))
 
     def test_dry_run(self):
         self.ready()

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/baseline.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "a45b88d311cf09c20a190b2b7bb6902d59f0f538c39ff414c93b3ca9df78c10d",
+  "image": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+  "finished_at": "2026-12-30T06:57:47Z"
+}

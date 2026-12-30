@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/sudo.sh",
+  "environment": "vm",
+  "platform": "ubuntu-22.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "61c6b261903b4ca269655ac59492c7589d084b3981a26e5a831997da23381d8c",
+  "image": "sha256:3b788f8261b332ecda073aae2d3eed458b54a824479c045a4902bc4861932143",
+  "finished_at": "2026-12-30T06:23:31Z"
+}

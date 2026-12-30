@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from tools.environments import Deadline, Environment, Session, execute
+from tools.environments import PUT, CreateFailed, Deadline, Environment, Session, execute
 
 
 class LocalSession(Session):
@@ -44,6 +44,15 @@ class LocalSession(Session):
     def run(self, command: list[str], env: dict[str, str], deadline: Deadline) -> subprocess.CompletedProcess:
         assignments = [f"{key}={value}" for key, value in (self._env | env).items()]
         return execute(["env", "-i", *assignments, *command], deadline)
+
+    def put(self, name: str, data: bytes, deadline: Deadline) -> None:
+        result = execute(["sh", "-c", PUT, "sh", f"{self.base}/{name}"], deadline, stdin=data)
+        if result.returncode != 0:
+            raise CreateFailed(f"無法寫入檔案：{result.stderr.strip()}")
+
+    def reboot(self, deadline: Deadline) -> None:
+        """本機不能重開機；狀態都在檔案中，所以不做事。"""
+        deadline.remaining()
 
     def close(self) -> None:
         shutil.rmtree(self._directory, ignore_errors=True)

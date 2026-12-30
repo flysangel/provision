@@ -66,8 +66,10 @@ def previous_version(root: Path) -> str | None:
 
 
 def _export(root: Path, commit: str, target: Path) -> None:
-    """把某個 commit 的 linux/ 解開到 target。"""
-    with tarfile.open(fileobj=io.BytesIO(_execute(root, "git", "archive", commit, "linux"))) as archive:
+    """把某個 commit 的 linux/ 與 cases/ 解開到 target；沒有 cases/ 時視為沒有案例。"""
+    # git archive 遇到不存在的路徑會失敗，所以先查詢
+    cases = _text(root, "git", "ls-tree", "--name-only", commit, "cases").splitlines()
+    with tarfile.open(fileobj=io.BytesIO(_execute(root, "git", "archive", commit, "linux", *cases))) as archive:
         archive.extractall(target, filter="data")
 
 
@@ -165,7 +167,7 @@ def notes(root: Path, impact: Impact, breaking: list[str]) -> str:
         supported.setdefault(distro.capitalize(), []).append(version)
     sections = {
         "有改動的腳本": [f"`{path}`（{kind}）" for path, kind in impact.changed.items()],
-        "因串接或共用檔案而受影響的腳本": [f"`{path}`" for path in impact.affected if path not in impact.changed],
+        "因串接、共用檔案或案例定義而受影響的腳本": [f"`{path}`" for path in impact.affected if path not in impact.changed],
         "不相容之處": [" ".join(text.split()) for text in breaking],
         "支援的系統版本（x86-64）": [f"{distro} {'、'.join(versions)}" for distro, versions in supported.items()],
     }

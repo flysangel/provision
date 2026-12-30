@@ -1,3 +1,17 @@
 path	summary	environments	image_build
+ubuntu/apt.sh	設定 apt 套件來源並停用自動更新	container,system-container,vm	no
+ubuntu/base.sh	基礎系統初始化：登入訊息、常用工具、guest agent 與 MKS 儀表板	container,system-container,vm	yes
+ubuntu/baseline.sh	一鍵基準設定：把主機一次設定到可用的狀態	container,system-container,vm	no
+ubuntu/bigred.sh	建立可使用 sudo 的 bigred 使用者，設定密碼與更改密碼的提醒	container,system-container,vm	yes
+ubuntu/boot-scripts.sh	啟用開機腳本服務	container,system-container,vm	no
+ubuntu/cloud-init-remove.sh	等待 cloud-init 與套件管理結束後移除 cloud-init	system-container,vm	no
 ubuntu/demo-base.sh	示範：寫入一個檔案	container,system-container,vm	no
 ubuntu/demo-chain.sh	示範：串接 demo-base 並寫入一個檔案	container,system-container,vm	yes
+ubuntu/locale.sh	設定語系與鍵盤	container,system-container,vm	yes
+ubuntu/netplan.sh	DHCP 改以網卡位址識別，並附上靜態 IP 範本	vm	no
+ubuntu/network.sh	啟用 IPv4 轉送、關閉 ICMP redirect、停用 IPv6	container,system-container,vm	no
+ubuntu/ssh.sh	設定 SSH，並產生主機與使用者的金鑰	container,system-container,vm	yes
+ubuntu/sudo.sh	鎖定 root 密碼，管理群組使用 sudo 不需密碼	container,system-container,vm	yes
+ubuntu/swap-off.sh	停用 swap，並刪除實際當作 swap 使用的檔案	vm	no
+ubuntu/swap-on.sh	啟用 swap，大小為記憶體加 2 GiB	vm	no
+ubuntu/time.sh	設定時區，並以 chrony 向指定的伺服器校時	container,system-container,vm	yes

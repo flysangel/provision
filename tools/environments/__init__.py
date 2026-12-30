@@ -10,6 +10,7 @@ import signal
 import subprocess
 import time
 from abc import ABC, abstractmethod
+from contextlib import AbstractContextManager
 from pathlib import Path
 
 
@@ -19,6 +20,14 @@ class CreateFailed(Exception):
 
 class Timeout(Exception):
     """超過這支腳本在這個系統版本的總時限。"""
+
+
+class RebootFailed(Exception):
+    """無法重開機，或重開機後無法使用。"""
+
+
+# 目標內以 root 執行 `sh -c PUT sh <絕對路徑>`，內容由標準輸入傳入；新建的目錄與檔案只有擁有者可讀
+PUT = 'umask 077 && mkdir -p "${1%/*}" && rm -f "$1" && cat >"$1"'
 
 
 class Deadline:
@@ -80,6 +89,28 @@ class Session(ABC):
     @abstractmethod
     def run(self, command: list[str], env: dict[str, str], deadline: Deadline) -> subprocess.CompletedProcess:
         """以 root 執行命令；stdout 與 stderr 分開擷取。逾時丟出 Timeout。"""
+
+    def put(self, name: str, data: bytes, deadline: Deadline) -> None:
+        """把 data 以標準輸入寫入環境內的 <base>/<name>，只有 root 可讀；失敗時丟出 CreateFailed。"""
+        raise NotImplementedError
+
+    def run_script(self, command: list[str], env: dict[str, str], deadline: Deadline) -> subprocess.CompletedProcess:
+        """以 root 執行受測腳本；連線可能中斷的層要覆寫。"""
+        return self.run(command, env, deadline)
+
+    def reboot(self, deadline: Deadline) -> None:
+        """重開機並等到可以執行命令且網路就緒；失敗時丟出 RebootFailed，逾時丟出 Timeout。"""
+        raise NotImplementedError
+
+    def login(
+        self, user: str, via: str, password: str | None, commands: list[str], deadline: Deadline
+    ) -> subprocess.CompletedProcess:
+        """以 console 或 ssh 登入並逐行輸入 commands；輸出在 stdout，登入失敗時結束碼不是 0。"""
+        raise NotImplementedError
+
+    def clones(self, deadline: Deadline) -> AbstractContextManager[tuple["Session", "Session"]]:
+        """把目前環境存成暫時映像並給出兩個 Session；離開 with 時全部刪除。"""
+        raise NotImplementedError
 
     @abstractmethod
     def close(self) -> None:

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/apk.sh",
+  "environment": "system-container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "15fb0eba67056076448920fcbf925597104ae2e35a92c7e2230d5ab8e6520807",
+  "image": "0c0294146efe2e9d368a56436b60ca359b3929b3b2a6c28e7c44e8222ea5f5df",
+  "finished_at": "2026-12-30T06:11:47Z"
+}

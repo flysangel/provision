@@ -1,3 +1,14 @@
 path	summary	environments	image_build
+alpine/apk.sh	只啟用穩定版的 main 與 community 套件來源	container,system-container,vm	no
+alpine/base.sh	基礎系統初始化：登入訊息、常用工具、guest agent、MKS 儀表板與 DNS	container,system-container,vm	yes
+alpine/baseline.sh	一鍵基準設定：把主機一次設定到可用的狀態	container,system-container,vm	no
+alpine/bigred.sh	建立可使用 sudo 的 bigred 使用者，設定密碼與更改密碼的提醒	container,system-container,vm	yes
+alpine/boot-scripts.sh	啟用開機腳本服務	system-container,vm	no
 alpine/demo-base.sh	示範：寫入一個檔案	container,system-container,vm	no
 alpine/demo-chain.sh	示範：串接 demo-base 並寫入一個檔案	container,system-container,vm	yes
+alpine/network.sh	啟用 IPv4 轉送、關閉 ICMP redirect、停用 IPv6	container,system-container,vm	no
+alpine/ssh.sh	設定 SSH，並產生主機與使用者的金鑰	container,system-container,vm	yes
+alpine/sudo.sh	鎖定 root 密碼，管理群組使用 sudo 不需密碼	container,system-container,vm	yes
+alpine/swap-off.sh	停用 swap，並刪除實際當作 swap 使用的檔案	vm	no
+alpine/swap-on.sh	啟用 swap，大小為記憶體加 2 GiB	vm	no
+alpine/time.sh	設定時區，並以 chrony 向指定的伺服器校時	container,system-container,vm	yes

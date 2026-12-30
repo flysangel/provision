@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": ["container"]
+    },
+    {
+      "name": "boot",
+      "environments": ["system-container", "vm"],
+      "setup": true,
+      "reboot": true
+    }
+  ]
+}

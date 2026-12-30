@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "cases": [
+    {"name": "default", "environments": ["container"], "expected": "failure"}
+  ]
+}

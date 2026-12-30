@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container",
+        "system-container"
+      ],
+      "logins": [
+        {
+          "name": "console",
+          "user": "root",
+          "via": "console",
+          "commands": []
+        }
+      ]
+    },
+    {
+      "name": "dashboard",
+      "environments": [
+        "vm"
+      ],
+      "setup": true,
+      "reboot": true,
+      "logins": [
+        {
+          "name": "console",
+          "user": "root",
+          "via": "console",
+          "commands": []
+        }
+      ]
+    },
+    {
+      "name": "dns-custom",
+      "environments": [
+        "system-container"
+      ],
+      "env": {
+        "PROVISION_DNS": "1.1.1.1 8.8.4.4"
+      },
+      "reboot": true
+    },
+    {
+      "name": "dns-dhcp",
+      "environments": [
+        "system-container"
+      ],
+      "setup": true,
+      "env": {
+        "PROVISION_DNS": "dhcp"
+      },
+      "reboot": true
+    }
+  ]
+}

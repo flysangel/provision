@@ -6,12 +6,37 @@
 
 | 腳本 | 說明 | 支援的實測環境 | 供映像建置使用 |
 |---|---|---|---|
+| `alpine/apk.sh` | 只啟用穩定版的 main 與 community 套件來源 | container, system-container, vm | 否 |
+| `alpine/base.sh` | 基礎系統初始化：登入訊息、常用工具、guest agent、MKS 儀表板與 DNS | container, system-container, vm | 是 |
+| `alpine/baseline.sh` | 一鍵基準設定：把主機一次設定到可用的狀態 | container, system-container, vm | 否 |
+| `alpine/bigred.sh` | 建立可使用 sudo 的 bigred 使用者，設定密碼與更改密碼的提醒 | container, system-container, vm | 是 |
+| `alpine/boot-scripts.sh` | 啟用開機腳本服務 | system-container, vm | 否 |
 | `alpine/demo-base.sh` | 示範：寫入一個檔案 | container, system-container, vm | 否 |
 | `alpine/demo-chain.sh` | 示範：串接 demo-base 並寫入一個檔案 | container, system-container, vm | 是 |
+| `alpine/network.sh` | 啟用 IPv4 轉送、關閉 ICMP redirect、停用 IPv6 | container, system-container, vm | 否 |
+| `alpine/ssh.sh` | 設定 SSH，並產生主機與使用者的金鑰 | container, system-container, vm | 是 |
+| `alpine/sudo.sh` | 鎖定 root 密碼，管理群組使用 sudo 不需密碼 | container, system-container, vm | 是 |
+| `alpine/swap-off.sh` | 停用 swap，並刪除實際當作 swap 使用的檔案 | vm | 否 |
+| `alpine/swap-on.sh` | 啟用 swap，大小為記憶體加 2 GiB | vm | 否 |
+| `alpine/time.sh` | 設定時區，並以 chrony 向指定的伺服器校時 | container, system-container, vm | 是 |
 
 ## ubuntu
 
 | 腳本 | 說明 | 支援的實測環境 | 供映像建置使用 |
 |---|---|---|---|
+| `ubuntu/apt.sh` | 設定 apt 套件來源並停用自動更新 | container, system-container, vm | 否 |
+| `ubuntu/base.sh` | 基礎系統初始化：登入訊息、常用工具、guest agent 與 MKS 儀表板 | container, system-container, vm | 是 |
+| `ubuntu/baseline.sh` | 一鍵基準設定：把主機一次設定到可用的狀態 | container, system-container, vm | 否 |
+| `ubuntu/bigred.sh` | 建立可使用 sudo 的 bigred 使用者，設定密碼與更改密碼的提醒 | container, system-container, vm | 是 |
+| `ubuntu/boot-scripts.sh` | 啟用開機腳本服務 | container, system-container, vm | 否 |
+| `ubuntu/cloud-init-remove.sh` | 等待 cloud-init 與套件管理結束後移除 cloud-init | system-container, vm | 否 |
 | `ubuntu/demo-base.sh` | 示範：寫入一個檔案 | container, system-container, vm | 否 |
 | `ubuntu/demo-chain.sh` | 示範：串接 demo-base 並寫入一個檔案 | container, system-container, vm | 是 |
+| `ubuntu/locale.sh` | 設定語系與鍵盤 | container, system-container, vm | 是 |
+| `ubuntu/netplan.sh` | DHCP 改以網卡位址識別，並附上靜態 IP 範本 | vm | 否 |
+| `ubuntu/network.sh` | 啟用 IPv4 轉送、關閉 ICMP redirect、停用 IPv6 | container, system-container, vm | 否 |
+| `ubuntu/ssh.sh` | 設定 SSH，並產生主機與使用者的金鑰 | container, system-container, vm | 是 |
+| `ubuntu/sudo.sh` | 鎖定 root 密碼，管理群組使用 sudo 不需密碼 | container, system-container, vm | 是 |
+| `ubuntu/swap-off.sh` | 停用 swap，並刪除實際當作 swap 使用的檔案 | vm | 否 |
+| `ubuntu/swap-on.sh` | 啟用 swap，大小為記憶體加 2 GiB | vm | 否 |
+| `ubuntu/time.sh` | 設定時區，並以 chrony 向指定的伺服器校時 | container, system-container, vm | 是 |

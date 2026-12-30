@@ -3,7 +3,10 @@
 import hashlib
 import io
 import os
+import re
 import shlex
+import shutil
+import subprocess
 import tarfile
 import tempfile
 import unittest
@@ -12,10 +15,12 @@ from unittest import mock
 
 from tests import support
 from tools import environments
-from tools.environments import CreateFailed, Deadline, Timeout, vm
+from tools.environments import CreateFailed, Deadline, RebootFailed, Timeout, vm
 
 CONTENT = b"cloud image\n"
 END = "--END--\n"
+# 含系統路徑的片段；保留原始內容，同一個測試才能重複替換路徑
+SNIPPETS = {name: getattr(vm, name) for name in ("BOOT_ID", "WORK", "COLLECT", "REBOOT", "READY")}
 
 
 @support.posix_only
@@ -41,6 +46,7 @@ class VirtualMachineTest(unittest.TestCase):
             mock.patch.dict(os.environ, environ),
             mock.patch.object(tempfile, "tempdir", str(self.tmp)),
             mock.patch.object(vm, "RETRY_SECONDS", 0.02),
+            mock.patch.object(vm, "POLL_SECONDS", 0.02),
         ):
             patch.start()
             self.addCleanup(patch.stop)
@@ -143,7 +149,12 @@ class VirtualMachineTest(unittest.TestCase):
         self.assertIn(f"file={directory}/overlay.qcow2,if=virtio,format=qcow2", qemu)
         self.assertIn(f"file={directory}/seed.img,if=virtio,format=raw,readonly=on", qemu)
         self.assertNotIn(str(image), " ".join(qemu))
+        self.assertIn(f"socket,path={directory}/qga.sock,server=on,wait=off,id=qga0", qemu)
+        channel = qemu.index("virtserialport,chardev=qga0,name=org.qemu.guest_agent.0")
+        self.assertLess(qemu.index("virtio-serial-pci"), channel, "匯流排要在通道之前")
         ssh = self.calls("ssh")[0]
+        self.assertIn("ServerAliveInterval=15", ssh)
+        self.assertNotIn("-tt", ssh)
         port = ssh[ssh.index("-p") + 1]
         self.assertIn(f"user,id=net0,hostfwd=tcp:127.0.0.1:{port}-:22", qemu)
         self.assertEqual(ssh[ssh.index("-i") + 1], str(directory / "key"))
@@ -282,6 +293,177 @@ class VirtualMachineTest(unittest.TestCase):
         with mock.patch.object(vm, "STOP_SECONDS", 0.1):
             session.close()
         self.assert_clean()
+
+    def target(self, before: str = "", **changes: str) -> vm.VirtualMachineSession:
+        """ssh 的替身在本機實際執行遠端命令；系統的路徑改到暫存目錄。before 在執行前插入。"""
+        if shutil.which("setsid") is None:
+            self.skipTest("沒有 setsid")
+        fake = self.root / "target"
+        self.boot_id = fake / "proc" / "sys" / "kernel" / "random" / "boot_id"
+        for directory in (self.boot_id.parent, fake / "run" / "systemd" / "system", fake / "etc"):
+            directory.mkdir(parents=True, exist_ok=True)
+        self.boot_id.write_text("first\n", encoding="utf-8")
+        (fake / "etc" / "resolv.conf").write_text("nameserver 10.0.2.3\n", encoding="utf-8")
+
+        for name, original in SNIPPETS.items():
+            text = re.sub(r"/(?:proc|run|etc)/", lambda match: f"{fake}{match[0]}", original)
+            patch = mock.patch.object(vm, name, text)
+            patch.start()
+            self.addCleanup(patch.stop)
+        patch = mock.patch.object(vm.VirtualMachineSession, "base", str(fake / "base"))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+        for name in ("sudo", "doas"):
+            self.stub(name, 'exec "$@"')
+        self.stub("ip", "echo 'default via 10.0.2.2 dev eth0'")
+        self.stub("systemctl", "echo running")
+        self.stub(
+            "ssh",
+            "for last; do :; done\n"
+            'case "$last" in true | *cloud-init*) exit 0 ;; esac\n'
+            f'{before}\nexec sh -c "$last"',
+        )
+        return self.create(**changes)
+
+    def test_put(self) -> None:
+        session = self.target()
+        data = b"A='secret value'\n\0\xff"
+        session.put("values/env", b"longer old content" * 9, Deadline(30))
+        session.put("values/env", data, Deadline(30))
+        file = Path(session.base) / "values" / "env"
+        self.assertEqual(file.read_bytes(), data)
+        self.assertEqual((file.stat().st_mode & 0o777, file.parent.stat().st_mode & 0o777), (0o600, 0o700))
+        self.assertNotIn("secret", (self.log / "ssh").read_text(encoding="utf-8"))
+
+        self.stub("sudo", "echo 'disk full' >&2; exit 1")
+        with self.assertRaisesRegex(CreateFailed, "disk full"):
+            session.put("env", b"", Deadline(30))
+
+    def test_run_script(self) -> None:
+        for elevate in ("sudo", "doas"):
+            with self.subTest(elevate=elevate), self.target(elevate=elevate) as session:
+                command = ["sh", "-c", 'umask; echo "$A"; echo err >&2; exit 255']
+                result = session.run_script(command, {"A": "b  $c"}, Deadline(30))
+                self.assertEqual(result.returncode, 255, "腳本的結束碼不可當成連線中斷")
+                mask, output = result.stdout.split("\n", 1)
+                self.assertEqual((int(mask, 8), output, result.stderr), (0o022, "b  $c\n", "err\n"))
+                for directory in Path(session.base).iterdir():
+                    self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
+                    self.assertEqual({file.stat().st_mode & 0o777 for file in directory.iterdir()}, {0o600})
+
+    def test_run_script_starts_once(self) -> None:
+        """啟動後連線中斷或停住時重試，但腳本只執行一次。"""
+        for ending in ("exit 255", "exec sleep 60"):
+            with self.subTest(ending=ending), mock.patch.object(vm, "ATTEMPT_SECONDS", 1.5):
+                for name in ("ssh", "dropped", "count"):
+                    (self.log / name).unlink(missing_ok=True)
+                session = self.target(
+                    'case "$last" in *setsid*)\n'
+                    f'[ -e "$LOG/dropped" ] || {{ : >"$LOG/dropped"; sh -c "$last"; {ending}; }} ;;\nesac'
+                )
+                command = ["sh", "-c", 'echo x >>"$1"', "sh", str(self.log / "count")]
+                self.assertEqual(session.run_script(command, {}, Deadline(30)).returncode, 0)
+                self.assertEqual((self.log / "count").read_text(encoding="utf-8"), "x\n")
+                starts = [call for call in self.calls("ssh") if any("setsid" in line for line in call)]
+                self.assertEqual(len(starts), 2)
+
+    def test_run_script_reconnects(self) -> None:
+        session = self.target(
+            'case "$last" in *"kill -0"*)\n'
+            'echo >>"$LOG/polls"; [ "$(wc -l <"$LOG/polls")" -gt 2 ] || exit 255 ;;\nesac'
+        )
+        result = session.run_script(["sh", "-c", "sleep 0.3; echo done; exit 4"], {}, Deadline(30))
+        self.assertEqual((result.returncode, result.stdout), (4, "done\n"))
+
+    def test_run_script_vanishes(self) -> None:
+        """背景程序被終止或系統意外重開機時，不等到時限用完。"""
+        session = self.target()
+        for command in ('echo before; kill -9 "$PPID"', 'echo before; echo other >"$1"; exec sleep 5'):
+            with self.subTest(command=command):
+                result = session.run_script(["sh", "-c", command, "sh", str(self.boot_id)], {}, Deadline(30))
+                self.assertEqual((result.returncode, result.stdout), (1, "before\n"))
+                self.assertIn("沒有留下結束碼", result.stderr)
+
+    def test_run_script_cannot_start(self) -> None:
+        session = self.target()
+        self.stub("sudo", "echo 'not allowed' >&2; exit 1")
+        result = session.run_script(["true"], {}, Deadline(30))
+        self.assertEqual((result.returncode, result.stderr), (1, "not allowed\n"))
+
+    def test_run_script_timeout(self) -> None:
+        with self.assertRaises(Timeout):
+            self.target().run_script(["sleep", "3"], {}, Deadline(0.8))
+
+    def test_qemu_exits_later(self) -> None:
+        session = self.target()
+        session._qemu.kill()
+        session._qemu.wait()
+        with self.assertRaisesRegex(CreateFailed, "QEMU"):
+            session.run_script(["true"], {}, Deadline(30))
+        with self.assertRaisesRegex(RebootFailed, "QEMU"):
+            session.reboot(Deadline(30))
+
+    def test_reboot(self) -> None:
+        session = self.target()
+        # 識別碼過一會才改變，期間不可再次要求重開機
+        self.stub("reboot", f"(sleep 0.3; echo $$ >{shlex.quote(str(self.boot_id))}) >/dev/null 2>&1 &")
+        self.stub("ip", '[ -e "$LOG/routed" ] && echo "default via 10.0.2.2 dev eth0"\n: >"$LOG/routed"')
+        self.stub(
+            "systemctl", '[ -e "$LOG/booted" ] || { : >"$LOG/booted"; echo starting; exit 1; }\necho degraded; exit 1'
+        )
+        for count in (1, 2):
+            before = self.boot_id.read_text(encoding="utf-8")
+            session.reboot(Deadline(30))
+            self.assertNotEqual(self.boot_id.read_text(encoding="utf-8"), before)
+            self.assertEqual(len(self.calls("reboot")), count)
+            self.assertIn("cloud-init status --wait", self.calls("ssh")[-1][-1])
+        self.assertEqual(len(self.calls("ip")), 4, "第一次沒有路由、第二次還在開機，之後各一次")
+
+    def test_reboot_openrc(self) -> None:
+        session = self.target()
+        self.stub("reboot", f"echo $$ >{shlex.quote(str(self.boot_id))}")
+        run = self.root / "target" / "run"
+        shutil.rmtree(run / "systemd")
+        (run / "openrc" / "rc.starting").mkdir(parents=True)
+        (run / "openrc" / "softlevel").write_text("default\n", encoding="utf-8")
+        with mock.patch.object(vm, "REBOOT_SECONDS", 1), self.assertRaises(RebootFailed):
+            session.reboot(Deadline(30))
+        (run / "openrc" / "rc.starting").rmdir()
+        session.reboot(Deadline(30))
+
+    def test_reboot_failure(self) -> None:
+        session = self.target()
+        self.stub("reboot", "exit 1")
+        with mock.patch.object(vm, "REBOOT_SECONDS", 0.5), self.assertRaises(RebootFailed):
+            session.reboot(Deadline(30))
+        with self.assertRaises(Timeout):
+            session.reboot(Deadline(0.5))
+
+    def test_login(self) -> None:
+        done = subprocess.CompletedProcess([], 0, "", "")
+        for elevate, console in (
+            ("sudo", ["script", "-qec", "login bigred", "/dev/null"]),
+            ("doas", ["login", "bigred"]),
+        ):
+            with (
+                self.subTest(elevate=elevate),
+                self.create(elevate=elevate) as session,
+                mock.patch.object(vm.VirtualMachineSession, "run", return_value=done),
+                mock.patch.object(vm.terminal, "interact", return_value=done) as interact,
+            ):
+                self.assertIs(session.login("bigred", "console", "secret", ["id"], Deadline(30)), done)
+                command, password, commands, _ = interact.call_args.args
+                self.assertEqual((password, commands), ("secret", ["id"]))
+                self.assertEqual(command[:4], ["ssh", "-tt", "-e", "none"])
+                self.assertIn("BatchMode=yes", command)
+                self.assertEqual(shlex.split(command[-1]), [elevate, *console])
+                self.assertNotIn("secret", " ".join(command))
+
+                session.login("bigred", "ssh", None, [], Deadline(30))
+                remote = shlex.split(interact.call_args.args[0][-1])
+                self.assertEqual(remote[:3], [elevate, "ssh", "-tt"])
+                self.assertEqual(remote[-1], "bigred@127.0.0.1")
 
 
 if __name__ == "__main__":

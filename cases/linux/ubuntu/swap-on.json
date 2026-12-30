@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "fresh",
+      "environments": ["vm"],
+      "setup": true,
+      "reboot": true
+    },
+    {
+      "name": "already-active",
+      "environments": ["vm"],
+      "setup": true
+    },
+    {
+      "name": "no-space",
+      "environments": ["vm"],
+      "setup": true,
+      "expect": "failure"
+    }
+  ]
+}

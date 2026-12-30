@@ -22,7 +22,18 @@ import uuid
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
-from tools.environments import CreateFailed, Deadline, Environment, Session, Timeout, absent, execute
+from tools.environments import (
+    PUT,
+    CreateFailed,
+    Deadline,
+    Environment,
+    RebootFailed,
+    Session,
+    Timeout,
+    absent,
+    execute,
+    terminal,
+)
 
 TOOLS = ["qemu-system-x86_64", "qemu-img", "cloud-localds", "ssh", "ssh-keygen"]
 KVM = "/dev/kvm"
@@ -30,9 +41,86 @@ CHUNK = 1 << 20
 SOCKET_SECONDS = 30
 RETRY_SECONDS = 2
 ATTEMPT_SECONDS = 15  # 單次 SSH 嘗試的上限；開機途中連線可能停住
+POLL_SECONDS = 1  # 查詢背景腳本是否結束的間隔
+REBOOT_SECONDS = 300  # 重開機到就緒的上限
 STOP_SECONDS = 5
+DISCONNECTED = 255  # ssh 本身失敗時的結束碼
+VANISHED = 76  # COLLECT 的結束碼：腳本已不在，也沒有留下結束碼
+BOOT_ID = "/proc/sys/kernel/random/boot_id"
 # 等第一次開機的工作完成；有警告時結束碼不是 0，所以忽略
 SETTLE = "if command -v cloud-init >/dev/null; then cloud-init status --wait >/dev/null 2>&1 || true; fi"
+
+# 下列片段以 root 執行，MUST 同時適用 dash 與 BusyBox ash
+
+# `sh -c START sh <目錄> WORK <命令>...`：在背景執行命令。同一個目錄只會啟動一次，所以連線中斷後可以重試。
+# 等到 pid 出現才結束：sudo 可能在結束時關閉它的 pty，太早結束會連同還沒脫離的子程序一起終止
+START = r"""
+umask 077
+directory=$1 work=$2
+shift 2
+mkdir -p "${directory%/*}" || exit 1
+if mkdir "$directory"; then
+  setsid sh -c "$work" sh "$directory" "$@" </dev/null >/dev/null 2>&1 &
+elif [ ! -d "$directory" ]; then
+  exit 1
+fi
+count=0
+until [ -s "$directory/pid" ]; do
+  [ "$count" -lt 100 ] || { echo "無法在背景啟動腳本" >&2; exit 1; }
+  count=$((count + 1))
+  sleep 0.1
+done
+"""
+
+# 背景程序：控制用的檔案只有 root 可讀，受測命令則使用一般的 umask。改名後才算寫完
+WORK = rf"""
+directory=$1
+shift
+cat {BOOT_ID} >"$directory/boot"
+echo "$$" >"$directory/pid.new"
+mv "$directory/pid.new" "$directory/pid"
+(umask 022 && exec "$@") >"$directory/stdout" 2>"$directory/stderr"
+echo "$?" >"$directory/code.new"
+mv "$directory/code.new" "$directory/code"
+"""
+
+# `sh -c COLLECT sh <目錄>`：已結束時以 0 結束，stdout 的第一行是結束碼，其後是命令的輸出；執行中以 75 結束
+COLLECT = rf"""
+if [ ! -s "$1/code" ]; then
+  if [ "$(cat "$1/boot")" = "$(cat {BOOT_ID})" ] && kill -0 "$(cat "$1/pid")" 2>/dev/null; then
+    exit 75
+  fi
+  # 可能剛好在上面兩次檢查之間結束，所以再看一次
+  if [ ! -s "$1/code" ]; then
+    cat "$1/stdout"
+    cat "$1/stderr" >&2
+    echo "腳本沒有留下結束碼就消失：被終止，或系統意外重開機" >&2
+    exit {VANISHED}
+  fi
+fi
+cat "$1/code" "$1/stdout" && cat "$1/stderr" >&2
+"""
+
+# `sh -c REBOOT sh <原本的開機識別碼>`：識別碼已改變時以 0 結束；每次開機只要求一次重開機，所以可以重複執行
+REBOOT = rf"""
+[ "$(cat {BOOT_ID})" = "$1" ] || exit 0
+mkdir "/run/provision-reboot-$1" 2>/dev/null && reboot
+exit 1
+"""
+
+# 網路與開機流程都就緒時以 0 結束；有服務啟動失敗（degraded）仍算完成
+READY = r"""
+ip route | grep -q '^default' || exit 1
+[ -s /etc/resolv.conf ] || exit 1
+if [ -d /run/systemd/system ]; then
+  case "$(systemctl is-system-running 2>/dev/null)" in
+    running | degraded) ;;
+    *) exit 1 ;;
+  esac
+elif [ -e /run/openrc/softlevel ]; then
+  [ "$(cat /run/openrc/softlevel)" = default ] && [ ! -e /run/openrc/rc.starting ]
+fi
+"""
 
 
 def _matches(file: Path, vm: dict, deadline: Deadline) -> bool:
@@ -124,6 +212,10 @@ class VirtualMachineSession(Session):
             *["-drive", f"file={seed},if=virtio,format=raw,readonly=on"],
             *["-netdev", f"user,id=net0,hostfwd=tcp:127.0.0.1:{self._port}-:22"],
             *["-device", "virtio-net-pci,netdev=net0", "-device", "virtio-rng-pci"],
+            # guest agent 的通道；有這個裝置，目標內的服務才會啟動（research.md R9）
+            *["-device", "virtio-serial-pci"],
+            *["-chardev", f"socket,path={directory / 'qga.sock'},server=on,wait=off,id=qga0"],
+            *["-device", "virtserialport,chardev=qga0,name=org.qemu.guest_agent.0"],
         ]
         with (directory / "qemu.log").open("wb") as log:
             self._qemu = subprocess.Popen(
@@ -133,32 +225,45 @@ class VirtualMachineSession(Session):
         # 第一次開機可能重新啟動 sshd 而中斷連線，所以同樣重試
         self._until(SETTLE, math.inf, deadline)
 
-    def _until(self, remote: str, limit: float, deadline: Deadline) -> None:
-        """重試遠端命令直到成功；limit 是單次嘗試的秒數上限。"""
+    def _connect(self, remote: str, limit: float, deadline: Deadline) -> subprocess.CompletedProcess:
+        """執行遠端命令，連線失敗或中斷時重試，所以命令 MUST 可以重複執行；limit 是單次嘗試的秒數上限。"""
         assert self._qemu
         while True:
             if self._qemu.poll() is not None:
                 log = (self._directory / "qemu.log").read_text(encoding="utf-8", errors="replace")
                 raise CreateFailed(f"QEMU 提前結束：{log.strip()[-500:]}")
             try:
-                if execute(self._ssh(remote), Deadline(min(limit, deadline.remaining()))).returncode == 0:
-                    return
+                result = execute(self._ssh(remote), Deadline(min(limit, deadline.remaining())))
+                if result.returncode != DISCONNECTED:
+                    return result
             except Timeout:
                 pass  # 只有這次嘗試逾時就重試；總時限用完時由下一行丟出
             time.sleep(min(RETRY_SECONDS, deadline.remaining()))
 
-    def _ssh(self, remote: str) -> list[str]:
+    def _until(self, remote: str, limit: float, deadline: Deadline) -> None:
+        """重試遠端命令直到成功。"""
+        while self._connect(remote, limit, deadline).returncode != 0:
+            time.sleep(min(RETRY_SECONDS, deadline.remaining()))
+
+    def _root(self, *command: str) -> str:
+        """以 root 執行 command 的遠端命令。"""
+        return shlex.join([self._elevate, *command])
+
+    def _ssh(self, remote: str, tty: bool = False) -> list[str]:
         """ssh 會以空白連接參數再交給遠端 shell，所以 remote MUST 是一個已加引號的字串。"""
         options = [
             "BatchMode=yes",
             "ConnectTimeout=5",
+            "ServerAliveInterval=15",  # 約一分鐘沒有回應就結束，不會一直停住
+            "ServerAliveCountMax=4",
             "StrictHostKeyChecking=no",
             "UserKnownHostsFile=/dev/null",
             "LogLevel=ERROR",
             "IdentitiesOnly=yes",
         ]
         return [
-            *["ssh", "-F", "/dev/null", "-i", str(self._directory / "key"), "-p", str(self._port)],
+            *["ssh", *(["-tt", "-e", "none"] if tty else [])],
+            *["-F", "/dev/null", "-i", str(self._directory / "key"), "-p", str(self._port)],
             *[argument for option in options for argument in ("-o", option)],
             *[f"{self._user}@127.0.0.1", remote],
         ]
@@ -176,8 +281,17 @@ class VirtualMachineSession(Session):
             # GNU 格式沒有 PAX 標頭，BusyBox tar 也能完整處理
             with tarfile.open(fileobj=archive, mode="w", format=tarfile.GNU_FORMAT) as tar:
                 tar.add(source.resolve(), arcname=".", filter=as_root)
-            remote = shlex.join([self._elevate, "sh", "-c", script])
-            result = execute(self._ssh(remote), deadline, archive.getvalue())
+        except OSError as error:
+            raise CreateFailed(f"無法複製檔案到 VM：{error}") from error
+        self._send(["sh", "-c", script], archive.getvalue(), deadline)
+
+    def put(self, name: str, data: bytes, deadline: Deadline) -> None:
+        self._send(["sh", "-c", PUT, "sh", f"{self.base}/{name}"], data, deadline)
+
+    def _send(self, command: list[str], data: bytes, deadline: Deadline) -> None:
+        """以 root 執行 command，data 由標準輸入傳入。"""
+        try:
+            result = execute(self._ssh(self._root(*command)), deadline, data)
         except OSError as error:
             raise CreateFailed(f"無法複製檔案到 VM：{error}") from error
         if result.returncode != 0:
@@ -185,7 +299,54 @@ class VirtualMachineSession(Session):
 
     def run(self, command: list[str], env: dict[str, str], deadline: Deadline) -> subprocess.CompletedProcess:
         assignments = [f"{key}={value}" for key, value in env.items()]
-        return execute(self._ssh(shlex.join([self._elevate, "env", *assignments, *command])), deadline)
+        return execute(self._ssh(self._root("env", *assignments, *command)), deadline)
+
+    def run_script(self, command: list[str], env: dict[str, str], deadline: Deadline) -> subprocess.CompletedProcess:
+        """在背景執行，再重新連線取結果：腳本可能重新啟動網路或 sshd（research.md R19）。
+
+        無法啟動，或腳本沒有留下結束碼就消失時，回傳的結束碼不是 0；QEMU 提前結束時丟出 CreateFailed。
+        """
+        directory = f"{self.base}/run-{uuid.uuid4().hex}"
+        assignments = [f"{key}={value}" for key, value in env.items()]
+        start = self._root("sh", "-c", START, "sh", directory, WORK, "env", *assignments, *command)
+        result = self._connect(start, ATTEMPT_SECONDS, deadline)
+        if result.returncode != 0:
+            return subprocess.CompletedProcess(command, result.returncode, result.stdout, result.stderr)
+        collect = self._root("sh", "-c", COLLECT, "sh", directory)
+        while True:
+            result = self._connect(collect, ATTEMPT_SECONDS, deadline)
+            if result.returncode == 0:
+                code, _, stdout = result.stdout.partition("\n")
+                return subprocess.CompletedProcess(command, int(code), stdout, result.stderr)
+            if result.returncode == VANISHED:
+                return subprocess.CompletedProcess(command, 1, result.stdout, result.stderr)
+            # 仍在執行；其他結束碼可能是腳本正在更新 sudo，所以同樣重試
+            time.sleep(min(POLL_SECONDS, deadline.remaining()))
+
+    def reboot(self, deadline: Deadline) -> None:
+        limit = Deadline(min(REBOOT_SECONDS, deadline.remaining()))
+        try:
+            before = self._connect(f"cat {BOOT_ID}", ATTEMPT_SECONDS, limit)
+            if before.returncode != 0:
+                raise RebootFailed(f"無法讀取開機識別碼：{before.stderr.strip()[-500:]}")
+            self._until(self._root("sh", "-c", REBOOT, "sh", before.stdout.strip()), ATTEMPT_SECONDS, limit)
+            self._until(self._root("sh", "-c", READY), ATTEMPT_SECONDS, limit)
+            self._until(SETTLE, math.inf, limit)
+        except Timeout:
+            deadline.remaining()  # 總時限用完算逾時
+            raise RebootFailed(f"VM 在 {REBOOT_SECONDS} 秒內沒有完成重開機") from None
+        except CreateFailed as error:
+            raise RebootFailed(str(error)) from error
+
+    def login(
+        self, user: str, via: str, password: str | None, commands: list[str], deadline: Deadline
+    ) -> subprocess.CompletedProcess:
+        def open_terminal(target: list[str]) -> list[str]:
+            return self._ssh(self._root(*target), tty=True)
+
+        # 使用 sudo 的映像是 Ubuntu，登入要以 script 包住
+        wrap = self._elevate == "sudo"
+        return terminal.login(self, open_terminal, user, via, password, commands, deadline, wrap)
 
     def close(self) -> None:
         qemu = self._qemu

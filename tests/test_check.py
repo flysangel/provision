@@ -3,6 +3,7 @@
 import argparse
 import contextlib
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -19,8 +20,13 @@ BASE_VERIFY = "linux/ubuntu/demo-base.verify.sh"
 CHAIN = "linux/ubuntu/demo-chain.sh"
 ENTRY = "linux/run.sh"
 PLATFORMS = "tools/platforms.json"
+LIBRARY = "linux/lib/demo.sh"
+CASES = "cases/linux/ubuntu/demo-base.json"
+SETUP = "cases/linux/ubuntu/demo-base.setup.sh"
 STRICT = "set -euo pipefail\n"
 LOAD_COMMON = '. "$(dirname "$0")/../lib/common.sh"\n'
+FETCH_LIBRARY = 'sh "$PROVISION_RUN_DIR/run.sh" --fetch lib/demo.sh\n'
+LOAD_LIBRARY = '. "$PROVISION_RUN_DIR/lib/demo.sh"\n'
 MISSING = [name for name in ("bash", "sh", "shellcheck", "shfmt") if not shutil.which(name)]
 
 
@@ -52,6 +58,10 @@ class RepoCopy(unittest.TestCase):
         self.assertIn(old, text)
         self.write(path, text.replace(old, new, 1))
 
+    def write_cases(self, *environments, **fields):
+        case = {"name": "default", "environments": environments or ("container", "system-container", "vm")}
+        self.write(CASES, json.dumps({"schema": 1, "cases": [case | fields]}))
+
     def call(self, main):
         """執行 main，回傳結束碼與 stdout。"""
         output = io.StringIO()
@@ -69,6 +79,8 @@ class RepoCopy(unittest.TestCase):
 @unittest.skipUnless(not MISSING, f"缺少命令：{'、'.join(MISSING)}")
 class CheckTest(RepoCopy):
     def test_repo_is_clean(self):
+        if (support.REPO / "cases").is_dir():
+            shutil.copytree(support.REPO / "cases", self.root / "cases")
         self.assertEqual(check.run(self.root), [])
         self.assertEqual(self.call(check.main), (0, "離線檢查通過\n"))
 
@@ -142,9 +154,76 @@ class CheckTest(RepoCopy):
         self.replace(BASE, "# provision:environments container system-container vm\n", "")
         self.assert_problems((BASE, "declaration"))
 
-    def test_verify_script_must_not_load_common(self):
-        self.replace(BASE_VERIFY, STRICT, STRICT + LOAD_COMMON)
-        self.assert_problems((BASE_VERIFY, "declaration"))
+    def test_verify_script_must_not_load_libraries(self):
+        original = self.read(BASE_VERIFY)
+        for load in (LOAD_COMMON, LOAD_LIBRARY, 'source "$(dirname "$0")/../lib/demo.sh"\n'):
+            with self.subTest(load):
+                self.write(BASE_VERIFY, original.replace(STRICT, STRICT + load, 1))
+                self.assert_problems((BASE_VERIFY, "declaration"))
+
+    def test_verify_script_may_load_system_files(self):
+        self.replace(BASE_VERIFY, STRICT, STRICT + ". /usr/lib/os-release\n")
+        self.assert_problems()
+
+    def test_library(self):
+        self.write(LIBRARY, "#!/usr/bin/env bash\necho demo\n")
+        original = self.read(BASE)
+        self.append(BASE, FETCH_LIBRARY + LOAD_LIBRARY)
+        self.assert_problems()
+
+        self.write(BASE, original + LOAD_LIBRARY)
+        self.assert_problems((BASE, "library"))
+
+    def test_library_missing(self):
+        self.append(BASE, FETCH_LIBRARY + LOAD_LIBRARY)
+        self.assert_problems((BASE, "library"))
+
+    def test_library_must_not_load_libraries(self):
+        self.write(LIBRARY, '#!/usr/bin/env bash\n. "$PROVISION_RUN_DIR/lib/common.sh"\n')
+        self.assert_problems((LIBRARY, "library"))
+
+    def test_cases(self):
+        self.write_cases(setup=True)
+        self.write(SETUP, "#!/usr/bin/env bash\n" + STRICT)
+        self.assert_problems()
+
+        (self.root / SETUP).unlink()
+        self.assert_problems((CASES, "cases"))
+
+    def test_cases_must_match_script(self):
+        orphan = "cases/linux/ubuntu/none.json"
+        self.write_cases("container")
+        self.write(orphan, self.read(CASES))
+        self.assert_problems((CASES, "cases"), (orphan, "cases"))
+
+    def test_cases_with_invalid_declaration(self):
+        # 不拿無效的宣告比對案例，但仍檢查案例檔本身
+        self.replace(BASE, "# provision:environments container system-container vm\n", "")
+        self.write_cases()
+        self.assert_problems((BASE, "declaration"))
+
+        self.write(CASES, "{")
+        self.assert_problems((BASE, "declaration"), (CASES, "cases"))
+
+    def test_cases_without_supported_platforms(self):
+        self.write_cases(platforms=["ubuntu-26.04"])
+        self.replace(ENTRY, "\nSUPPORTED_PLATFORMS=", "\nexport SUPPORTED_PLATFORMS=")
+        self.assert_problems((ENTRY, "platforms"))
+
+        (self.root / ENTRY).unlink()
+        self.assert_problems((ENTRY, "platforms"))
+
+    def test_setup_script_is_checked(self):
+        self.write_cases(setup=True)
+        contents = {
+            "syntax": "fi\n",
+            "lint": "echo $1\n",
+            "format": 'for name in a b; do\n      echo "$name"\ndone\n',
+        }
+        for code, content in contents.items():
+            with self.subTest(code):
+                self.write(SETUP, "#!/usr/bin/env bash\n" + STRICT + content)
+                self.assert_problems((SETUP, code))
 
     def test_image_build(self):
         self.replace(CHAIN, "environments container system-container vm", "environments vm")
