@@ -75,7 +75,7 @@
 - [X] T004 在 `tools/judge.py` 依「共同約定」把案例的 `nesting` 傳給 `create`；測試寫在 `tests/test_judge.py`，含沒有 `nesting` 的案例傳入的 `spec` 不變
 - [X] T005 [P] 在新檔 `linux/lib/container.sh` 實作核心模組、資源上限與 Alpine 的 shared 掛載服務（research.md R6、R7）：檔案路徑依 `data-model.md`「目標機器上的檔案」，參數與值依 `data-model.md` 資源上限與核心參數.參數、資源上限與核心參數.值；各環境寫檔或套用依「各環境的步驟」；系統容器內不因參數不可寫入而失敗
 - [X] T006 [P] 在新檔 `linux/lib/kubectl.sh` 實作節點套件的判斷與 bash 補全（research.md R9；`data-model.md`「kubectl 的來源」），補全寫到 `/usr/local/share/bash-completion/completions/kubectl` 並安裝 `bash-completion`
-- [ ] T007 執行 `uv run python -m unittest discover -s tests -t .`、`uv run python -m tools check`、`uv run python -m tools selftest`，修正 `tools/`、`tests/`、`linux/lib/container.sh`、`linux/lib/kubectl.sh` 的問題
+- [X] T007 執行 `uv run python -m unittest discover -s tests -t .`、`uv run python -m tools check`、`uv run python -m tools selftest`，修正 `tools/`、`tests/`、`linux/lib/container.sh`、`linux/lib/kubectl.sh` 的問題
 
 **Checkpoint**: 三個指令通過；001 與 002 的紀錄仍有效。
 
