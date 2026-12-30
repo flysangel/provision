@@ -90,3 +90,17 @@
 | `ubuntu/vlc.sh` | 安裝 VLC 媒體播放器 | container, system-container, vm | 否 |
 | `ubuntu/vscode.sh` | 安裝 VS Code、繁體中文字型與擴充功能 | container, system-container, vm | 否 |
 | `ubuntu/xfce.sh` | 安裝 XFCE、遠端桌面、注音輸入法與 Firefox | container, system-container, vm | 是 |
+
+## windows
+
+| 腳本 | 說明 | 支援的系統 |
+|---|---|---|
+| `windows/7zip.ps1` | 安裝 7-Zip | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
+| `windows/system-tweaks.ps1` | 隱藏最近使用項目與 OneDrive 側邊欄、關閉休眠並固定 pagefile 大小 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
+| `windows/tls.ps1` | 以 IIS Crypto 的最佳實務範本調整 TLS 通訊協定與加密套件 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
+| `windows/ipv6.ps1` | 停用現有網路介面的 IPv6 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
+| `windows/power.ps1` | 啟用平衡電源計劃，並停用顯示、睡眠與休眠逾時 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
+| `windows/openssh.ps1` | 安裝 OpenSSH 並開放 22 埠 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
+| `windows/windows-update.ps1` | 停用自動更新 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
+| `windows/provision.ps1` | 整批套用或還原，以及下載整包 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
+| `windows/menu.ps1` | 以本機網頁勾選設定項目，產生整批指令 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |

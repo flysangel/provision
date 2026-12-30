@@ -134,13 +134,13 @@
 
 **Independent Test**: 以假的工作階段跑「正確」與「還原不完整」兩個案例核對判定；缺任一紀錄時拒絕發佈。
 
-- [ ] T023 [P] [US4] 新檔 `tools/windows_check.py`：`contracts/tools-cli.md`「check」表的全部規則（FR-018；US4-4、US4-5）。新檔 `tests/test_windows_check.py`，每一條規則至少一個違規案例，並指出檔案或項目
-- [ ] T024 [P] [US4] 在 `tools/index.py` 加上 `docs/scripts.md` 的 Windows 一節並更新該檔；測試寫在 `tests/test_index.py`
-- [ ] T025 [P] [US4] 在 `tools/release.py` 加上 Windows 的指紋與受影響計算、紀錄核對、`check` 與 `windows` 兩個 GitHub Actions 工作的核對、附件、`SHA256SUMS` 與說明的支援系統和實測版次（research.md R14；FR-020、US4-3、US4-6）；Linux 的結果不變。測試寫在 `tests/test_release.py`
-- [ ] T026 [P] [US4] 在 `.github/workflows/check.yml` 加上 `windows` 工作：固定版本的 Windows runner、與 `check` 工作相同的固定版本 action，執行 `windows-syntax` 與單元測試（research.md R12；quickstart.md 第 2 節）
-- [ ] T027 [P] [US4] 新檔 `tools/windows_judge.py`：`contracts/test-cases.md` 的 `roundtrip`、`script`、「結果」，每步讀回、時限、寫紀錄與 `--platform`（FR-019；US4-1、US4-2）。新檔 `tests/test_windows_judge.py` 以假的工作階段涵蓋流程的每一步失敗
-- [ ] T028 [P] [US4] 新檔 `tools/environments/windows_vm.py` 與 `tools/environments/windows/`（開機時以 SYSTEM 啟動的代理程式、四個系統的應答檔範本）：QEMU、序列埠協定（長度與雜湊）、唯讀光碟、overlay、重開機、`via` 的三種啟動、22 埠登入、假的發佈站台（research.md R9、R10、R11）。新檔 `tests/test_env_windows_vm.py` 以替身命令與替身 socket 驗證
-- [ ] T029 [P] [US4] 在 `tools/doctor.py` 提示缺少的 `genisoimage`、`swtpm` 與 OVMF，不影響結束碼、不安裝；測試寫在 `tests/test_doctor.py`
+- [X] T023 [P] [US4] 新檔 `tools/windows_check.py`：`contracts/tools-cli.md`「check」表的全部規則（FR-018；US4-4、US4-5）。新檔 `tests/test_windows_check.py`，每一條規則至少一個違規案例，並指出檔案或項目
+- [X] T024 [P] [US4] 在 `tools/index.py` 加上 `docs/scripts.md` 的 Windows 一節並更新該檔；測試寫在 `tests/test_index.py`
+- [X] T025 [P] [US4] 在 `tools/release.py` 加上 Windows 的指紋與受影響計算、紀錄核對、`check` 與 `windows` 兩個 GitHub Actions 工作的核對、附件、`SHA256SUMS` 與說明的支援系統和實測版次（research.md R14；FR-020、US4-3、US4-6）；Linux 的結果不變。測試寫在 `tests/test_release.py`
+- [X] T026 [P] [US4] 在 `.github/workflows/check.yml` 加上 `windows` 工作：固定版本的 Windows runner、與 `check` 工作相同的固定版本 action，執行 `windows-syntax` 與單元測試（research.md R12；quickstart.md 第 2 節）
+- [X] T027 [P] [US4] 新檔 `tools/windows_judge.py`：`contracts/test-cases.md` 的 `roundtrip`、`script`、「結果」，每步讀回、時限、寫紀錄與 `--platform`（FR-019；US4-1、US4-2）。新檔 `tests/test_windows_judge.py` 以假的工作階段涵蓋流程的每一步失敗
+- [X] T028 [P] [US4] 新檔 `tools/environments/windows_vm.py` 與 `tools/environments/windows/`（開機時以 SYSTEM 啟動的代理程式、四個系統的應答檔範本）：QEMU、序列埠協定（長度與雜湊）、唯讀光碟、overlay、重開機、`via` 的三種啟動、22 埠登入、假的發佈站台（research.md R9、R10、R11）。新檔 `tests/test_env_windows_vm.py` 以替身命令與替身 socket 驗證
+- [X] T029 [P] [US4] 在 `tools/doctor.py` 提示缺少的 `genisoimage`、`swtpm` 與 OVMF，不影響結束碼、不安裝；測試寫在 `tests/test_doctor.py`
 - [ ] T030 [US4] 在 `tools/check.py` 接上 `windows_check` 與 `windows_cases`；測試寫在 `tests/test_check.py`（依賴 T023）
 - [ ] T031 [US4] 新檔 `tools/windows_image.py`：`measure`、`build`、`remove`（contracts/tools-cli.md「windows-image」；research.md R11），沒有下載功能，`sha256` 為 `null` 時在建立任何檔案前停止。新檔 `tests/test_windows_image.py`（依賴 T028）
 - [ ] T032 [US4] 在 `tools/selftest.py` 與 `tests/fixtures/selftest/` 加入假工作階段的四個案例（正確、還原不完整、第二次套用後改變、從未套用卻沒有略過；research.md R13）；測試寫在 `tests/test_selftest.py`（依賴 T027、T030）

@@ -192,7 +192,13 @@
   - 完整重開機才會套用 pagefile；用戶端的 ACPI 關機可能是快速啟動，不能取代重開機。
 - **韌體**: Windows 11 使用帶 Secure Boot 的 OVMF 與 `swtpm`；其他三個使用傳統 BIOS，舊專案已用它裝過 Server 2025。
   查證：OVMF 已在機器上，`swtpm` 還沒有安裝。
-- **待確認**: 序列埠大量輸出是否可靠（協定以長度與雜湊檢查）；三個其他版本能否辨識磁碟與網卡；VM 是否支援休眠，不支援時休眠只驗證「略過」。
+- **實作時的決定**:
+  - 協定的每個訊框是一行 ASCII（編號、長度、SHA-256、base64）；損毀就以相同編號重送，執行分成啟動、查詢、讀取三步，重送不會執行第二次。
+  - 開機期間維護者的機器只聽不送，等代理程式先出聲，避免 Windows 把序列資料當成滑鼠。
+  - 重開機以揮發性的登錄值判斷，不受時鐘調整影響。每個 VM 有兩張網卡，第二張不能連外，供 `ipv6` 的案例使用。
+  - 桌面案例使用自動登入的管理員。用戶端的內建 Administrator 維持停用，另建 `provision`；Server 使用 Administrator。密碼每個底層隨機產生。
+  - 狀態 A 與狀態 C 在前置或改變腳本之後直接讀回，不重開機；沒有套用時的還原也不重開機。
+- **待確認**: 自動登入與第一次登入命令的權限；沒有預先設定的 `swtpm` 能否通過 Windows 11 的安裝檢查；序列埠大量輸出是否可靠（協定以長度與雜湊檢查）；三個其他版本能否辨識磁碟與網卡；VM 是否支援休眠，不支援時休眠只驗證「略過」。
 - **Alternatives considered**: SSH（被 `openssh` 影響）；WinRM（依賴網路與防火牆，標準函式庫也沒有用戶端）；QEMU guest agent（要另外安裝驅動程式與程式）；
   離線讀取磁碟（看不到執行中的服務與網路）。
 
@@ -213,7 +219,7 @@
 
 - **Decision**: `tools check` 增加 Windows 的規則，不需要 Windows 就能執行；規則見 [contracts/tools-cli.md](./contracts/tools-cli.md#check)。
   語法由新的 `tools windows-syntax` 以 PowerShell 5.1 的剖析器檢查，只能在 Windows 執行；在其他系統上執行是失敗。
-- **推送時**: `check.yml` 增加 `windows` 工作，在 GitHub 的 Windows 執行環境跑 `windows-syntax` 與 `plan.md` 的測試指令。
+- **推送時**: `check.yml` 增加 `windows` 工作，在 GitHub 的 Windows 執行環境（固定為 `windows-2025`）跑 `windows-syntax` 與 `plan.md` 的測試指令。
 - **Rationale**: 對應 FR-018 的四項要求。結構與語法分開，維護者在 Linux 仍能檢查大部分內容。
 - **測試的分工**: 需要 PowerShell 5.1 的單元測試在 Linux 標為 skip，在 Windows 一定執行。其他測試若在 Windows 失敗，要修正或標明原因，不從指令排除。
 - **待確認**: FR-018 本身標為待確認，要在實作後以違規案例驗證。既有測試沒有在 Windows 執行環境跑過。
@@ -237,6 +243,7 @@
   - 發佈前以 GitHub 的 check runs 確認該 commit 的 `check` 與 `windows` 兩個工作都由 GitHub Actions 完成且成功。沒有、執行中或失敗都拒絕，所有發佈都適用。
   - 說明加入支援的 Windows 版本與實測的版次。
 - **Rationale**: FR-018、FR-020 與原則 VI。發佈要求 HEAD 等於 `origin/main`，而每次推送都會執行該工作，所以一定查得到。
+- **同名的 check run**: 同一個 commit 有多筆時全部都要成功，避免只看到其中一次的結果；代價是任何一筆失敗都要重跑。
 - **相容**: 查證：`linux/run.sh` 與 `lib/download.sh` 只讀清單中 `linux/` 開頭的行，加入 `windows/` 不影響它們。
 - **待確認**: 第一次含 Windows 的發佈前，用 `--dry-run` 確認 check runs 的回應格式。查證：`check` 工作由 `github-actions` 回報。
 
