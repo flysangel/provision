@@ -102,3 +102,4 @@ uv run python -m tools affected
 ```
 
 預期：五個步驟全部通過並更新 `records/`；`affected` 列出 003 的 26 支腳本，001 與 002 的腳本沒有因此失效。
+上一個已發佈的版本還不含 001 或 002 的腳本時，`affected` 也會把它們列為新增；是否失效以單元測試 `test_repo_records_are_valid` 為準。
