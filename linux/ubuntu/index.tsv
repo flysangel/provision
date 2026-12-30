@@ -8,6 +8,8 @@ ubuntu/cloud-init-remove.sh	等待 cloud-init 與套件管理結束後移除 clo
 ubuntu/demo-base.sh	示範：寫入一個檔案	container,system-container,vm	no
 ubuntu/demo-chain.sh	示範：串接 demo-base 並寫入一個檔案	container,system-container,vm	yes
 ubuntu/docker.sh	安裝 Docker、Compose 與 buildx，並啟動服務	container,system-container,vm	yes
+ubuntu/gemini-cli.sh	安裝固定版本的 Gemini CLI，缺少 Node.js 時一併安裝	container,system-container,vm	no
+ubuntu/go-task.sh	安裝固定版本的 go-task（命令是 task）與 bash 補全	container,system-container,vm	yes
 ubuntu/hadolint.sh	安裝 hadolint	container,system-container,vm	no
 ubuntu/helm.sh	安裝 helm	container,system-container,vm	no
 ubuntu/k8s-tools.sh	一次安裝 kind、kubectl、krew、kustomize、kube-linter、helm 與 hadolint	container,system-container,vm	yes
@@ -20,6 +22,9 @@ ubuntu/kustomize.sh	安裝 kustomize	container,system-container,vm	no
 ubuntu/locale.sh	設定語系與鍵盤	container,system-container,vm	yes
 ubuntu/netplan.sh	DHCP 改以網卡位址識別，並附上靜態 IP 範本	vm	no
 ubuntu/network.sh	啟用 IPv4 轉送、關閉 ICMP redirect、停用 IPv6	container,system-container,vm	no
+ubuntu/nodejs.sh	安裝 Node.js 與 npm，並關閉 npm 的 fund 與 audit 訊息	container,system-container,vm	no
+ubuntu/openjdk-11.sh	安裝 OpenJDK 11，不更動既有的預設 java	container,system-container,vm	no
+ubuntu/openjdk-8.sh	安裝 OpenJDK 8，不更動既有的預設 java	container,system-container,vm	no
 ubuntu/podman.sh	安裝 Podman、skopeo、buildah 與 catatonit，並設定核心模組與資源上限	container,system-container,vm	yes
 ubuntu/ssh.sh	設定 SSH，並產生主機與使用者的金鑰	container,system-container,vm	yes
 ubuntu/sudo.sh	鎖定 root 密碼，管理群組使用 sudo 不需密碼	container,system-container,vm	yes

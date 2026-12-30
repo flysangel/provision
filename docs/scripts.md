@@ -14,6 +14,8 @@
 | `alpine/demo-base.sh` | 示範：寫入一個檔案 | container, system-container, vm | 否 |
 | `alpine/demo-chain.sh` | 示範：串接 demo-base 並寫入一個檔案 | container, system-container, vm | 是 |
 | `alpine/docker.sh` | 安裝 Docker 與 Compose，並啟動服務 | container, system-container, vm | 是 |
+| `alpine/gemini-cli.sh` | 安裝固定版本的 Gemini CLI，缺少 Node.js 時一併安裝 | container, system-container, vm | 否 |
+| `alpine/go-task.sh` | 安裝固定版本的 go-task（命令是 task）與 bash 補全 | container, system-container, vm | 是 |
 | `alpine/hadolint.sh` | 安裝 hadolint | container, system-container, vm | 否 |
 | `alpine/helm.sh` | 安裝 helm | container, system-container, vm | 否 |
 | `alpine/k8s-tools.sh` | 一次安裝 kind、kubectl、krew、kustomize、kube-linter、helm 與 hadolint | container, system-container, vm | 是 |
@@ -24,6 +26,9 @@
 | `alpine/kubernetes.sh` | 準備 Kubernetes 節點：CRI-O、kubeadm、kubelet、kubectl、etcd 客戶端與節點設定 | container, system-container, vm | 否 |
 | `alpine/kustomize.sh` | 安裝 kustomize | container, system-container, vm | 否 |
 | `alpine/network.sh` | 啟用 IPv4 轉送、關閉 ICMP redirect、停用 IPv6 | container, system-container, vm | 否 |
+| `alpine/nodejs.sh` | 安裝 Node.js 與 npm，並關閉 npm 的 fund 與 audit 訊息 | container, system-container, vm | 否 |
+| `alpine/openjdk-11.sh` | 安裝 OpenJDK 11，不更動既有的預設 java | container, system-container, vm | 否 |
+| `alpine/openjdk-8.sh` | 安裝 OpenJDK 8，不更動既有的預設 java | container, system-container, vm | 否 |
 | `alpine/podman.sh` | 安裝 Podman、skopeo、buildah 與 catatonit，並設定核心模組、資源上限與 shared 掛載 | container, system-container, vm | 是 |
 | `alpine/ssh.sh` | 設定 SSH，並產生主機與使用者的金鑰 | container, system-container, vm | 是 |
 | `alpine/sudo.sh` | 鎖定 root 密碼，管理群組使用 sudo 不需密碼 | container, system-container, vm | 是 |
@@ -46,6 +51,8 @@
 | `ubuntu/demo-base.sh` | 示範：寫入一個檔案 | container, system-container, vm | 否 |
 | `ubuntu/demo-chain.sh` | 示範：串接 demo-base 並寫入一個檔案 | container, system-container, vm | 是 |
 | `ubuntu/docker.sh` | 安裝 Docker、Compose 與 buildx，並啟動服務 | container, system-container, vm | 是 |
+| `ubuntu/gemini-cli.sh` | 安裝固定版本的 Gemini CLI，缺少 Node.js 時一併安裝 | container, system-container, vm | 否 |
+| `ubuntu/go-task.sh` | 安裝固定版本的 go-task（命令是 task）與 bash 補全 | container, system-container, vm | 是 |
 | `ubuntu/hadolint.sh` | 安裝 hadolint | container, system-container, vm | 否 |
 | `ubuntu/helm.sh` | 安裝 helm | container, system-container, vm | 否 |
 | `ubuntu/k8s-tools.sh` | 一次安裝 kind、kubectl、krew、kustomize、kube-linter、helm 與 hadolint | container, system-container, vm | 是 |
@@ -58,6 +65,9 @@
 | `ubuntu/locale.sh` | 設定語系與鍵盤 | container, system-container, vm | 是 |
 | `ubuntu/netplan.sh` | DHCP 改以網卡位址識別，並附上靜態 IP 範本 | vm | 否 |
 | `ubuntu/network.sh` | 啟用 IPv4 轉送、關閉 ICMP redirect、停用 IPv6 | container, system-container, vm | 否 |
+| `ubuntu/nodejs.sh` | 安裝 Node.js 與 npm，並關閉 npm 的 fund 與 audit 訊息 | container, system-container, vm | 否 |
+| `ubuntu/openjdk-11.sh` | 安裝 OpenJDK 11，不更動既有的預設 java | container, system-container, vm | 否 |
+| `ubuntu/openjdk-8.sh` | 安裝 OpenJDK 8，不更動既有的預設 java | container, system-container, vm | 否 |
 | `ubuntu/podman.sh` | 安裝 Podman、skopeo、buildah 與 catatonit，並設定核心模組與資源上限 | container, system-container, vm | 是 |
 | `ubuntu/ssh.sh` | 設定 SSH，並產生主機與使用者的金鑰 | container, system-container, vm | 是 |
 | `ubuntu/sudo.sh` | 鎖定 root 密碼，管理群組使用 sudo 不需密碼 | container, system-container, vm | 是 |
