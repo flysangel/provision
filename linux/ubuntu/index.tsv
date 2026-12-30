@@ -1,6 +1,7 @@
 path	summary	environments	image_build
 ubuntu/apt.sh	設定 apt 套件來源並停用自動更新	container,system-container,vm	no
 ubuntu/base.sh	基礎系統初始化：登入訊息、常用工具、guest agent 與 MKS 儀表板	container,system-container,vm	yes
+ubuntu/baseline.sh	一鍵基準設定：把主機一次設定到可用的狀態	container,system-container,vm	no
 ubuntu/bigred.sh	建立可使用 sudo 的 bigred 使用者，設定密碼與更改密碼的提醒	container,system-container,vm	yes
 ubuntu/boot-scripts.sh	啟用開機腳本服務	container,system-container,vm	no
 ubuntu/cloud-init-remove.sh	等待 cloud-init 與套件管理結束後移除 cloud-init	system-container,vm	no

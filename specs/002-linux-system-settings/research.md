@@ -71,11 +71,14 @@
   違反 FR-016，所以必須清除；Alpine 不會。
 - **Alternatives considered**: 舊腳本以 `/run` 標記檔跳過整支腳本（只代表跑過，不代表狀態正確，違反原則 VIII）。
 
+- **實作時的決定**: 執行 `apt-get` 時移除 `TERM`。實測：26.04 在有 `TERM` 但沒有終端機時，套件的安裝腳本呼叫 `adduser`
+  會因 Perl 的 taint 檢查失敗，使整個安裝失敗。
+
 ## R6. 常用工具（spec 留給 plan）
 
 - **Decision**: 清單見 [data-model.md](./data-model.md#常用工具)，驗證時逐項確認命令存在。
 - **Rationale**: 以舊腳本的清單為基礎，兩邊盡量相同。實測套件庫後的調整：
-  - Ubuntu 26.04 沒有 `p7zip-full`，24.04 起改用 `7zip`；22.04 的 `7zip` 沒有 `7z` 命令（待確認），沿用 `p7zip-full`。
+  - Ubuntu 26.04 沒有 `p7zip-full`，24.04 起改用 `7zip`；22.04 的 `7zip` 只有 `7zz`，沒有 `7z` 命令（實測），沿用 `p7zip-full`。
   - `yq` 只放在 Alpine：Ubuntu 22.04 套件庫沒有。
   - 不放 `rsyslog`、`software-properties-common`：不是操作主機的工具，需要的腳本自己安裝。
   - 只裝 SSH 用戶端；伺服器由 `ssh.sh` 安裝，避免單獨執行 `base` 就多開一個服務。
@@ -107,6 +110,10 @@
   - 登入訊息是 `/etc/profile.d/provision-motd.sh`，只在互動登入時顯示；Ubuntu 停用 `/etc/update-motd.d/`，Alpine 清空 `/etc/motd`。
 - **Rationale**: 只有文字，不需要舊腳本的 `dialog`、背景程式與暫存檔。實測：Ubuntu 三個版本以 systemd 服務、Alpine 以 inittab，重開機後 tty1 都顯示測試內容，
   且能從 `/dev/vcs1` 讀回畫面來驗證。實測也發現 Alpine 雲端映像的 `cloud-getty` 每次開機都改寫 inittab，不停用就會蓋掉儀表板。
+- **實作時的決定**:
+  - 固定 DNS 時，dhcpcd 以 `nohook resolv.conf`、udhcpc 以 `RESOLV_CONF="no"` 停止改寫 `/etc/resolv.conf`，並讓執行中的用戶端重新讀取設定。
+    實測：Alpine 3.25 的 VM 與系統容器都使用 dhcpcd，且要指定介面名稱才會通知執行中的程序。
+  - 預設閘道以 `ping`、DNS 以 `dig` 查詢根網域判斷是否可達，每 20 秒各一次。
 - **不沿用** `/mks/script/*.sh`：它以 root 定期執行目錄內的腳本，且只有 Ubuntu 有；動態內容可由使用者自己的排程寫入 `.info`。
 - **Alternatives considered**: 沿用 `dialog` 介面（畫面會停在等待按鍵，且需要兩支程式）。
 
@@ -114,8 +121,8 @@
 
 - **Decision**: 只安裝 `qemu-guest-agent` 並設為開機啟動。沒有 `/dev/virtio-ports/org.qemu.guest_agent.0` 時仍安裝，啟動標明「略過」。
   VM 實測加上對應的 virtio-serial 通道。
-- **Rationale**: 實測環境只有 QEMU；其他虛擬化平台無法驗證，依原則 VII 不加入相容處理。實測：Ubuntu 三個版本加上通道後服務執行中；
-  Alpine 在重開機後讀到 `stopped`，但那次探測的設定步驟提早結束，沒有真正啟用服務，所以待確認。
+- **Rationale**: 實測環境只有 QEMU；其他虛擬化平台無法驗證，依原則 VII 不加入相容處理。實測：Ubuntu 三個版本與 Alpine 加上通道後，
+  重開機前後服務都執行中。Ubuntu 的服務由裝置出現時啟動，所以 `is-enabled` 是 `static`。
 - **Alternatives considered**: 同時安裝 `open-vm-tools`（舊腳本的做法，沒有 VMware 可驗證）。
 
 ## R10. swap
@@ -257,9 +264,5 @@
 
 ## 仍待確認的項目
 
-實作時 MUST 逐項以實測確認；不成立時依失敗的內容修正做法，但不得違反 spec 與 [constraint] 項目。
-
-| 項目 | 位置 |
-|---|---|
-| 22.04 的 `7zip` 沒有 `7z` 命令 | R6 |
-| Alpine 的 guest agent 在重開機後執行中 | R9 |
+plan 列出的六項都已在實作時以實測確認，結果寫在 R6、R7、R9、R10、R14 與 R15。目前沒有仍待確認的項目。
+實體機沒有實測環境，由維護者確認（見 plan「風險與實作時要確認的事」）。

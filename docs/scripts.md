@@ -8,6 +8,7 @@
 |---|---|---|---|
 | `alpine/apk.sh` | 只啟用穩定版的 main 與 community 套件來源 | container, system-container, vm | 否 |
 | `alpine/base.sh` | 基礎系統初始化：登入訊息、常用工具、guest agent、MKS 儀表板與 DNS | container, system-container, vm | 是 |
+| `alpine/baseline.sh` | 一鍵基準設定：把主機一次設定到可用的狀態 | container, system-container, vm | 否 |
 | `alpine/bigred.sh` | 建立可使用 sudo 的 bigred 使用者，設定密碼與更改密碼的提醒 | container, system-container, vm | 是 |
 | `alpine/boot-scripts.sh` | 啟用開機腳本服務 | system-container, vm | 否 |
 | `alpine/demo-base.sh` | 示範：寫入一個檔案 | container, system-container, vm | 否 |
@@ -25,6 +26,7 @@
 |---|---|---|---|
 | `ubuntu/apt.sh` | 設定 apt 套件來源並停用自動更新 | container, system-container, vm | 否 |
 | `ubuntu/base.sh` | 基礎系統初始化：登入訊息、常用工具、guest agent 與 MKS 儀表板 | container, system-container, vm | 是 |
+| `ubuntu/baseline.sh` | 一鍵基準設定：把主機一次設定到可用的狀態 | container, system-container, vm | 否 |
 | `ubuntu/bigred.sh` | 建立可使用 sudo 的 bigred 使用者，設定密碼與更改密碼的提醒 | container, system-container, vm | 是 |
 | `ubuntu/boot-scripts.sh` | 啟用開機腳本服務 | container, system-container, vm | 否 |
 | `ubuntu/cloud-init-remove.sh` | 等待 cloud-init 與套件管理結束後移除 cloud-init | system-container, vm | 否 |

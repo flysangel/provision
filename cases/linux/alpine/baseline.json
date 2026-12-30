@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container"
+      ]
+    },
+    {
+      "name": "full",
+      "environments": [
+        "system-container",
+        "vm"
+      ],
+      "reboot": true,
+      "logins": [
+        {
+          "name": "console",
+          "user": "bigred",
+          "via": "console",
+          "password": {
+            "literal": "bigred"
+          },
+          "commands": []
+        },
+        {
+          "name": "ssh",
+          "user": "bigred",
+          "via": "ssh",
+          "commands": []
+        }
+      ]
+    },
+    {
+      "name": "custom",
+      "environments": [
+        "container"
+      ],
+      "env": {
+        "PROVISION_BIGRED_PASSWORD": {
+          "random": true
+        },
+        "PROVISION_TIMEZONE": "Europe/London",
+        "PROVISION_NTP_SERVER": "time.cloudflare.com"
+      }
+    },
+    {
+      "name": "empty-password",
+      "environments": [
+        "container"
+      ],
+      "env": {
+        "PROVISION_BIGRED_PASSWORD": ""
+      },
+      "expect": "failure"
+    },
+    {
+      "name": "fails-midway",
+      "environments": [
+        "container"
+      ],
+      "setup": true,
+      "expect": "failure"
+    }
+  ]
+}
