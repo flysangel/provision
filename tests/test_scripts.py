@@ -267,14 +267,25 @@ class ScriptsTest(unittest.TestCase):
         root = Path(__file__).parents[1]
         loaded, problems = scripts.scan(root)
         self.assertEqual([p for p in problems if p.code == "library"], [])
-        # 001 到 003 的腳本。明列名稱而不掃描 records/，刪除紀錄也要失敗
+        # 001 到 004 的腳本。明列名稱而不掃描 records/，刪除紀錄也要失敗
         common = "demo-base demo-chain base baseline bigred boot-scripts network ssh sudo swap-off swap-on time"
         # 003 的腳本在兩個發行版都有
         common += " docker podman kubernetes hadolint helm k8s-tools kind krew kube-linter kubectl kustomize"
         common += " vcluster virtctl"
+        # 004 的腳本在兩個發行版都有
+        common += " gemini-cli go-task nodejs openjdk-11 openjdk-8"
         names = {
             "alpine": [*common.split(), "apk"],
-            "ubuntu": [*common.split(), "apt", "cloud-init-remove", "locale", "netplan"],
+            "ubuntu": [
+                *common.split(),
+                "apt",
+                "cloud-init-remove",
+                "locale",
+                "netplan",
+                "go",
+                "hadoop-build",
+                "python3",
+            ],
         }
         paths = [f"{distro}/{name}.sh" for distro in names for name in names[distro]]
         self.assertEqual([path for path in paths if path not in loaded], [])
@@ -289,9 +300,10 @@ class ScriptsTest(unittest.TestCase):
                         reason = records.missing_reason(root, path, environment, platform, fingerprints[path])
                         self.assertIsNone(reason)
                     checked += 1
-        # 宣告的環境 × 系統版本：Alpine 一個版本 73 筆，Ubuntu 三個版本各 80 筆
-        # （001、002 為 34 與 41 筆；003 的 13 支各宣告三種環境，每個版本再加 39 筆）
-        self.assertEqual(checked, 313)
+        # 宣告的環境 × 系統版本：Alpine 一個版本 88 筆，Ubuntu 三個版本各 104 筆
+        # （001、002 為 34 與 41 筆；003 的 13 支各宣告三種環境，每個版本再加 39 筆；
+        # 004 的 5 支兩個發行版都有，各加 15 筆，Ubuntu 獨有的 3 支每個版本再加 9 筆）
+        self.assertEqual(checked, 400)
 
     def test_manifests(self):
         self.script("ubuntu/a.sh")
