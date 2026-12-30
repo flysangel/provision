@@ -71,7 +71,7 @@ _provision_nodejs_npm() (
 
 # 關閉 npm 的 fund 與 audit 訊息，已關閉就不寫入，最後讀回；PROVISION_CHANGED 為 1 或 0
 provision_nodejs_npm_config() {
-  local expected=$'fund=false\naudit=false' home current output changed=0
+  local expected=$'fund=false\naudit=false' home current output file mode changed=0
   home=$(mktemp -d)
   current=$(_provision_nodejs_npm "$home" config get --location=global fund audit 2>/dev/null) || current=
   if [[ $current != "$expected" ]]; then
@@ -82,10 +82,17 @@ provision_nodejs_npm_config() {
     changed=1
     current=$(_provision_nodejs_npm "$home" config get --location=global fund audit 2>/dev/null) || current=
   fi
+  file=$(_provision_nodejs_npm "$home" config get --location=global globalconfig 2>/dev/null) || file=
   rm -rf "$home"
   if [[ $current != "$expected" ]]; then
     current=${current:-讀不出設定}
     provision_die "npm 的全域設定不符：預期 ${expected//$'\n'/ }，實際 ${current//$'\n'/ }"
+  fi
+  # npm 寫入後把這個檔案設為 0666，不受 umask 影響；一般使用者能改寫它，就能更換 root 使用的套件來源
+  mode=$(stat -c %a "$file" 2>/dev/null) || provision_die "找不到 npm 的全域設定檔：${file:-讀不出位置}"
+  if ((8#$mode & 8#022)); then
+    chmod go-w "$file" || provision_die "無法收回 $file 的寫入權限"
+    changed=1
   fi
   # shellcheck disable=SC2034 # 由載入的腳本使用
   PROVISION_CHANGED=$changed

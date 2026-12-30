@@ -20,8 +20,9 @@ root=${0%/*}
 printf '%s\n' "$*" >>"$root/calls"
 printf '%s\n' "$HOME" >>"$root/homes"
 [ "$1 $3" = "config --location=global" ] || exit 9
-case $2 in
-get)
+case "$2 $4" in
+"get globalconfig") echo "$root/npmrc" ;;
+get*)
   for key in fund audit; do
     value=true
     for file in "$root/npmrc" "$HOME/.npmrc"; do
@@ -33,10 +34,11 @@ get)
     echo "$key=$value"
   done
   ;;
-set)
+set*)
   echo "npm 的訊息"
   [ ! -e "$root/fail" ] || { echo "不能寫入" >&2; exit 1; }
   [ -e "$root/ignore" ] || printf 'fund=false\naudit=false\n' >>"$root/npmrc"
+  chmod 666 "$root/npmrc"
   ;;
 esac
 """
@@ -184,9 +186,11 @@ class NodejsLibraryTest(unittest.TestCase):
 
     # npm 全域設定
 
-    def npm_config(self, config: str = "", **env: str) -> subprocess.CompletedProcess:
+    def npm_config(self, config: str = "", mode: int = 0o644, **env: str) -> subprocess.CompletedProcess:
         self.executable("fake/npm", NPM)
-        (self.directory / "fake/npmrc").write_text(config, encoding="utf-8")
+        file = self.directory / "fake/npmrc"
+        file.write_text(config, encoding="utf-8")
+        file.chmod(mode)
         for name in ("home", "tmp"):
             (self.directory / name).mkdir(exist_ok=True)
         path = f"{self.directory / 'fake'}{os.pathsep}{os.environ.get('PATH', os.defpath)}"
@@ -206,6 +210,7 @@ class NodejsLibraryTest(unittest.TestCase):
     def assert_changed(self, result: subprocess.CompletedProcess, changed: int) -> None:
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, f"{changed}\n", ""))
         self.assertEqual(self.writes(), ["config set --location=global fund=false audit=false"] * changed)
+        self.assertEqual((self.directory / "fake/npmrc").stat().st_mode & 0o777, 0o644)
 
     def test_npm_config_written(self) -> None:
         for config in ("", "fund=false\n", "audit=false\n", "fund=true\naudit=false\n"):
@@ -216,6 +221,13 @@ class NodejsLibraryTest(unittest.TestCase):
 
     def test_npm_config_unchanged(self) -> None:
         self.assert_changed(self.npm_config("fund=false\naudit=false\n"), 0)
+
+    def test_npm_config_is_not_writable_by_others(self) -> None:
+        # npm 把全域設定檔設為 0666；內容正確而權限不對時也要修正
+        result = self.npm_config("fund=false\naudit=false\n", mode=0o666)
+        self.assertEqual((result.returncode, result.stdout), (0, "1\n"), result.stderr)
+        self.assertEqual(self.writes(), [])
+        self.assertEqual((self.directory / "fake/npmrc").stat().st_mode & 0o777, 0o644)
 
     def test_npm_config_ignores_user_and_environment(self) -> None:
         (self.directory / "home").mkdir()

@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container",
+        "system-container",
+        "vm"
+      ],
+      "logins": [
+        {
+          "name": "root",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "useradd -m -s /bin/bash casedev"
+          ]
+        },
+        {
+          "name": "console",
+          "user": "casedev",
+          "via": "console",
+          "commands": [
+            "mkdir -p ~/app && cd ~/app && npm init -y >/dev/null",
+            "npm install is-odd 2>&1 | sed s/^/npm-out:/",
+            "node -e 'console.log(\"node-\" + (40+2) + \"-\" + require(\"is-odd\")(3))'"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "other-major",
+      "environments": [
+        "container"
+      ],
+      "setup": true
+    },
+    {
+      "name": "local-node",
+      "environments": [
+        "container"
+      ],
+      "setup": true,
+      "expect": "failure"
+    },
+    {
+      "name": "bad-fingerprint",
+      "environments": [
+        "container"
+      ],
+      "setup": true,
+      "expect": "failure"
+    }
+  ]
+}
