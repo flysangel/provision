@@ -49,8 +49,11 @@ check_target() {
   done
 
   exists "$target" || return 0
-  mapfile -d '' -t files < <(find "$target" ! -type d -print0)
-  wait "$!" || die 4 "無法讀取 $target 的全部內容"
+  # find 成功才在最後加上 ok（路徑都以 $target/ 開頭，不會相同）。
+  # 不用 wait "$!"：子行程先結束時，bash 偶爾會取不到它的結束碼
+  mapfile -d '' -t files < <(find "$target" ! -type d -print0 && printf 'ok\0')
+  [[ ${#files[@]} -gt 0 && "${files[-1]}" == ok ]] || die 4 "無法讀取 $target 的全部內容"
+  unset 'files[-1]'
   for path in "${files[@]}"; do
     path=${path#"$target/"}
     [[ -n "${listed["/$path"]:-}" ]] || extra+=("$path")
