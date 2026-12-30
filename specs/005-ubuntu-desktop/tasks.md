@@ -116,7 +116,7 @@
 
 **Independent Test**: 指定與沒有指定版本各開啟一次；勾選三項且第二項失敗，核對結果清單。
 
-- [ ] T016 [US2] 在 `cases/linux/ubuntu/lxqt.json`、`cases/linux/ubuntu/lxqt.setup.sh`、`linux/ubuntu/lxqt.verify.sh` 加入系統容器案例：以本機的假發佈測試指定版本與自動選、清單沒有示範腳本、勾選三項且第二項失敗、沒有 sudo 權限（US2-1 到 US2-4；SC-003；依賴 T013），未通過時修正 `linux/lib/desktop-installer.sh`、`linux/ubuntu/lxqt.sh`
+- [X] T016 [US2] 在 `cases/linux/ubuntu/lxqt.json`、`cases/linux/ubuntu/lxqt.setup.sh`、`linux/ubuntu/lxqt.verify.sh` 加入系統容器案例：以本機的假發佈測試指定版本與自動選、清單沒有示範腳本、勾選三項且第二項失敗、沒有 sudo 權限（US2-1 到 US2-4；SC-003；依賴 T013），未通過時修正 `linux/lib/desktop-installer.sh`、`linux/ubuntu/lxqt.sh`
 
 **Checkpoint**: `lxqt` 的全部案例通過。
 

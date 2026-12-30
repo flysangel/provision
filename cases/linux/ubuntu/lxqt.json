@@ -44,6 +44,37 @@
       "expect": "failure"
     },
     {
+      "name": "installer",
+      "environments": ["system-container"],
+      "setup": true,
+      "env": {
+        "PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/",
+        "PROVISION_RDP_PASSWORD": {"random": true},
+        "PROVISION_CASE_PASSWORD": {"random": true}
+      },
+      "logins": [
+        {
+          "name": "installer",
+          "user": "bigred",
+          "via": "rdp",
+          "password": "PROVISION_RDP_PASSWORD",
+          "commands": [
+            "provision-case-installer run",
+            "sudo -n sh -c ': >/etc/provision/installer-version'",
+            "provision-case-installer cancel",
+            "sudo -n sh -c 'echo 9.9.1 >/etc/provision/installer-version'"
+          ]
+        },
+        {
+          "name": "refused",
+          "user": "eve",
+          "via": "rdp",
+          "password": "PROVISION_CASE_PASSWORD",
+          "commands": ["provision-case-installer refused"]
+        }
+      ]
+    },
+    {
       "name": "custom",
       "environments": ["system-container", "vm"],
       "setup": true,

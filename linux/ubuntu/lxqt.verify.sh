@@ -99,7 +99,10 @@ done
 # 5. 勾選安裝器與隱藏的捷徑
 applications=/usr/local/share/applications
 version=0.0.0-dev
-[[ $case != custom ]] || version=0.1.1
+case $case in
+custom) version=0.1.1 ;;
+installer) version=9.9.1 ;;
+esac
 [[ $(</etc/provision/installer-version) == "$version" ]] || fail "安裝器的版本不是 $version"
 hidden=(qterminal-drop vim debian-uxterm debian-xterm)
 for name in "${hidden[@]}"; do
@@ -143,7 +146,7 @@ existing)
   [[ $(grep '^bigred:' /etc/shadow | cut -d: -f2) == "$(</var/lib/provision-case/bigred)" ]] ||
     fail "bigred 的密碼雜湊改變了"
   ;;
-reset) password_is bigred "$PROVISION_RDP_PASSWORD" || fail "bigred 的密碼沒有更新" ;;
+reset | installer) password_is bigred "$PROVISION_RDP_PASSWORD" || fail "bigred 的密碼不是指定的值" ;;
 custom)
   password_is bigred "$PROVISION_BIGRED_PASSWORD" || fail "bigred 的密碼不符"
   password_is alice "$PROVISION_RDP_PASSWORD" || fail "alice 的密碼不符"
@@ -261,6 +264,35 @@ if [[ $case == default ]]; then
   done
   expect rdp 'reminder: 請更改密碼'
   expect changed 'reminder: none'
+  exit
+fi
+
+# 勾選安裝器：三項中第二項失敗、空的版本檔改用最新的發佈版本、沒有 sudo 權限
+if [[ $case == installer ]]; then
+  log=/home/bigred/.cache/provision-installer/last.log
+  expect installer 'run title: Provision 安裝器 - provision 9.9.1（指定）'
+  expect installer 'cancel title: Provision 安裝器 - provision 9.9.2（自動選）'
+  # 清單與發佈的索引相同，只少了示範腳本
+  names=$(sed -n 's|^ubuntu/\([^\t]*\)\.sh\t.*|\1|p' /var/lib/provision-release/raw/v9.9.1/linux/ubuntu/index.tsv)
+  grep -q '^demo-' <<<"$names" || fail "發佈的索引沒有示範腳本，無法確認已略過"
+  names=$(grep -v '^demo-' <<<"$names" | tr '\n' ' ')
+  expect installer "run names: ${names% }"
+  expect installer "cancel names: ${names% }"
+  expect installer 'run result title: Provision 安裝器 - provision 9.9.1（指定）'
+  expect installer "run result text: 有 1 項失敗，其他項目已執行完成。 紀錄在 $log"
+  expect installer 'run result: aa-first,成功,'
+  expect installer 'run result: bb-second,失敗,故意失敗'
+  expect installer 'run result: cc-third,略過,第三項已是預期的狀態'
+  expect installer 'run status: 1'
+  expect installer 'cancel status: 0'
+  # 每一項都只執行一次，取消與沒有權限時都不執行
+  [[ $(tr '\n' ' ' </var/log/provision-case-installer) == 'aa-first bb-second cc-third ' ]] ||
+    fail "執行的項目不符：$(cat /var/log/provision-case-installer)"
+  # 紀錄只有本人可讀
+  [[ $(stat -c '%a %U' "$log") == '600 bigred' ]] || fail "$log 的權限不符"
+  grep -q '^refused output: 錯誤：目前的使用者不能免密碼使用 sudo' "$out/login-refused.txt" ||
+    fail "沒有說明缺少 sudo 權限；實際的輸出：$(cat "$out/login-refused.txt")"
+  expect refused 'refused status: 1'
   exit
 fi
 
