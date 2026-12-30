@@ -82,7 +82,7 @@
 - [X] T001 [P] 在 `tests/test_scripts.py` 的 `test_repo_records_are_valid` 加入 004 腳本的紀錄（明列名稱，更新筆數與註解），確認 001 到 004 的紀錄仍是有效的通過紀錄（quickstart.md 第 1 節）
 - [X] T002 [P] 在 `tools/cases.py` 加上 `via: rdp` 與 `input` 的欄位與規則（contracts/test-cases.md「欄位」；`Login` 以 `keys` 保存 `input`），案例測試寫在 `tests/test_cases.py`，含沒有使用 `rdp` 的案例行為不變
 - [X] T003 [P] 新檔 `tools/environments/rdp.py`：虛擬畫面、`127.0.0.1` 隨機連接埠的轉送、以 `/args-from:stdin` 登入、等待桌面主程式與 `fcitx5`、執行 `commands`、送出按鍵、結束工作階段與清除（research.md R12；contracts/test-cases.md「流程」「本機的工具」）。測試寫在新檔 `tests/test_env_rdp.py`：以替身命令驗證步驟順序、密碼不在命令列、失敗時也清除、輸出格式
-- [ ] T004 [P] 在 `tools/judge.py` 把 `keys` 傳給 `rdp` 登入，只在適用的案例有 `rdp` 時檢查用戶端，缺少時該環境與系統版本是「缺少實測工具」；測試寫在 `tests/test_judge.py`（依賴 T002、T003）
+- [X] T004 [P] 在 `tools/judge.py` 把 `keys` 傳給 `rdp` 登入，只在適用的案例有 `rdp` 時檢查用戶端，缺少時該環境與系統版本是「缺少實測工具」；測試寫在 `tests/test_judge.py`（依賴 T002、T003）
 - [X] T005 [P] 在 `tools/environments/__init__.py` 更新 `Session.login` 的介面，在 `tools/environments/system_container.py`（目標內以 Bash 的 `/dev/tcp` 連到 3389）與 `tools/environments/vm.py`（`ssh -W`）接上 `rdp.py`；測試寫在 `tests/test_env_system_container.py`、`tests/test_env_vm.py`（依賴 T003）
 - [ ] T006 [P] 在 `tools/doctor.py` 缺少 `xfreerdp3`、`Xvfb`、`xdotool` 時只提示；測試寫在 `tests/test_doctor.py`（依賴 T003）
 - [ ] T007 以用完即丟的系統容器與 VM（直接用套件管理安裝 xrdp 與 XFCE、fcitx5 注音）實際跑一次 `tools/environments/rdp.py` 的登入與輸入「你好」，修正 `tools/environments/rdp.py`、`tools/environments/system_container.py`、`tools/environments/vm.py`，把結果記在 `specs/005-ubuntu-desktop/research.md`「仍待確認的項目」（依賴 T002 到 T005）
