@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/gitkraken.sh",
+  "environment": "vm",
+  "platform": "ubuntu-26.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "e6469662b33653435f0367d057161c13f2f14ff6f383236d0c218c146e29bfaf",
+  "image": "sha256:3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0",
+  "finished_at": "2026-12-30T16:04:10Z"
+}

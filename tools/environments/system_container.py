@@ -17,6 +17,7 @@ from tools.environments import (
     Timeout,
     absent,
     execute,
+    rdp,
     terminal,
 )
 
@@ -46,6 +47,9 @@ fi
 {{ {READY}; }} || exit 1
 {START_TIME}
 """
+# 遠端桌面的轉送：在目標內以 Bash 的 /dev/tcp 連到 3389，標準輸入輸出接到該連線，目標不需另裝工具。
+# 輸入結束後終止讀取端，才不會留下程序
+FORWARD_RDP = "exec 3<>/dev/tcp/127.0.0.1/3389; cat <&3 & cat >&3; kill $!"
 
 
 def _delete(name: str) -> None:
@@ -107,8 +111,18 @@ class IncusSession(Session):
             raise CreateFailed(f"無法寫入檔案到容器：{result.stderr.strip()}")
 
     def login(
-        self, user: str, via: str, password: str | None, commands: list[str], deadline: Deadline
+        self,
+        user: str,
+        via: str,
+        password: str | None,
+        commands: list[str],
+        deadline: Deadline,
+        keys: list[str] | None = None,
     ) -> subprocess.CompletedProcess:
+        if via == "rdp":
+            forward = ["incus", "exec", self._name, "--mode=non-interactive", "--", "bash", "-c", FORWARD_RDP]
+            return rdp.login(self, forward, user, password, commands, keys, deadline)
+
         def open_terminal(command: list[str]) -> list[str]:
             return ["incus", "exec", self._name, "--mode=interactive", "--", *command]
 

@@ -32,6 +32,7 @@ from tools.environments import (
     Timeout,
     absent,
     execute,
+    rdp,
     terminal,
 )
 
@@ -251,6 +252,14 @@ class VirtualMachineSession(Session):
 
     def _ssh(self, remote: str, tty: bool = False) -> list[str]:
         """ssh 會以空白連接參數再交給遠端 shell，所以 remote MUST 是一個已加引號的字串。"""
+        return [
+            *["ssh", *(["-tt", "-e", "none"] if tty else [])],
+            *self._ssh_options(),
+            *[f"{self._user}@127.0.0.1", remote],
+        ]
+
+    def _ssh_options(self) -> list[str]:
+        """每個 ssh 連線共用的選項。"""
         options = [
             "BatchMode=yes",
             "ConnectTimeout=5",
@@ -262,10 +271,8 @@ class VirtualMachineSession(Session):
             "IdentitiesOnly=yes",
         ]
         return [
-            *["ssh", *(["-tt", "-e", "none"] if tty else [])],
             *["-F", "/dev/null", "-i", str(self._directory / "key"), "-p", str(self._port)],
             *[argument for option in options for argument in ("-o", option)],
-            *[f"{self._user}@127.0.0.1", remote],
         ]
 
     def copy(self, source: Path, name: str, deadline: Deadline) -> None:
@@ -339,8 +346,19 @@ class VirtualMachineSession(Session):
             raise RebootFailed(str(error)) from error
 
     def login(
-        self, user: str, via: str, password: str | None, commands: list[str], deadline: Deadline
+        self,
+        user: str,
+        via: str,
+        password: str | None,
+        commands: list[str],
+        deadline: Deadline,
+        keys: list[str] | None = None,
     ) -> subprocess.CompletedProcess:
+        if via == "rdp":
+            # -W 把 ssh 的標準輸入輸出接到 VM 內的 3389，不執行遠端命令
+            forward = ["ssh", *self._ssh_options(), "-W", "127.0.0.1:3389", f"{self._user}@127.0.0.1"]
+            return rdp.login(self, forward, user, password, commands, keys, deadline)
+
         def open_terminal(target: list[str]) -> list[str]:
             return self._ssh(self._root(*target), tty=True)
 

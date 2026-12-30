@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "image",
+      "environments": ["container"],
+      "env": {"PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/"},
+      "compare_image": ["/usr/local/sbin/provision-desktop-keys"]
+    },
+    {
+      "name": "existing",
+      "environments": ["container"],
+      "setup": true,
+      "env": {"PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/"}
+    },
+    {
+      "name": "reset",
+      "environments": ["container"],
+      "setup": true,
+      "env": {
+        "PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/",
+        "PROVISION_RESET_SETTINGS": "yes",
+        "PROVISION_RDP_PASSWORD": {"random": true}
+      }
+    },
+    {
+      "name": "given-default",
+      "environments": ["container"],
+      "env": {
+        "PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/",
+        "PROVISION_RDP_PASSWORD": "bigred"
+      }
+    },
+    {
+      "name": "root-user",
+      "environments": ["container"],
+      "env": {"PROVISION_RDP_USER": "root"},
+      "expect": "failure"
+    },
+    {
+      "name": "system-user",
+      "environments": ["container"],
+      "env": {"PROVISION_RDP_USER": "daemon"},
+      "expect": "failure"
+    },
+    {
+      "name": "installer",
+      "environments": ["system-container"],
+      "setup": true,
+      "env": {
+        "PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/",
+        "PROVISION_RDP_PASSWORD": {"random": true},
+        "PROVISION_CASE_PASSWORD": {"random": true}
+      },
+      "logins": [
+        {
+          "name": "installer",
+          "user": "bigred",
+          "via": "rdp",
+          "password": "PROVISION_RDP_PASSWORD",
+          "commands": [
+            "provision-case-installer run",
+            "sudo -n sh -c ': >/etc/provision/installer-version'",
+            "provision-case-installer cancel",
+            "sudo -n sh -c 'echo 9.9.1 >/etc/provision/installer-version'"
+          ]
+        },
+        {
+          "name": "refused",
+          "user": "eve",
+          "via": "rdp",
+          "password": "PROVISION_CASE_PASSWORD",
+          "commands": ["provision-case-installer refused"]
+        }
+      ]
+    },
+    {
+      "name": "custom",
+      "environments": ["system-container", "vm"],
+      "setup": true,
+      "reboot": true,
+      "env": {
+        "PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/",
+        "PROVISION_RDP_USER": "alice",
+        "PROVISION_RDP_PASSWORD": {"random": true},
+        "PROVISION_BIGRED_PASSWORD": {"random": true}
+      },
+      "logins": [
+        {
+          "name": "console",
+          "user": "bigred",
+          "via": "console",
+          "password": "PROVISION_BIGRED_PASSWORD",
+          "commands": [
+
+          ]
+        },
+        {
+          "name": "rdp",
+          "user": "alice",
+          "via": "rdp",
+          "password": "PROVISION_RDP_PASSWORD",
+          "commands": [
+            "echo \"sudo: $(sudo -n id -u)\"",
+            "echo \"groups: $(id -nG)\"",
+            "echo \"font: $(fc-match sans)\"",
+            "echo \"locale: $LANG $LC_ALL $(locale charmap)\"",
+            "for name in qterminal-drop vim debian-uxterm debian-xterm; do if gtk-launch \"$name\" >/dev/null 2>&1; then echo \"shortcut: $name opened\"; else echo \"shortcut: $name hidden\"; fi; done",
+            "gtk-launch provision-installer",
+            "window=; for _ in {1..90}; do window=$(xdotool search --onlyvisible --name 'provision 0\\.1\\.1（指定）' 2>/dev/null | head -n 1); [ -z \"$window\" ] || break; sleep 1; done",
+            "if [ -n \"$window\" ]; then echo \"installer: $(xdotool getwindowname \"$window\")\"; else echo 'installer: none'; tail -n 5 ~/.cache/provision-installer/last.log; fi",
+            "pkill -u \"$(id -u)\" -f '^bash /usr/local/bin/provision-installer$'; pkill -u \"$(id -u)\" -x zenity",
+            "for _ in {1..20}; do pgrep -u \"$(id -u)\" -x zenity >/dev/null || break; sleep 1; done"
+          ],
+          "input": ["ctrl+space", "s", "u", "3", "c", "l", "3", "Return"]
+        }
+      ]
+    },
+    {
+      "name": "default",
+      "environments": ["system-container", "vm"],
+      "setup": true,
+      "reboot": true,
+      "env": {
+        "PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/",
+        "PROVISION_CASE_PASSWORD": {"random": true}
+      },
+      "logins": [
+        {"name": "console", "user": "bigred", "via": "console", "password": {"literal": "bigred"}, "commands": []},
+        {"name": "ssh", "user": "bigred", "via": "ssh", "commands": []},
+        {
+          "name": "rdp",
+          "user": "bigred",
+          "via": "rdp",
+          "password": {"literal": "bigred"},
+          "commands": [
+            "window=; for _ in {1..60}; do window=$(xdotool search --onlyvisible --name '^請更改密碼$' 2>/dev/null | head -n 1); [ -z \"$window\" ] || break; sleep 1; done",
+            "if [ -n \"$window\" ]; then echo \"reminder: $(xdotool getwindowname \"$window\")\"; else echo 'reminder: none'; pgrep -a zenity; xdotool search --onlyvisible --name . getwindowname %@; fi"
+          ]
+        },
+        {
+          "name": "change",
+          "user": "bigred",
+          "via": "ssh",
+          "commands": [
+            "sudo -n sh -c '. /opt/provision-test/case.env; printf \"bigred:%s\\n\" \"$PROVISION_CASE_PASSWORD\" | chpasswd'"
+          ]
+        },
+        {
+          "name": "changed",
+          "user": "bigred",
+          "via": "rdp",
+          "password": "PROVISION_CASE_PASSWORD",
+          "commands": [
+            "sleep 15",
+            "if [ -n \"$(xdotool search --name '^請更改密碼$' 2>/dev/null)\" ]; then echo 'reminder: shown'; else echo 'reminder: none'; fi"
+          ]
+        }
+      ]
+    }
+  ]
+}

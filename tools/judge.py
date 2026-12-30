@@ -15,7 +15,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from tools import cases, environments, records
-from tools.environments import CreateFailed, Deadline, Environment, RebootFailed, Session, Timeout
+from tools.environments import CreateFailed, Deadline, Environment, RebootFailed, Session, Timeout, rdp
 from tools.scripts import (
     ROOT,
     Problem,
@@ -234,7 +234,9 @@ class _CaseRun:
     def _logins(self, session: Session, deadline: Deadline) -> str:
         for login in self._case.logins:
             password = login.password_literal if login.password is None else self._values[login.password]
-            result = session.login(login.user, login.via, password, list(login.commands), deadline)
+            # 只有 rdp 有 keys 參數
+            options = {"keys": list(login.keys) or None} if login.via == "rdp" else {}
+            result = session.login(login.user, login.via, password, list(login.commands), deadline, **options)
             if result.returncode != 0:
                 self.report(f"登入 {login.name}")
                 return self._failed(records.LOGIN_FAILED, result)
@@ -377,6 +379,11 @@ def judge(
         # 沒有執行任何案例就 MUST NOT 算通過
         reason = f"{environment.name} 在 {platform} 沒有案例"
         raise ScriptError([Problem(cases.case_path(path), "cases", reason)])
+    # 遠端桌面的本機工具只有用到 rdp 的案例需要
+    if any(login.via == "rdp" for case in selected for login in case.logins):
+        if missing := rdp.missing_tools():
+            _error(f"{records.MISSING_TOOL}：{'、'.join(missing)}")
+            return record(records.FAIL, records.MISSING_TOOL)
 
     env = {"PROVISION_TEST_ENVIRONMENT": environment.name, "PROVISION_TEST_PLATFORM": platform}
     attempts: list[tuple[str | None, str]] = []

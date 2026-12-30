@@ -465,6 +465,18 @@ class VirtualMachineTest(unittest.TestCase):
                 self.assertEqual(remote[:3], [elevate, "ssh", "-tt"])
                 self.assertEqual(remote[-1], "bigred@127.0.0.1")
 
+    def test_login_rdp(self) -> None:
+        done = subprocess.CompletedProcess([], 0, "", "")
+        with self.create() as session, mock.patch.object(vm.rdp, "login", return_value=done) as login:
+            deadline = Deadline(30)
+            self.assertIs(session.login("bigred", "rdp", "test-value", ["id"], deadline, ["a"]), done)
+            target, forward, *rest = login.call_args.args
+            self.assertIs(target, session)
+            self.assertEqual(rest, ["bigred", "test-value", ["id"], ["a"], deadline])
+            # 選項與一般連線相同；-W 在主機名稱之前，主機名稱之後沒有遠端命令
+            options = session._ssh("true")[1:-2]
+            self.assertEqual(forward, ["ssh", *options, "-W", "127.0.0.1:3389", "ubuntu@127.0.0.1"])
+
 
 if __name__ == "__main__":
     unittest.main()

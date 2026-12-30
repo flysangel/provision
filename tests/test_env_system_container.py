@@ -223,6 +223,17 @@ class SystemContainerTest(unittest.TestCase):
         self.assertEqual(command[-1], "user@127.0.0.1")
         self.assertEqual(len(self.calls("run")), 2)  # 放入與移除一次性金鑰
 
+    def test_login_rdp(self) -> None:
+        session = self.create()
+        name = self.calls("launch")[0][2]
+        expected = subprocess.CompletedProcess([], 0, "output", "")
+        script = "exec 3<>/dev/tcp/127.0.0.1/3389; cat <&3 & cat >&3; kill $!"
+        forward = ["incus", "exec", name, "--mode=non-interactive", "--", "bash", "-c", script]
+        with mock.patch.object(system_container.rdp, "login", return_value=expected) as call:
+            deadline = Deadline(30)
+            self.assertIs(session.login("user", "rdp", "test-value", ["id"], deadline, ["a"]), expected)
+        call.assert_called_once_with(session, forward, "user", "test-value", ["id"], ["a"], deadline)
+
     def test_reboot_waits_until_ready(self) -> None:
         session = self.create()
         self.configure(started={"stdout": "100\n"}, booted={"stdout": "200\n", "fail": 3})

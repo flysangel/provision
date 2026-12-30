@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "fresh",
+      "environments": ["container", "system-container"]
+    },
+    {
+      "name": "bad-fingerprint",
+      "environments": ["container"],
+      "setup": true,
+      "expect": "failure"
+    },
+    {
+      "name": "desktop",
+      "environments": ["vm"],
+      "setup": true,
+      "env": {
+        "PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/",
+        "PROVISION_RDP_PASSWORD": {"random": true}
+      },
+      "logins": [
+        {
+          "name": "rdp",
+          "user": "bigred",
+          "via": "rdp",
+          "password": "PROVISION_RDP_PASSWORD",
+          "commands": [
+            "entry=$(dpkg -L lens | grep '/applications/.*\\.desktop$' | head -n 1); entry=${entry##*/}; echo \"entry: $entry\"",
+            "gtk-launch \"${entry%.desktop}\" >/dev/null 2>&1",
+            "window=; for _ in {1..90}; do window=$(xdotool search --onlyvisible --class lens 2>/dev/null | head -n 1); [ -z \"$window\" ] || break; sleep 1; done",
+            "if [ -n \"$window\" ]; then echo \"window: $(xdotool getwindowname \"$window\")\"; else echo 'window: none'; ps -eo pid,rss,args --sort=-rss | head -n 15; free -m; fi"
+          ]
+        }
+      ]
+    }
+  ]
+}

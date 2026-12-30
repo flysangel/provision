@@ -16,6 +16,9 @@ _IDENTIFIER = re.compile(r"[a-z0-9.-]+")
 _USER = re.compile(r"[a-z_][a-z0-9_-]*")
 _VARIABLE = re.compile(r"PROVISION_[A-Za-z0-9_]+")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+_KEY = re.compile(r"[A-Za-z0-9_+]+")  # xdotool 的按鍵名稱
+# 公開的預設密碼；它的提醒視窗會搶走焦點，所以不能與 input 併用
+_DEFAULT_PASSWORD = "bigred"
 _FILE = re.compile(rf"((?:{'|'.join(DISTROS)})/[^/.]+)(\.json|\.setup\.sh)")
 # run.sh 自己使用的變數；案例改動它們會影響入口，而不是受測腳本
 _RESERVED = {
@@ -43,10 +46,11 @@ class Login:
 
     name: str
     user: str
-    via: str  # console 或 ssh
+    via: str  # console、ssh 或 rdp
     commands: tuple[str, ...] = ()
     password: str | None = None  # Case.env 的變數名稱，不是密碼
     password_literal: str | None = field(default=None, repr=False)  # 公開的測試值
+    keys: tuple[str, ...] = ()  # 案例檔的 input；只用於 rdp
 
 
 @dataclass(frozen=True)
@@ -153,23 +157,33 @@ class _Parser:
         return result
 
     def login(self, where: str, value: object, env: dict[str, str | Generated]) -> Login | None:
-        if not self.fields(where, value, ("name", "user", "via", "commands"), ("password",)):
+        if not self.fields(where, value, ("name", "user", "via", "commands"), ("password", "input")):
             return None
         if "name" in value and not _matches(_NAME, value["name"]):
             self.bad(where, "name 必須符合 [a-z0-9][a-z0-9-]*")
         if "user" in value and not _matches(_USER, value["user"]):
             self.bad(where, "user 必須符合 [a-z_][a-z0-9_-]*")
-        if "via" in value and value["via"] not in ("console", "ssh"):
-            self.bad(where, "via 必須是 console 或 ssh")
+        if "via" in value and value["via"] not in ("console", "ssh", "rdp"):
+            self.bad(where, "via 必須是 console、ssh 或 rdp")
         commands = value.get("commands", [])
         if not isinstance(commands, list) or not all(map(_is_line, commands)):
             self.bad(where, "commands 必須是字串陣列，每個是不含控制字元的一行")
             commands = []
+        keys: list[str] = []
+        if "input" in value:
+            keys = value["input"]
+            if value.get("via") != "rdp":
+                self.bad(where, "input 只能用於 rdp")
+            if not isinstance(keys, list) or not keys or not all(_matches(_KEY, key) for key in keys):
+                self.bad(where, "input 必須是至少一個按鍵名稱的陣列，每個符合 [A-Za-z0-9_+]+")
+                keys = []
         password = literal = None
+        if value.get("via") == "rdp" and "password" not in value:
+            self.bad(where, "rdp 必須有 password")
         if "password" in value:
             content = value["password"]
             if value.get("via") == "ssh":
-                self.bad(where, "password 只能用於 console")
+                self.bad(where, "password 只能用於 console 或 rdp")
             typed: object = RANDOM
             if isinstance(content, dict) and set(content) == {"literal"}:
                 typed = literal = content["literal"]
@@ -181,7 +195,11 @@ class _Parser:
                 self.bad(where, 'password 必須是同一個案例的 env 變數名稱，或 {"literal": "..."}')
             if typed is not RANDOM and not _is_line(typed):
                 self.bad(where, "password 的值必須是不含控制字元的一行，且不得為空")
-        return Login(value.get("name"), value.get("user"), value.get("via"), tuple(commands), password, literal)
+            if "input" in value and typed == _DEFAULT_PASSWORD:
+                self.bad(where, "有 input 時不得使用預設密碼")
+        return Login(
+            value.get("name"), value.get("user"), value.get("via"), tuple(commands), password, literal, tuple(keys)
+        )
 
     def logins(self, where: str, value: object, env: dict[str, str | Generated]) -> tuple[Login, ...]:
         if not isinstance(value, list):
@@ -221,6 +239,8 @@ class _Parser:
         if reboot and "container" in environments:
             self.bad(where, "reboot 不能用於 container")
         logins = self.logins(where, value.get("logins", []), env)
+        if "container" in environments and any(login.via == "rdp" for login in logins):
+            self.bad(where, "rdp 不能用於 container")
         compare: list[str] = []
         if "compare_image" in value:
             compare = value["compare_image"]

@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "fresh",
+      "environments": ["container", "system-container"]
+    },
+    {
+      "name": "desktop",
+      "environments": ["vm"],
+      "setup": true,
+      "env": {
+        "PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/",
+        "PROVISION_RDP_PASSWORD": {"random": true}
+      },
+      "logins": [
+        {
+          "name": "rdp",
+          "user": "bigred",
+          "via": "rdp",
+          "password": "PROVISION_RDP_PASSWORD",
+          "commands": [
+            "gtk-launch vlc >/dev/null 2>&1",
+            "title=; for _ in {1..90}; do for window in $(xdotool search --onlyvisible --class '^vlc$' 2>/dev/null); do title=$(xdotool getwindowname \"$window\" 2>/dev/null); [ -z \"$title\" ] || break; done; [ -z \"$title\" ] || break; sleep 1; done",
+            "if [ -n \"$title\" ]; then echo \"window: $title\"; else echo 'window: none'; ps -eo pid,rss,args --sort=-rss | head -n 15; free -m; fi"
+          ]
+        }
+      ]
+    }
+  ]
+}

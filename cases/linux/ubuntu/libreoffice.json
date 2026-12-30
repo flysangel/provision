@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "fresh",
+      "environments": ["container"]
+    },
+    {
+      "name": "desktop",
+      "environments": ["system-container", "vm"],
+      "setup": true,
+      "env": {
+        "PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/",
+        "PROVISION_RDP_PASSWORD": {"random": true}
+      },
+      "logins": [
+        {
+          "name": "rdp",
+          "user": "bigred",
+          "via": "rdp",
+          "password": "PROVISION_RDP_PASSWORD",
+          "commands": [
+            "gtk-launch libreoffice-writer >/dev/null 2>&1",
+            "window=; for _ in {1..90}; do window=$(xdotool search --onlyvisible --name 'LibreOffice Writer$' 2>/dev/null | head -n 1); [ -z \"$window\" ] || break; sleep 1; done",
+            "if [ -n \"$window\" ]; then echo \"window: $(xdotool getwindowname \"$window\")\"; else echo 'window: none'; ps -eo pid,rss,args --sort=-rss | head -n 15; free -m; fi",
+            "sleep 10",
+            "dialog=; for _ in {1..20}; do dialog=$(xdotool search --onlyvisible --name '^開啟$' 2>/dev/null | head -n 1); [ -z \"$dialog\" ] || break; xdotool key Escape; sleep 1; xdotool windowactivate --sync \"$window\" 2>/dev/null; xdotool key ctrl+o; sleep 3; done",
+            "if [ -n \"$dialog\" ]; then echo \"dialog: $(xdotool getwindowname \"$dialog\")\"; else echo 'dialog: none'; xdotool search --onlyvisible --name . getwindowname %@; fi"
+          ]
+        }
+      ]
+    }
+  ]
+}

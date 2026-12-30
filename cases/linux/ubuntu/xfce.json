@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "image",
+      "environments": ["container"],
+      "env": {"PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/"},
+      "compare_image": ["/usr/local/sbin/provision-desktop-keys"]
+    },
+    {
+      "name": "existing",
+      "environments": ["container"],
+      "setup": true,
+      "env": {"PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/"}
+    },
+    {
+      "name": "reset",
+      "environments": ["container"],
+      "setup": true,
+      "env": {
+        "PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/",
+        "PROVISION_RESET_SETTINGS": "yes",
+        "PROVISION_RDP_PASSWORD": {"random": true}
+      }
+    },
+    {
+      "name": "given-default",
+      "environments": ["container"],
+      "env": {
+        "PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/",
+        "PROVISION_RDP_PASSWORD": "bigred"
+      }
+    },
+    {
+      "name": "root-user",
+      "environments": ["container"],
+      "env": {"PROVISION_RDP_USER": "root"},
+      "expect": "failure"
+    },
+    {
+      "name": "system-user",
+      "environments": ["container"],
+      "env": {"PROVISION_RDP_USER": "daemon"},
+      "expect": "failure"
+    },
+    {
+      "name": "other-desktop",
+      "environments": ["container"],
+      "setup": true,
+      "env": {"PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/"}
+    },
+    {
+      "name": "custom",
+      "environments": ["system-container", "vm"],
+      "setup": true,
+      "reboot": true,
+      "env": {
+        "PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/",
+        "PROVISION_RDP_USER": "alice",
+        "PROVISION_RDP_PASSWORD": {"random": true},
+        "PROVISION_BIGRED_PASSWORD": {"random": true}
+      },
+      "logins": [
+        {
+          "name": "rdp",
+          "user": "alice",
+          "via": "rdp",
+          "password": "PROVISION_RDP_PASSWORD",
+          "commands": [
+            "echo \"groups: $(id -nG)\"",
+            "locale",
+            "echo \"font: $(fc-match sans)\"",
+            "echo \"monitors: $(xrandr --listmonitors | tr '\\n' ' ')\"",
+            "echo \"terminal-font: $(xfconf-query -c xfce4-terminal -p /font-name)\"",
+            "echo \"color-style: $(xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitorrdp0/workspace0/color-style)\"",
+            "gtk-launch firefox >/dev/null 2>&1 &",
+            "window=; for _ in {1..90}; do window=$(xdotool search --onlyvisible --name firefox 2>/dev/null | head -n 1); [ -z \"$window\" ] || break; sleep 1; done",
+            "echo \"firefox: $(xdotool getwindowname \"$window\")\"",
+            "pattern='(^|[/])firefox( |$)'; pkill -u alice -f \"$pattern\"; for _ in {1..30}; do pgrep -u alice -f \"$pattern\" >/dev/null || break; sleep 1; done"
+          ],
+          "input": ["ctrl+space", "s", "u", "3", "c", "l", "3", "Return"]
+        },
+        {
+          "name": "console",
+          "user": "bigred",
+          "via": "console",
+          "password": "PROVISION_BIGRED_PASSWORD",
+          "commands": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "default",
+      "environments": ["system-container", "vm"],
+      "setup": true,
+      "env": {
+        "PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/",
+        "PROVISION_CASE_PASSWORD": {"random": true}
+      },
+      "logins": [
+        {"name": "console", "user": "bigred", "via": "console", "password": {"literal": "bigred"}, "commands": []},
+        {"name": "ssh", "user": "bigred", "via": "ssh", "commands": []},
+        {
+          "name": "rdp",
+          "user": "bigred",
+          "via": "rdp",
+          "password": {"literal": "bigred"},
+          "commands": [
+            "title=; for _ in {1..60}; do for window in $(xdotool search --onlyvisible --class zenity 2>/dev/null); do title=$(xdotool getwindowname \"$window\"); [ \"$title\" != 請更改密碼 ] || break 2; done; sleep 1; done",
+            "echo \"dialog: $title\""
+          ]
+        },
+        {
+          "name": "change",
+          "user": "bigred",
+          "via": "ssh",
+          "commands": [
+            "sudo -n sh -c '. /opt/provision-test/case.env; printf \"bigred:%s\\n\" \"$PROVISION_CASE_PASSWORD\" | chpasswd'"
+          ]
+        },
+        {
+          "name": "changed",
+          "user": "bigred",
+          "via": "rdp",
+          "password": "PROVISION_CASE_PASSWORD",
+          "commands": [
+            "sleep 15",
+            "if pgrep -u bigred -x zenity >/dev/null; then echo 'dialog: shown'; else echo 'dialog: none'; fi"
+          ]
+        }
+      ]
+    }
+  ]
+}

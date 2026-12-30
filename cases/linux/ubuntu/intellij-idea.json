@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "fresh",
+      "environments": ["container", "system-container"]
+    },
+    {
+      "name": "replace",
+      "environments": ["container"],
+      "setup": true
+    },
+    {
+      "name": "bad-checksum",
+      "environments": ["container"],
+      "setup": true,
+      "expect": "failure"
+    },
+    {
+      "name": "desktop",
+      "environments": ["vm"],
+      "setup": true,
+      "env": {
+        "PROVISION_APT_MIRROR": "http://archive.ubuntu.com/ubuntu/",
+        "PROVISION_RDP_PASSWORD": {"random": true}
+      },
+      "logins": [
+        {
+          "name": "rdp",
+          "user": "bigred",
+          "via": "rdp",
+          "password": "PROVISION_RDP_PASSWORD",
+          "commands": [
+            "gtk-launch intellij-idea >/dev/null 2>&1",
+            "window=; title=; for _ in {1..150}; do for id in $(xdotool search --onlyvisible --class jetbrains-idea 2>/dev/null); do name=$(xdotool getwindowname \"$id\" 2>/dev/null); case $name in ''|splash|win[0-9]*) ;; *) window=$id; title=$name ;; esac; done; [ -z \"$window\" ] || break; sleep 1; done",
+            "if [ -n \"$window\" ]; then echo \"window: $title\"; echo \"class: $(xprop -id \"$window\" WM_CLASS)\"; else echo 'window: none'; ps -eo pid,rss,args --sort=-rss | head -n 15; free -m; xdotool search --onlyvisible --name . getwindowname %@; fi"
+          ]
+        }
+      ]
+    }
+  ]
+}

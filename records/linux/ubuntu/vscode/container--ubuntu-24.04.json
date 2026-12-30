@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/vscode.sh",
+  "environment": "container",
+  "platform": "ubuntu-24.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "92ba34e0117c91b34447790391e0390c7cec705025e4a76ffa207b175d4f7fa9",
+  "image": "sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
+  "finished_at": "2026-12-30T16:16:46Z"
+}

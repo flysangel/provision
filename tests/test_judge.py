@@ -111,9 +111,10 @@ class CaseSession(RecordingSession):
         if self.owner.reboot_error:
             raise self.owner.reboot_error
 
-    def login(self, user, via, password, commands, deadline):
+    def login(self, user, via, password, commands, deadline, **options):
         self.owner.events.append(f"login:{via}")
         self.owner.logins.append((user, via, password, commands))
+        self.owner.options.append(options)
         return subprocess.CompletedProcess([], self.owner.login_code, f"登入輸出 {password}\n", "")
 
     @contextlib.contextmanager
@@ -140,6 +141,7 @@ class CaseRecorder(Recorder):
         super().__init__(name, after_run=after_run)
         self.events = []
         self.logins = []
+        self.options = []  # 每次登入的其他參數
         self.create_errors = []  # 依序用於每次建立；None 表示成功
         self.reboot_error = None
         self.login_code = 0
@@ -752,6 +754,47 @@ class CasesTest(JudgeCase):
                 self.assert_failed(self.judge(environment), reason)
                 if reason != records.TIMEOUT:
                     self.assertIn(reason, self.err)
+
+    # 遠端桌面
+
+    def rdp_login(self, name, **fields):
+        login = {"name": name, "user": "bigred", "via": "rdp", "password": "PROVISION_PASSWORD", "commands": ["id"]}
+        return login | fields
+
+    def test_rdp_keys(self):
+        self.add()
+        logins = [self.rdp_login("typed", input=["ctrl+space", "Return"]), self.rdp_login("plain"), LOGINS[2]]
+        self.add_cases(case(environments=["vm"], env=SECRET, logins=logins))
+        environment = CaseRecorder("vm")
+        with mock.patch.object(judge.rdp, "missing_tools", return_value=[]) as missing:
+            self.assert_pass(environment)
+        missing.assert_called_once_with()
+        self.assertEqual(environment.options, [{"keys": ["ctrl+space", "Return"]}, {"keys": None}, {}])
+
+    def test_without_rdp_does_not_check_client(self):
+        self.add()
+        # 別的環境的案例用 rdp 不影響這個環境
+        self.add_cases(
+            case("other", ["vm"], env=SECRET, logins=[self.rdp_login("rdp")]),
+            case("here", ["system-container"], env=SECRET, logins=LOGINS),
+        )
+        environment = CaseRecorder("system-container")
+        with mock.patch.object(judge.rdp, "missing_tools", return_value=["xdotool"]) as missing:
+            self.assert_pass(environment)
+        missing.assert_not_called()
+        self.assertEqual(environment.options, [{}] * len(LOGINS))
+
+    def test_rdp_missing_tools(self):
+        self.add()
+        self.add_cases(
+            case("plain", ["vm"]),
+            case("rdp", ["vm"], env=SECRET, logins=[self.rdp_login("rdp")]),
+        )
+        environment = CaseRecorder("vm")
+        with mock.patch.object(judge.rdp, "missing_tools", return_value=["xfreerdp3", "xdotool"]):
+            self.assert_failed(self.judge(environment), records.MISSING_TOOL, "")
+        self.assertEqual(environment.created, [])
+        self.assertIn(f"{records.MISSING_TOOL}：xfreerdp3、xdotool", self.err)
 
     # 比較映像
 
