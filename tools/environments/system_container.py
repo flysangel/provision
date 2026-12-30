@@ -159,8 +159,10 @@ class SystemContainer(Environment):
 
     def create(self, platform: str, spec: dict, deadline: Deadline) -> IncusSession:
         name = f"provision-test-{secrets.token_hex(6)}"
+        # 系統容器內要執行 CRI-O 或建立 podman 的網路時，MUST 允許巢狀容器
+        nesting = ["--config", "security.nesting=true"] if spec.get("nesting") else []
         try:
-            launched = execute(["incus", "launch", spec["incus"], name, "--ephemeral"], deadline)
+            launched = execute(["incus", "launch", spec["incus"], name, "--ephemeral", *nesting], deadline)
             if launched.returncode != 0:
                 raise CreateFailed(launched.stderr.strip())
             while execute(["incus", "exec", name, "--", "sh", "-c", READY], deadline).returncode != 0:

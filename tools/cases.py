@@ -60,6 +60,7 @@ class Case:
     reboot: bool = False
     logins: tuple[Login, ...] = ()
     compare_image: tuple[str, ...] = ()  # 空的表示不比較
+    nesting: bool = False  # 系統容器是否允許巢狀容器
 
 
 class _DuplicateKey(ValueError):
@@ -198,7 +199,7 @@ class _Parser:
     def case(self, where: str, value: object) -> Case | None:
         if isinstance(value, dict) and _matches(_NAME, value.get("name")):
             where = f"案例 {value['name']}"
-        optional = ("platforms", "setup", "env", "expect", "reboot", "logins", "compare_image")
+        optional = ("platforms", "setup", "env", "expect", "reboot", "logins", "compare_image", "nesting")
         if not self.fields(where, value, ("name", "environments"), optional):
             return None
         if "name" in value and not _matches(_NAME, value["name"]):
@@ -228,7 +229,12 @@ class _Parser:
                 compare = []
             if environments and environments != ("container",):
                 self.bad(where, "compare_image 的環境必須只有 container")
-        return Case(value.get("name"), environments, platforms, setup, env, expect, reboot, logins, tuple(compare))
+        nesting = self.flag(where, value, "nesting")
+        if nesting and environments and environments != ("system-container",):
+            self.bad(where, "nesting 的環境必須只有 system-container")
+        return Case(
+            value.get("name"), environments, platforms, setup, env, expect, reboot, logins, tuple(compare), nesting
+        )
 
     def document(self, content: bytes) -> list[Case]:
         try:
