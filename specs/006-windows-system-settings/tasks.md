@@ -105,8 +105,8 @@
 
 **Independent Test**: 先把機器改成非預設值，套用兩次後還原，比對還原後與套用前的值（實機部分受阻，見 Notes）。
 
-- [ ] T016 [P] [US2] 新檔 `tests/test_windows_state.py`：在 Windows 上以暫存的狀態目錄與 `HKCU` 下的測試機碼，驗證 `data-model.md`「狀態轉換」表的每一列與 `.pending` 的中斷情形（FR-015、FR-016）；需要時讓 `windows/lib/common.ps1` 能替換這兩個位置
-- [ ] T017 [US2] 逐支對照 `data-model.md`「設定項目的預期狀態」的原值欄與 FR-015 到 FR-017（US2-1 到 US2-6、Edge：還原兩次、記錄遺失），修正 `windows/7zip.ps1`、`windows/system-tweaks.ps1`、`windows/tls.ps1`、`windows/ipv6.ps1`、`windows/power.ps1`、`windows/openssh.ps1`、`windows/windows-update.ps1` 與 `cases/windows/` 的缺漏，再執行 `tools embed`（依賴 T016）
+- [X] T016 [P] [US2] 新檔 `tests/test_windows_state.py`：在 Windows 上以暫存的狀態目錄與 `HKCU` 下的測試機碼，驗證 `data-model.md`「狀態轉換」表的每一列與 `.pending` 的中斷情形（FR-015、FR-016）；需要時讓 `windows/lib/common.ps1` 能替換這兩個位置
+- [X] T017 [US2] 逐支對照 `data-model.md`「設定項目的預期狀態」的原值欄與 FR-015 到 FR-017（US2-1 到 US2-6、Edge：還原兩次、記錄遺失），修正 `windows/7zip.ps1`、`windows/system-tweaks.ps1`、`windows/tls.ps1`、`windows/ipv6.ps1`、`windows/power.ps1`、`windows/openssh.ps1`、`windows/windows-update.ps1` 與 `cases/windows/` 的缺漏，再執行 `tools embed`（依賴 T016）
 
 **Checkpoint**: 每支腳本的還原都有對應的原值欄位與案例。
 
