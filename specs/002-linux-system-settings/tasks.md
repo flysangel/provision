@@ -109,8 +109,8 @@
 
 **Independent Test**: VM 上以產生的金鑰登入自己；容器內確認沒有私鑰，再比較同一映像兩個容器的金鑰。
 
-- [ ] T015 [US3] 依 research.md R15 與 `contracts/scripts.md`「映像建置」建立 `linux/lib/ssh.sh`、`linux/alpine/ssh.sh`、`linux/alpine/ssh.verify.sh`、`linux/ubuntu/ssh.sh`、`linux/ubuntu/ssh.verify.sh`、`cases/linux/alpine/ssh.json`、`cases/linux/alpine/ssh.setup.sh`、`cases/linux/ubuntu/ssh.json`、`cases/linux/ubuntu/ssh.setup.sh`，含 `/usr/local/sbin/provision-ssh-keys` 與 `compare_image` 案例（US3-1 到 US3-5、SC-005）；確認 Alpine 密碼欄由 `!` 改為 `*` 後可用金鑰登入
-- [ ] T016 [US3] 執行 `uv run python -m tools index` 更新 `linux/alpine/index.tsv`、`linux/ubuntu/index.tsv`、`docs/scripts.md`，並在 `specs/002-linux-system-settings/research.md` 的 R15 與「仍待確認的項目」記下 Alpine 金鑰登入的實測結果
+- [X] T015 [US3] 依 research.md R15 與 `contracts/scripts.md`「映像建置」建立 `linux/lib/ssh.sh`、`linux/alpine/ssh.sh`、`linux/alpine/ssh.verify.sh`、`linux/ubuntu/ssh.sh`、`linux/ubuntu/ssh.verify.sh`、`cases/linux/alpine/ssh.json`、`cases/linux/alpine/ssh.setup.sh`、`cases/linux/ubuntu/ssh.json`、`cases/linux/ubuntu/ssh.setup.sh`，含 `/usr/local/sbin/provision-ssh-keys` 與 `compare_image` 案例（US3-1 到 US3-5、SC-005）；確認 Alpine 密碼欄由 `!` 改為 `*` 後可用金鑰登入
+- [X] T016 [US3] 執行 `uv run python -m tools index` 更新 `linux/alpine/index.tsv`、`linux/ubuntu/index.tsv`、`docs/scripts.md`，並在 `specs/002-linux-system-settings/research.md` 的 R15 與「仍待確認的項目」記下 Alpine 金鑰登入的實測結果
 
 **Checkpoint**: `ssh.sh` 在三層案例全部通過。
 

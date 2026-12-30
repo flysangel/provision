@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "keys",
+      "environments": ["system-container", "vm"],
+      "setup": true,
+      "reboot": true,
+      "logins": [{"name": "ssh", "user": "alice", "via": "ssh", "commands": []}]
+    },
+    {
+      "name": "image",
+      "environments": ["container"],
+      "setup": true,
+      "compare_image": ["/usr/local/sbin/provision-ssh-keys"]
+    },
+    {
+      "name": "image-existing",
+      "environments": ["container"],
+      "setup": true
+    }
+  ]
+}
