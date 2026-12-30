@@ -5,7 +5,7 @@
   "platform": "alpine-3.25",
   "result": "pass",
   "reason": "",
-  "fingerprint": "b8f63908b2e37565d0c9632ab54830a2ed884c29c6b607cd17abb876a9c1c2c4",
+  "fingerprint": "9b0a7e8e21a836d048c9d9a8b2e13dba771abb878765f93ef59385f94e5f99f8",
   "image": "sha512:4d63904efaf98fa2ac46b15a5ba5260e961e8638c328705ff410aa7246211d4c68c91b736d2a442b562cf3521ea7428b107a08d97b7de60db2610db8fd5bf641",
-  "finished_at": "2026-12-30T03:54:52Z"
+  "finished_at": "2026-12-30T06:16:12Z"
 }

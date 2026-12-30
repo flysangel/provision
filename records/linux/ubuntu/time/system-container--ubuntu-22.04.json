@@ -5,7 +5,7 @@
   "platform": "ubuntu-22.04",
   "result": "pass",
   "reason": "",
-  "fingerprint": "cbb473ed4cc6e76b2daf3697a9b6ef7be59cbdb12296d15da35f111af2b74ee5",
+  "fingerprint": "5a1fd198b0f20da80e5f17b0a0e11cc18945132e250f2fe00c95b12bf26f25da",
   "image": "4077e266e9ea3af0c28fe7ba0996c90fcdfa0575fb0763114bafba98a04fa73d",
-  "finished_at": "2026-12-30T04:00:09Z"
+  "finished_at": "2026-12-30T06:20:41Z"
 }

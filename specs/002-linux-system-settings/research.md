@@ -273,14 +273,12 @@
 ## 仍待確認的項目
 
 plan 列出的六項都已在實作時以實測確認，結果寫在 R6、R7、R9、R10、R14 與 R15。
-T037 尚未完成，全部受影響的腳本要重新實測：
+T037 已於 2026-12-30 完成，全部腳本以目前的內容重新實測：
 
-- **原因**：2026-12-30 從開發主機一直連不上原本的預設鏡射站 `free.nchc.org.tw`（TCP 逾時，原因不明），所以 `ubuntu/apt.sh` 與 `ubuntu/baseline.sh`
-  沒有實測紀錄。把鏡射站改成 `archive.ubuntu.com` 的 `baseline` 暫時複本在三層、三個版本都通過，但不能代替紀錄。
-- **決定**：管理者於 2026-12-30 決定把預設鏡射站改為 `http://tw.archive.ubuntu.com/ubuntu/`，spec 的 FR-023 已同步修改。
-- **影響**：預設值寫在 `linux/lib/system.sh`。它的內容改變後，載入它的 25 支腳本（Alpine 11 支、Ubuntu 14 支）先前的紀錄全部失效，
-  不是只有 `ubuntu/apt.sh` 與 `ubuntu/baseline.sh`。`demo-base` 與 `demo-chain` 沒有載入它，紀錄不受影響。
-
-T037 要依 `quickstart.md` 第 5 節完整重測受影響的腳本，以 `affected` 列出範圍，再以 `release <版本> --dry-run` 核對紀錄都有效。
+- **鏡射站**：從開發主機一直連不上原本的預設鏡射站 `free.nchc.org.tw`（TCP 逾時，原因不明），管理者決定把預設值改為
+  `http://tw.archive.ubuntu.com/ubuntu/`，spec 的 FR-023 已同步修改。預設值寫在 `linux/lib/system.sh`，載入它的 25 支腳本先前的紀錄因此全部失效。
+- **做法**：分別執行 `check`、`selftest` 與三層實測，涵蓋 `verify` 的五個步驟；三層以 `test --script` 分批，同時執行。
+  理由：各環境互不影響，分批能縮短時間；同時最多 4 個 VM、2 個容器與 2 個系統容器，不超過本機的記憶體。
+- **結果**：全部腳本（含示範腳本）在三層、四個系統版本都沒有失敗，宣告支援的 157 個組合都有有效的通過紀錄。
 
 實體機沒有實測環境，由維護者確認（見 plan「風險與實作時要確認的事」）。

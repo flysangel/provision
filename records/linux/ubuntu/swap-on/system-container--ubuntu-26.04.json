@@ -5,7 +5,7 @@
   "platform": "ubuntu-26.04",
   "result": "skip",
   "reason": "腳本沒有宣告支援這個環境",
-  "fingerprint": "cf7c23433b40292567351bd2196fc622ff94c7c1c5b027a9aff4669239f455b7",
+  "fingerprint": "30488b8110f08fc93db43da337d9ac8f2facc162a4a467fb71fc6a0580b5b80e",
   "image": "",
-  "finished_at": "2026-12-30T03:59:35Z"
+  "finished_at": "2026-12-30T06:20:09Z"
 }

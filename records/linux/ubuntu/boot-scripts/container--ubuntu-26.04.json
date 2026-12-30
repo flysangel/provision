@@ -5,7 +5,7 @@
   "platform": "ubuntu-26.04",
   "result": "pass",
   "reason": "",
-  "fingerprint": "33a3a8d0c23cc7d1db1c710ac92ba6088b6fdd7e19456ff5e283e363c1f4016a",
+  "fingerprint": "bb4fdb79cab75ee0b44e964b2dbafe488b046e21b783acfde220057c4c8090b7",
   "image": "sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd",
-  "finished_at": "2026-12-30T03:54:56Z"
+  "finished_at": "2026-12-30T06:30:32Z"
 }

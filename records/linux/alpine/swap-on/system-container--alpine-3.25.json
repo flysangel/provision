@@ -5,7 +5,7 @@
   "platform": "alpine-3.25",
   "result": "skip",
   "reason": "腳本沒有宣告支援這個環境",
-  "fingerprint": "3f2c8417a4b35cfd554e93a4790bd97d1052a5954e67587064ae6c4daec3acb7",
+  "fingerprint": "37bb1061072f434f8aa404e1e4e37ea272445a6bcfddcbb880b1fbfb36c443d1",
   "image": "",
-  "finished_at": "2026-12-30T03:54:49Z"
+  "finished_at": "2026-12-30T06:15:27Z"
 }
