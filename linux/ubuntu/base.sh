@@ -93,6 +93,9 @@ for file in /etc/update-motd.d/*; do
   fi
 done
 
+if [[ $environment == none ]]; then
+  provision_skip "沒有服務管理程式，不產生 SSH 金鑰"
+fi
 if [[ $environment == vm ]]; then
   set_guest_agent
   set_dashboard

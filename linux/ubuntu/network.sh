@@ -58,7 +58,11 @@ EOF
 
 if [[ $(provision_environment) == none ]]; then
   provision_skip "沒有服務管理程式，不套用核心參數"
-  provision_ok "已寫入網路參數的設定檔"
+  if [[ $changed == 0 ]]; then
+    provision_skip "網路參數的設定檔已是預期內容"
+  else
+    provision_ok "已寫入網路參數的設定檔"
+  fi
   exit
 fi
 

@@ -72,6 +72,13 @@ if [[ $environment != vm ]]; then
   [[ ! -e /mks && ! -e /etc/systemd/system/mks.service ]] || fail "留下了 MKS 儀表板"
   ! grep -qs /mks/ /etc/inittab || fail "inittab 含有儀表板"
   ! command -v qemu-ga >/dev/null || fail "安裝了 guest agent"
+  if [[ $environment == container ]]; then
+    for file in "$out"/run-*.txt; do
+      grep -q '^略過：.*不產生 SSH 金鑰' "$file" || fail "$file 沒有標明略過產生 SSH 金鑰"
+    done
+    keys=$(find / -xdev -type f \( -name 'ssh_host_*' -o -name 'id_*' \) -path '*ssh*')
+    [[ -z $keys ]] || fail "留下了 SSH 金鑰：$keys"
+  fi
   exit
 fi
 

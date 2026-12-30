@@ -22,6 +22,14 @@ done
 echo "state: script=$(stat -c %a "$script") $(digest "$script")"
 echo "state: unit=$(digest "$unit")"
 
+# 第一次有改動；第二次沒有改動，所以標明略過而不回報成功
+grep -q '^成功：' "$PROVISION_TEST_OUTPUT/run-1.txt" || fail "第一次執行沒有回報成功"
+second=$PROVISION_TEST_OUTPUT/run-2.txt
+if [[ -e $second ]]; then
+  grep -q '^略過：開機腳本服務已是預期的狀態' "$second" || fail "第二次執行沒有標明略過"
+  ! grep -q '^成功：' "$second" || fail "第二次執行沒有改動，卻回報成功"
+fi
+
 if [[ $PROVISION_TEST_CASE == default ]]; then
   [[ $(stat -c %a "$script") == 755 ]] || fail "$script 的權限不是 755"
   [[ $(head -n 1 "$script") == '#!/bin/sh' && $(tail -n 1 "$script") == 'exit 0' ]] || fail "$script 的預設內容不符"

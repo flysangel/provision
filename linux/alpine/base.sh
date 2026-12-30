@@ -148,6 +148,7 @@ note_change
 
 if [[ $environment == none ]]; then
   provision_skip "沒有服務管理程式，DNS 由容器引擎管理，不設定 DNS"
+  provision_skip "沒有服務管理程式，不產生 SSH 金鑰"
 elif [[ $dns == dhcp ]]; then
   set_dhcp_dns
 else

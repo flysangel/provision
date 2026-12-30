@@ -21,6 +21,14 @@ if [[ $PROVISION_TEST_STAGE == image ]]; then
   exit
 fi
 
+# 第一次有改動；第二次沒有改動，所以標明略過而不回報成功
+grep -q '^成功：' "$PROVISION_TEST_OUTPUT/run-1.txt" || fail "第一次執行沒有回報成功"
+second=$PROVISION_TEST_OUTPUT/run-2.txt
+if [[ -e $second ]]; then
+  grep -q '^略過：SSH 已是預期的狀態' "$second" || fail "第二次執行沒有標明略過"
+  ! grep -q '^成功：' "$second" || fail "第二次執行沒有改動，卻回報成功"
+fi
+
 for file in /etc/ssh/sshd_config /etc/ssh/ssh_config; do
   [[ $(grep -c "^Include $file.d/\*.conf" "$file") == 1 ]] || fail "$file 沒有載入 $file.d"
 done

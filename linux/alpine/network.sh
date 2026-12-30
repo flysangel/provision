@@ -45,13 +45,19 @@ settings() {
 }
 
 # BusyBox 的 sysctl 不支援開頭的 -
+changed=0
+_provision_is_installed procps-ng || changed=1
 provision_install procps-ng
 provision_write_file "$config" 644 < <(settings)
-changed=$PROVISION_CHANGED
+[[ $PROVISION_CHANGED == 0 ]] || changed=1
 
 if [[ $(provision_environment) == none ]]; then
   provision_skip "沒有服務管理程式，不套用核心參數"
-  provision_ok "已寫入網路參數的設定檔"
+  if [[ $changed == 0 ]]; then
+    provision_skip "網路參數的設定檔已是預期內容"
+  else
+    provision_ok "已寫入網路參數的設定檔"
+  fi
   exit
 fi
 
