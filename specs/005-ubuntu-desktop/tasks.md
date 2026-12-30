@@ -139,7 +139,7 @@
 - [X] T023 [P] [US3] LibreOffice（research.md R11；US3-8；FR-015）：`linux/ubuntu/libreoffice.sh`、`linux/ubuntu/libreoffice.verify.sh`、`cases/linux/ubuntu/libreoffice.json`、`cases/linux/ubuntu/libreoffice.setup.sh`；兩層案例以遠端桌面開啟確認介面是 zh-TW、說明套件已安裝
 - [X] T024 [P] [US3] gpicview（research.md R11；FR-014）：`linux/ubuntu/gpicview.sh`、`linux/ubuntu/gpicview.verify.sh`、`cases/linux/ubuntu/gpicview.json`、`cases/linux/ubuntu/gpicview.setup.sh`
 - [X] T025 [P] [US3] VLC（research.md R11；FR-014）：`linux/ubuntu/vlc.sh`、`linux/ubuntu/vlc.verify.sh`、`cases/linux/ubuntu/vlc.json`、`cases/linux/ubuntu/vlc.setup.sh`
-- [ ] T026 [US3] 執行 `uv run python -m tools index` 更新 `linux/ubuntu/index.tsv`、`docs/scripts.md`，修正 T017 到 T025 回報的函式檔或 `tools/` 問題並重測，把原本待確認的實測結果記在 `specs/005-ubuntu-desktop/research.md`
+- [X] T026 [US3] 執行 `uv run python -m tools index` 更新 `linux/ubuntu/index.tsv`、`docs/scripts.md`，修正 T017 到 T025 回報的函式檔或 `tools/` 問題並重測，把原本待確認的實測結果記在 `specs/005-ubuntu-desktop/research.md`
 
 **Checkpoint**: 九支桌面軟體的案例全部通過。
 
