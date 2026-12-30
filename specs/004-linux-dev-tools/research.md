@@ -119,6 +119,8 @@
     加上 `require-virtualenv` 後，22.04 在虛擬環境外的 `pip install` 與 `--user` 都被拒絕，`pip list` 與虛擬環境內從原始碼編譯 `markupsafe` 正常。
   - 24.04 起不加這個設定：系統已有保護，保留它自己的說明與例外方式。
   - `pip config` 會保留既有的其他設定。實測它寫入 `/etc/pip.conf`，優先於舊腳本的 `/etc/xdg/pip/pip.conf`。逾時與網址沿用舊腳本的值。
+- 實作實測：三個版本、三種環境中，一般使用者與 root 在虛擬環境外的 `pip install` 都被拒絕，系統的套件清單不變。
+  `/etc/pip.conf` 可被其他使用者改寫時會收回權限，理由與 R3 的 npm 設定檔相同。
 - **已知影響**: 22.04 在虛擬環境外的 `pip download` 也會被拒絕。舊腳本留在 `/etc/bash.bashrc` 的別名不移除，結果相同。
 
 ## R9. Hadoop 建置工具（spec 留給 plan）
@@ -131,6 +133,7 @@
   - 由舊清單移除 `liblzo2-dev`、`lzop`、`libjansson-dev`、`libkrb5-dev`、`libsasl2-modules-gssapi-mit`、`libsqlite3-dev`、`libtidy-dev`、
     `libxml2-dev`、`libxslt-dev`、`libldap2-dev`、`libgmp3-dev`、`libffi-dev`、`python3-dev`、`python3-setuptools`：上述建置文件都沒有要求。
   - 新增 Boost、Protocol Buffers、Zstandard、ISA-L、PMDK、TI-RPC 與 curl 的開發套件：前兩項是原生程式碼的必要項目，其餘是建置文件或上游清單列出的選用功能。
+- 實作實測：22.04 的 Maven 3.6.3 即使不是輸出到終端機，也在版本前後加上顏色控制碼，所以讀版本時不能比對行首。
 - **已知限制**: Hadoop 3.4.2 要求 Protocol Buffers 3.21.12；24.04 與 26.04 剛好是這一版，22.04 是 3.12.4，要編譯 C++ 用戶端時需自行安裝。
   Hadoop 的開發版已改為要求 JDK 17，不在這次範圍。沒有實際編譯過 Hadoop（待確認），FR-008 只要求逐項確認清單。
 

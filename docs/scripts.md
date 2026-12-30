@@ -53,7 +53,9 @@
 | `ubuntu/docker.sh` | 安裝 Docker、Compose 與 buildx，並啟動服務 | container, system-container, vm | 是 |
 | `ubuntu/gemini-cli.sh` | 安裝固定版本的 Gemini CLI，缺少 Node.js 時一併安裝 | container, system-container, vm | 否 |
 | `ubuntu/go-task.sh` | 安裝固定版本的 go-task（命令是 task）與 bash 補全 | container, system-container, vm | 是 |
+| `ubuntu/go.sh` | 安裝固定版本的 Go，並讓所有使用者登入後都能使用 | container, system-container, vm | 否 |
 | `ubuntu/hadolint.sh` | 安裝 hadolint | container, system-container, vm | 否 |
+| `ubuntu/hadoop-build.sh` | 安裝編譯 Hadoop 原生程式碼所需的工具與開發函式庫 | container, system-container, vm | 否 |
 | `ubuntu/helm.sh` | 安裝 helm | container, system-container, vm | 否 |
 | `ubuntu/k8s-tools.sh` | 一次安裝 kind、kubectl、krew、kustomize、kube-linter、helm 與 hadolint | container, system-container, vm | 是 |
 | `ubuntu/kind.sh` | 安裝 kind；已有 Podman 時另建立名為 kind 的容器網路 | container, system-container, vm | 否 |
@@ -69,6 +71,7 @@
 | `ubuntu/openjdk-11.sh` | 安裝 OpenJDK 11，不更動既有的預設 java | container, system-container, vm | 否 |
 | `ubuntu/openjdk-8.sh` | 安裝 OpenJDK 8，不更動既有的預設 java | container, system-container, vm | 否 |
 | `ubuntu/podman.sh` | 安裝 Podman、skopeo、buildah 與 catatonit，並設定核心模組與資源上限 | container, system-container, vm | 是 |
+| `ubuntu/python3.sh` | 安裝 Python 3、pip、虛擬環境與編譯 C 擴充所需的套件 | container, system-container, vm | 否 |
 | `ubuntu/ssh.sh` | 設定 SSH，並產生主機與使用者的金鑰 | container, system-container, vm | 是 |
 | `ubuntu/sudo.sh` | 鎖定 root 密碼，管理群組使用 sudo 不需密碼 | container, system-container, vm | 是 |
 | `ubuntu/swap-off.sh` | 停用 swap，並刪除實際當作 swap 使用的檔案 | vm | 否 |
