@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "users",
+      "environments": [
+        "container",
+        "system-container",
+        "vm"
+      ],
+      "setup": true,
+      "logins": [
+        {
+          "name": "root",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "kubectl krew version && echo krew-root-$((40+2))"
+          ]
+        },
+        {
+          "name": "alice",
+          "user": "alice",
+          "via": "console",
+          "commands": [
+            "kubectl krew version && echo krew-alice-$((40+2))"
+          ]
+        },
+        {
+          "name": "bob",
+          "user": "bob",
+          "via": "console",
+          "commands": [
+            "kubectl krew version && echo krew-bob-$((40+2))"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "existing",
+      "environments": [
+        "container"
+      ],
+      "setup": true
+    },
+    {
+      "name": "bad-checksum",
+      "environments": [
+        "container"
+      ],
+      "setup": true,
+      "expect": "failure"
+    }
+  ]
+}
