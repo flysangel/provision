@@ -11,11 +11,12 @@ from pathlib import Path
 from unittest import mock
 
 from tests import support
-from tools import check, judge, records, selftest
+from tools import check, judge, records, selftest, windows_judge
 
 FIXTURES = support.REPO / selftest.FIXTURES
 CASES = json.loads((FIXTURES / "cases.json").read_text(encoding="utf-8"))["cases"]
 JUDGE = [case for case in CASES if case["kind"] == "judge"]
+WINDOWS = [case for case in CASES if case["kind"] == "windows"]
 CHECK = [case for case in CASES if case["kind"] == "check"]
 MISSING = [name for name in ("bash", "sh", "curl", "shellcheck", "shfmt") if not shutil.which(name)]
 PASSED = records.Record("linux/ubuntu/correct.sh", "container", "ubuntu-24.04", records.PASS, "", "", "", "")
@@ -103,6 +104,33 @@ class CasesTest(unittest.TestCase):
                 ("library",),
             },
             {tuple(case["expect"]["codes"]) for case in CHECK},
+        )
+
+    def test_required_windows_cases(self):
+        self.assertEqual(
+            {case["fault"]: (case["expect"]["result"], case["expect"]["reason"]) for case in WINDOWS},
+            {
+                "": (records.PASS, ""),
+                "restore-partial": (records.FAIL, records.RESTORE_STATE_CHANGED),
+                "reapply-changes": (records.FAIL, records.STATE_CHANGED),
+                "no-skip": (records.FAIL, records.NOT_SKIPPED),
+            },
+        )
+
+    def test_windows_cases_do_not_need_a_vm(self):
+        with mock.patch("importlib.import_module", side_effect=AssertionError("不能載入真正的環境")):
+            self.assertEqual(self.run_cases(json.dumps({"schema": 1, "cases": WINDOWS})), [])
+
+    def test_windows_judge_that_always_passes_is_detected(self):
+        with mock.patch.object(windows_judge, "run_case", return_value=""):
+            mismatches = self.run_cases(json.dumps({"schema": 1, "cases": WINDOWS}))
+        self.assertEqual(
+            mismatches,
+            [
+                f"{case['name']}：預期 失敗（{case['expect']['reason']}），實際 通過"
+                for case in WINDOWS
+                if case["expect"]["result"] == records.FAIL
+            ],
         )
 
     def test_required_multi_case_demos(self):

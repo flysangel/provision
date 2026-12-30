@@ -136,6 +136,34 @@
       "kind": "check",
       "script": "library",
       "expect": {"codes": ["library"]}
+    },
+    {
+      "name": "Windows：正確",
+      "kind": "windows",
+      "script": "power",
+      "fault": "",
+      "expect": {"result": "pass", "reason": ""}
+    },
+    {
+      "name": "Windows：還原不完整",
+      "kind": "windows",
+      "script": "power",
+      "fault": "restore-partial",
+      "expect": {"result": "fail", "reason": "還原後狀態不同"}
+    },
+    {
+      "name": "Windows：第二次套用後改變",
+      "kind": "windows",
+      "script": "power",
+      "fault": "reapply-changes",
+      "expect": {"result": "fail", "reason": "兩次驗證的狀態不同"}
+    },
+    {
+      "name": "Windows：從未套用卻沒有略過",
+      "kind": "windows",
+      "script": "power",
+      "fault": "no-skip",
+      "expect": {"result": "fail", "reason": "沒有套用卻未略過"}
     }
   ]
 }
