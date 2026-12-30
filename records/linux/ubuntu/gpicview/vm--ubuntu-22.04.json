@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/gpicview.sh",
+  "environment": "vm",
+  "platform": "ubuntu-22.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "770b6881c458977774a4f767e75f5be40e0e8302992d3b48905a5f5d54967d31",
+  "image": "sha256:3b788f8261b332ecda073aae2d3eed458b54a824479c045a4902bc4861932143",
+  "finished_at": "2026-12-30T16:08:02Z"
+}

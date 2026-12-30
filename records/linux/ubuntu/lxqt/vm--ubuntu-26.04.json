@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/lxqt.sh",
+  "environment": "vm",
+  "platform": "ubuntu-26.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "81dd91b2587c2b48c5bff13d3e73e2dd85a35ca28759dff50027cfc703a2c2d3",
+  "image": "sha256:3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0",
+  "finished_at": "2026-12-30T15:49:20Z"
+}

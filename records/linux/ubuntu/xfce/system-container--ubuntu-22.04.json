@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/xfce.sh",
+  "environment": "system-container",
+  "platform": "ubuntu-22.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "c1dae013b71d9d6fe3286f7d066115c155db0a86ebae10a5828111a4ecc66f19",
+  "image": "6c651f18195630c7b66ea163873962feaaf8b2eff7794d0aec25e55edcf4234f",
+  "finished_at": "2026-12-30T15:48:29Z"
+}

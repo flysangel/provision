@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/libreoffice.sh",
+  "environment": "system-container",
+  "platform": "ubuntu-22.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "814145c6a5b9858fbe21fa652ea06b6a767fac483c7626ed094a7ec425157fa8",
+  "image": "6c651f18195630c7b66ea163873962feaaf8b2eff7794d0aec25e55edcf4234f",
+  "finished_at": "2026-12-30T16:25:58Z"
+}

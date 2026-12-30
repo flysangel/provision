@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/postman.sh",
+  "environment": "vm",
+  "platform": "ubuntu-24.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "0d042df6b4e996e10c1848af33975c17e798d0f418b4e7cbd118680be44f395b",
+  "image": "sha256:ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2",
+  "finished_at": "2026-12-30T15:59:31Z"
+}
