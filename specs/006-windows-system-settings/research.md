@@ -86,10 +86,13 @@
   - 查證（Policy CSP「Start」）：`HideRecentlyAddedApps` 與 `HideRecentJumplists` 都適用於裝置層級，Windows 10 1703 起支援。
   - pagefile 直接讀寫 `PagingFiles`，才能把多個磁碟或自動管理的原值完整設回。
   - 是否支援休眠以 Windows API `GetPwrCapabilities` 判斷；`powercfg` 的文字隨語言改變。
+- **休眠的作法**: 只看 `GetPwrCapabilities` 的 `SystemS4`，不看 `HiberFilePresent`（關閉休眠後它也是 false）；是否支援記在原值，還原依記錄，不重新判斷。
+  不支援時該步驟印出「略過」，其他步驟照常執行。實際使用中的 pagefile 只在套用並重開機後檢查，不列入還原前後的比對。
 - **待確認**:
   - `NoRecentDocsHistory` 在微軟文件中只列為使用者層級；寫在 HKLM 是否有效沒有依據（舊專案只讀回登錄值）。
     因此同時設定有文件依據的 `HideRecentJumplists`，並在互動工作階段確認最近使用的文件沒有出現。
   - OneDrive 為使用者安裝時可能寫入該使用者自己的設定，蓋過機器層級的值。無效時記為限制，由 007 的登入設定處理。
+  - 關閉休眠後 `SystemS4` 是否仍為 true；`powercfg` 是否改動 `HiberFileSizePercent` 等其他值；系統是否真的使用同一磁碟的第二個 pagefile。
 - **Alternatives considered**: 以政策停用整個 OneDrive（超出「隱藏側邊欄」）；載入每個使用者的登錄檔（與 007 重疊）。
 
 ## R6. `tls`：IIS Crypto
@@ -137,6 +140,8 @@
   - **Alternatives**: EXE 安裝檔（移除時沒有產品代碼可核對）；winget（Server 2022 不一定有）。
 - **IPv6**:
   - **Decision**: 以 `Disable-NetAdapterBinding` 停用 `ms_tcpip6`，用網卡的 GUID 記錄原本是否啟用。還原只啟用原本啟用的網卡；已不存在的網卡列出並略過。
+  - 只處理看得到且有 `ms_tcpip6` 繫結的網卡，不含隱藏介面（WAN Miniport 之類的系統元件）。原本停用、套用後被人啟用的網卡，還原時設回停用（FR-016）。
+  - **待確認**: 四個系統實際列出的介面；停用裝置後 `Get-NetAdapter` 是否不再列出它（`adapter-changes` 案例的前提）。實測的 VM MUST 有兩張網卡。
   - **Alternatives**: `DisabledComponents` 登錄值（影響之後新增的介面，不符合 FR-011）。
 - **電源**:
   - **Decision**: 啟用平衡計劃並設定六個逾時值（顯示、睡眠、休眠，各有插電與電池）。原值是原本啟用的計劃與平衡計劃的六個值。

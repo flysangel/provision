@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "cases": [
+    {"name": "clean", "flow": "roundtrip", "change": true},
+    {"name": "changed", "flow": "roundtrip", "setup": true},
+    {"name": "pagefile-auto", "flow": "roundtrip", "setup": true},
+    {"name": "pagefile-multiple", "flow": "roundtrip", "setup": true},
+    {"name": "record-lost", "flow": "roundtrip", "lose_record": true},
+    {"name": "no-hibernation", "flow": "script", "setup": true}
+  ]
+}
