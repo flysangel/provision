@@ -14,6 +14,7 @@
 | `alpine/demo-base.sh` | 示範：寫入一個檔案 | container, system-container, vm | 否 |
 | `alpine/demo-chain.sh` | 示範：串接 demo-base 並寫入一個檔案 | container, system-container, vm | 是 |
 | `alpine/docker.sh` | 安裝 Docker 與 Compose，並啟動服務 | container, system-container, vm | 是 |
+| `alpine/kubernetes.sh` | 準備 Kubernetes 節點：CRI-O、kubeadm、kubelet、kubectl、etcd 客戶端與節點設定 | container, system-container, vm | 否 |
 | `alpine/network.sh` | 啟用 IPv4 轉送、關閉 ICMP redirect、停用 IPv6 | container, system-container, vm | 否 |
 | `alpine/podman.sh` | 安裝 Podman、skopeo、buildah 與 catatonit，並設定核心模組、資源上限與 shared 掛載 | container, system-container, vm | 是 |
 | `alpine/ssh.sh` | 設定 SSH，並產生主機與使用者的金鑰 | container, system-container, vm | 是 |
@@ -35,6 +36,7 @@
 | `ubuntu/demo-base.sh` | 示範：寫入一個檔案 | container, system-container, vm | 否 |
 | `ubuntu/demo-chain.sh` | 示範：串接 demo-base 並寫入一個檔案 | container, system-container, vm | 是 |
 | `ubuntu/docker.sh` | 安裝 Docker、Compose 與 buildx，並啟動服務 | container, system-container, vm | 是 |
+| `ubuntu/kubernetes.sh` | 安裝 CRI-O、kubeadm、kubelet、kubectl 與 etcd 客戶端，準備 Kubernetes 節點 | container, system-container, vm | 否 |
 | `ubuntu/locale.sh` | 設定語系與鍵盤 | container, system-container, vm | 是 |
 | `ubuntu/netplan.sh` | DHCP 改以網卡位址識別，並附上靜態 IP 範本 | vm | 否 |
 | `ubuntu/network.sh` | 啟用 IPv4 轉送、關閉 ICMP redirect、停用 IPv6 | container, system-container, vm | 否 |

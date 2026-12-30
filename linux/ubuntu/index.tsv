@@ -8,6 +8,7 @@ ubuntu/cloud-init-remove.sh	等待 cloud-init 與套件管理結束後移除 clo
 ubuntu/demo-base.sh	示範：寫入一個檔案	container,system-container,vm	no
 ubuntu/demo-chain.sh	示範：串接 demo-base 並寫入一個檔案	container,system-container,vm	yes
 ubuntu/docker.sh	安裝 Docker、Compose 與 buildx，並啟動服務	container,system-container,vm	yes
+ubuntu/kubernetes.sh	安裝 CRI-O、kubeadm、kubelet、kubectl 與 etcd 客戶端，準備 Kubernetes 節點	container,system-container,vm	no
 ubuntu/locale.sh	設定語系與鍵盤	container,system-container,vm	yes
 ubuntu/netplan.sh	DHCP 改以網卡位址識別，並附上靜態 IP 範本	vm	no
 ubuntu/network.sh	啟用 IPv4 轉送、關閉 ICMP redirect、停用 IPv6	container,system-container,vm	no
