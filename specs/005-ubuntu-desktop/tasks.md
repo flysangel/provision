@@ -81,7 +81,7 @@
 
 - [ ] T001 [P] 在 `tests/test_scripts.py` 的 `test_repo_records_are_valid` 加入 004 腳本的紀錄（明列名稱，更新筆數與註解），確認 001 到 004 的紀錄仍是有效的通過紀錄（quickstart.md 第 1 節）
 - [ ] T002 [P] 在 `tools/cases.py` 加上 `via: rdp` 與 `input` 的欄位與規則（contracts/test-cases.md「欄位」；`Login` 以 `keys` 保存 `input`），案例測試寫在 `tests/test_cases.py`，含沒有使用 `rdp` 的案例行為不變
-- [ ] T003 [P] 新檔 `tools/environments/rdp.py`：虛擬畫面、`127.0.0.1` 隨機連接埠的轉送、以 `/args-from:stdin` 登入、等待桌面主程式與 `fcitx5`、執行 `commands`、送出按鍵、結束工作階段與清除（research.md R12；contracts/test-cases.md「流程」「本機的工具」）。測試寫在新檔 `tests/test_env_rdp.py`：以替身命令驗證步驟順序、密碼不在命令列、失敗時也清除、輸出格式
+- [X] T003 [P] 新檔 `tools/environments/rdp.py`：虛擬畫面、`127.0.0.1` 隨機連接埠的轉送、以 `/args-from:stdin` 登入、等待桌面主程式與 `fcitx5`、執行 `commands`、送出按鍵、結束工作階段與清除（research.md R12；contracts/test-cases.md「流程」「本機的工具」）。測試寫在新檔 `tests/test_env_rdp.py`：以替身命令驗證步驟順序、密碼不在命令列、失敗時也清除、輸出格式
 - [ ] T004 [P] 在 `tools/judge.py` 把 `keys` 傳給 `rdp` 登入，只在適用的案例有 `rdp` 時檢查用戶端，缺少時該環境與系統版本是「缺少實測工具」；測試寫在 `tests/test_judge.py`（依賴 T002、T003）
 - [ ] T005 [P] 在 `tools/environments/__init__.py` 更新 `Session.login` 的介面，在 `tools/environments/system_container.py`（目標內以 Bash 的 `/dev/tcp` 連到 3389）與 `tools/environments/vm.py`（`ssh -W`）接上 `rdp.py`；測試寫在 `tests/test_env_system_container.py`、`tests/test_env_vm.py`（依賴 T003）
 - [ ] T006 [P] 在 `tools/doctor.py` 缺少 `xfreerdp3`、`Xvfb`、`xdotool` 時只提示；測試寫在 `tests/test_doctor.py`（依賴 T003）
@@ -89,7 +89,7 @@
 - [ ] T008 [P] 新檔 `linux/lib/apt-source.sh`：第三方套件庫的表、指紋比對、重複來源的檢查、寫入與失敗還原（research.md R7；`data-model.md`「第三方套件庫」的表與兩項規則）。測試寫在新檔 `tests/test_apt_source_lib.py`：四把金鑰指紋不符、多一把主金鑰、其他檔案已有同一套件庫（含 `chrome-stable` 網址）時停止且沒有改動
 - [ ] T009 [P] 新檔 `linux/lib/user-settings.sh`：找出 `/home` 的使用者，放入、略過或重設預設設定（`data-model.md`「使用者的預設設定」的對象、狀態圖與 帶入的值.PROVISION_RESET_SETTINGS；FR-016）。測試寫在新檔 `tests/test_user_settings_lib.py`：已有設定不變、重設前警告、軟體執行中時停止、未完成標記存在時繼續
 - [ ] T010 [P] 新檔 `linux/lib/desktop-apps.sh`：固定版本的表、下載比對、同一檔案系統內取代與失敗還原、選單項目（research.md R9、R10；`data-model.md`「固定版本的軟體」的表與狀態圖；FR-017、FR-019）。自行量測 `lxgw-wenkai-tc` 的校驗碼確認表內的值。測試寫在新檔 `tests/test_desktop_apps_lib.py`：表的格式、校驗碼不符時原有的不變、取代後沒有備份或暫存檔
-- [ ] T011 [P] 新檔 `linux/lib/desktop.sh`：帶入值檢查、一鍵基準與等待網路、套件、系統設定檔、遠端桌面使用者、預設密碼提醒（含圖形提醒）、輸入法設定、服務與金鑰（research.md R3 到 R5、R13、R14；`data-model.md` 帶入的值.PROVISION_RDP_USER、帶入的值.PROVISION_RDP_PASSWORD，以及「桌面套件」「執行環境」「遠端桌面使用者」「目標機器上的檔案」；FR-002、FR-004、FR-005）。測試寫在新檔 `tests/test_desktop_lib.py`：不合規則的值在改動前停止、密碼不傳給不需要的命令、套件清單與 data-model 相同
+- [X] T011 [P] 新檔 `linux/lib/desktop.sh`：帶入值檢查、一鍵基準與等待網路、套件、系統設定檔、遠端桌面使用者、預設密碼提醒（含圖形提醒）、輸入法設定、服務與金鑰（research.md R3 到 R5、R13、R14；`data-model.md` 帶入的值.PROVISION_RDP_USER、帶入的值.PROVISION_RDP_PASSWORD，以及「桌面套件」「執行環境」「遠端桌面使用者」「目標機器上的檔案」；FR-002、FR-004、FR-005）。測試寫在新檔 `tests/test_desktop_lib.py`：不合規則的值在改動前停止、密碼不傳給不需要的命令、套件清單與 data-model 相同
 - [ ] T012 [P] 新檔 `linux/lib/desktop-installer.sh`：內嵌的 `provision-installer`、版本檔、選單項目與四個隱藏的捷徑（research.md R6；contracts/scripts.md「勾選安裝器」；`data-model.md`「勾選安裝器」的兩個表與流程、「確定的清單」隱藏的捷徑；FR-006 到 FR-010）。測試寫在新檔 `tests/test_desktop_installer.py`：以替身的 `zenity` 與 `sudo` 執行，清單沒有 `demo-`、中間一項失敗時後面仍執行、三種結果與結束碼、沒有 sudo 權限、無法連網、隱藏清單與 spec 逐項相同
 
 **Checkpoint**: `uv run python -m unittest discover -s tests -t .` 與 `uv run python -m tools check` 通過，遠端桌面登入在系統容器與 VM 實際可用。

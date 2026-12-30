@@ -172,6 +172,11 @@
 - **Rationale**: 實測安裝 xrdp 與 `ssl-cert` 時就會產生這些私鑰，由公開映像啟動的容器會共用同一把，任何人都能解開連線。
   002 的 SC-005 要求映像中私鑰數量為 0；做法與它的 `provision-ssh-keys` 相同。
 - 已存在的金鑰不更動。
+- **讓 xrdp 讀得到 TLS 私鑰**（實作時加入）：把 `xrdp` 帳號加入 `ssl-cert` 群組，再重新啟動執行中的 xrdp。
+  實測：22.04 與 24.04 的 xrdp 以 `xrdp` 帳號執行，不在這個群組時紀錄檔寫 `Cannot read private key file`，連線退回較弱的 RDP 加密；
+  26.04 以 root 執行，原本就使用 TLS 1.3。
+- **啟動的順序是先 `xrdp`、後 `xrdp-sesman`**（實作時決定）。實測：兩者都停止時先啟動 `xrdp-sesman`，`xrdp` 會停在啟動中，12 次都是如此；
+  先啟動或只重新啟動 `xrdp` 時正常。
 
 ## 仍待確認的項目
 
