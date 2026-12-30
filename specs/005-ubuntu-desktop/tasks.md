@@ -147,8 +147,8 @@
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T027 [P] 在 `docs/download-exceptions.md` 加入 `data-model.md`「例外清單」的六項（US3-12、FR-018、原則 IX）
-- [ ] T028 [P] 在 `README.md` 加上桌面腳本的用法、帶入密碼的方式、映像建置與 `contracts/scripts.md`「使用上的限制」
+- [X] T027 [P] 在 `docs/download-exceptions.md` 加入 `data-model.md`「例外清單」的六項（US3-12、FR-018、原則 IX）
+- [X] T028 [P] 在 `README.md` 加上桌面腳本的用法、帶入密碼的方式、映像建置與 `contracts/scripts.md`「使用上的限制」
 - [ ] T029 依 `quickstart.md` 第 1 節執行單元測試、`check`、`selftest`，修正 `linux/`、`cases/`、`tests/`、`tools/` 未通過的項目；索引過期時重新產生 `linux/ubuntu/index.tsv`、`docs/scripts.md`
 - [ ] T030 依 `quickstart.md` 第 5 節執行 `uv run python -m tools verify --timeout 3600`（可用 `test --script` 分批）與 `affected`，修正失敗的項目後重測，確認 001 到 004 的紀錄沒有失效，commit `records/linux/ubuntu/` 中由工具產生的紀錄（MUST NOT 手動修改）
 

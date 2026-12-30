@@ -346,6 +346,115 @@ sh run.sh -v 0.1.0 ubuntu/nodejs.sh
 - **pip**：在虛擬環境以外安裝套件會被拒絕。22.04 的 `pip download` 也需要虛擬環境。
 - **Gemini CLI**：不會自動更新；登入與金鑰由使用者自己處理，腳本不寫入任何憑證。
 
+## Ubuntu 桌面
+
+只有 Ubuntu。下列腳本以 root 執行，不接受參數。
+
+### 桌面
+
+```sh
+sh run.sh -v 0.1.0 ubuntu/lxqt.sh
+sh run.sh -v 0.1.0 ubuntu/xfce.sh
+```
+
+- `lxqt.sh` 安裝 LXQt、遠端桌面、注音輸入法與[勾選安裝器](#勾選安裝器)。
+- `xfce.sh` 安裝 XFCE、遠端桌面、注音輸入法與 Firefox。
+- 兩者都會先執行[一鍵基準](#一鍵基準)，所以它的行為同樣適用，例如 Ubuntu 會移除 cloud-init。
+- 完成後以遠端桌面（RDP，連接埠 3389）登入，按 Ctrl+Space 切換注音。
+- 兩種桌面都安裝時，遠端登入的是後安裝的那一個。
+
+### 桌面的帶入值
+
+只接受環境變數。值不合規則時，會在改動系統前停止。
+
+| 環境變數 | 用於 | 預設值 | 規則 |
+|---|---|---|---|
+| `PROVISION_RDP_USER` | `lxqt.sh`、`xfce.sh` | `bigred` | 符合 `[a-z_][a-z0-9_-]{0,31}`；不是 `root`；帳號已存在時 UID 為 1000 到 59999 |
+| `PROVISION_RDP_PASSWORD` | `lxqt.sh`、`xfce.sh` | 公開的預設值 `bigred`（只在建立帳號時使用） | 不得為空或含換行；使用者是 `bigred` 時不得與 `PROVISION_BIGRED_PASSWORD` 不同 |
+| `PROVISION_RESET_SETTINGS` | `lxqt.sh`、`xfce.sh`、`chrome.sh`、`vscode.sh` | 不重設使用者已有的設定 | 只接受 `yes` |
+| `PROVISION_CHROME_IGNORE_CERT_ERRORS` | `chrome.sh` | 檢查網站憑證 | 只接受 `yes` |
+
+`lxqt.sh` 與 `xfce.sh` 也接受[一鍵基準的全部變數](#帶入值)。
+
+### 遠端桌面的密碼
+
+> **預設密碼 `bigred` 是公開的。** 建立帳號時 SHOULD 帶入自己的密碼，否則 MUST 儘快更改。
+
+- 仍是預設密碼時，腳本輸出的結尾、該使用者每次互動登入（console、SSH）與登入圖形桌面時都會提醒。執行 `passwd` 更改後就不再提醒。
+- 帳號已存在時，沒有帶入密碼就不會改動密碼。
+- 使用者是 `bigred` 時，它與 [`PROVISION_BIGRED_PASSWORD`](#bigred-的密碼) 是同一個密碼，帶其中一個即可。
+
+以一般使用者執行時，先 `export` 再用 `--preserve-env` 傳入：
+
+```sh
+read -rs PROVISION_RDP_PASSWORD && export PROVISION_RDP_PASSWORD
+sudo --preserve-env=PROVISION_RDP_PASSWORD sh run.sh -v 0.1.0 ubuntu/lxqt.sh
+```
+
+已在 root shell 時，第一行相同，第二行不需要 `sudo`。MUST NOT 把密碼寫在 `sudo` 後面。
+
+### 桌面軟體
+
+```sh
+sh run.sh -v 0.1.0 ubuntu/chrome.sh
+```
+
+| 名稱 | 內容 |
+|---|---|
+| `chrome.sh` | Google Chrome、受管原則與擴充功能 |
+| `vscode.sh` | VS Code、LXGW WenKai TC 字型、擴充功能與預設設定 |
+| `intellij-idea.sh` | IntelliJ IDEA |
+| `gitkraken.sh` | GitKraken |
+| `lens.sh` | Lens |
+| `postman.sh` | Postman |
+| `gpicview.sh` | gpicview 圖片檢視器 |
+| `vlc.sh` | VLC 媒體播放器 |
+| `libreoffice.sh` | LibreOffice 與正體中文介面、說明 |
+
+- 每支都可單獨執行，不串接桌面，也不供映像建置使用。沒有桌面的主機可以安裝，但無法開啟。
+- 重跑時，已就位的項目會略過。
+- Chrome、Lens、GitKraken 與 Postman 只有最新版可用，見[下載例外清單](docs/download-exceptions.md)。
+- IntelliJ IDEA 與字型的版本固定，見 [`linux/lib/desktop-apps.sh`](linux/lib/desktop-apps.sh)。
+
+### 勾選安裝器
+
+由 `lxqt.sh` 安裝。從選單開啟「Provision 安裝器」，勾選項目後依序執行。
+
+- 使用者需要可用 `sudo`（不需密碼）。
+- 視窗標題顯示使用的版本。
+- 安裝 LXQt 時指定了版本，安裝器固定使用該版本；否則每次開啟時使用最新的已發佈版本。
+
+### 桌面的映像建置
+
+`lxqt.sh` 與 `xfce.sh` 可供映像建置使用：
+
+```dockerfile
+ADD https://github.com/flysangel/provision/releases/download/v0.1.0/run.sh /tmp/run.sh
+RUN sh /tmp/run.sh -v 0.1.0 ubuntu/lxqt.sh && rm /tmp/run.sh
+```
+
+映像內不含遠端桌面的 TLS 與 RSA 私鑰。使用遠端桌面的映像 MUST 在容器第一次啟動時、xrdp 啟動之前，以 root 執行下列指令；它不需網路，也不覆寫既有金鑰：
+
+```sh
+/usr/local/sbin/provision-desktop-keys
+```
+
+啟動 D-Bus、`xrdp-sesman` 與 `xrdp` 由映像負責。SSH 金鑰與密碼的處理同[建置映像](#建置映像images)：
+密碼以 secret 帶入（變數可用 `PROVISION_RDP_PASSWORD`），MUST NOT 以 `ENV` 或 `ARG` 帶入。
+
+### 桌面的首次開機
+
+與 `baseline.sh` 相同，MUST NOT 直接在 `runcmd` 內執行。做法見[首次開機](#首次開機infra)，把腳本換成 `ubuntu/lxqt.sh` 或 `ubuntu/xfce.sh`；
+`/root/provision.env` 的密碼變數可用 `PROVISION_RDP_PASSWORD`。
+
+### 使用上的限制
+
+- **之後才建立的使用者**：沒有預設設定，要再執行一次腳本。
+- **VS Code 擴充功能**：只在第一次放入設定時安裝；`exiasr.hadolint` 需要另外安裝 hadolint（`ubuntu/hadolint.sh`）。
+- **Chrome 的憑證旗標**：只影響從選單開啟的 Chrome；不帶 `PROVISION_CHROME_IGNORE_CERT_ERRORS` 重跑就恢復檢查。
+- **既有的套件庫**：主機已由其他方式加入相同的套件庫時，腳本會停止並寫明檔案，由使用者決定是否移除。
+- **重設設定**：重設 Chrome 或 VS Code 會刪除該使用者的全部內容（例如書籤、擴充功能與設定）。執行前要先關閉軟體。
+
 ## 腳本
 
 現有腳本見[腳本清單](docs/scripts.md)。
@@ -364,7 +473,7 @@ uv run python -m tools check
 前置：
 
 - 必要：`uv`、`git`、`bash`、`shellcheck`、`shfmt`、`gh`。
-- 實測：Podman、Incus、QEMU（`qemu-system-x86_64`、`qemu-img`）與可讀寫的 `/dev/kvm`、`cloud-localds`、OpenSSH 用戶端（`ssh`、`ssh-keygen`）。
+- 實測：Podman、Incus、QEMU（`qemu-system-x86_64`、`qemu-img`）與可讀寫的 `/dev/kvm`、`cloud-localds`、OpenSSH 用戶端（`ssh`、`ssh-keygen`）。遠端桌面登入的案例另需 `xfreerdp3`（套件 `freerdp3-x11`）、`Xvfb`、`xdotool`。
 
 | 指令 | 用途 |
 |---|---|
