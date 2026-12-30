@@ -21,6 +21,8 @@ VERSIONS = {
     "gh": "gh version 2.45.0 (2025-07-18)",
 }
 TOOLS = ["podman", "incus", "qemu-system-x86_64", "qemu-img", "cloud-localds", "ssh", "ssh-keygen"]
+# 遠端桌面登入需要的本機工具，依 rdp.missing_tools() 的順序
+RDP_TOOLS = ["xfreerdp3", "Xvfb", "xdotool"]
 
 
 @support.posix_only
@@ -33,7 +35,7 @@ class DoctorTest(unittest.TestCase):
         self.executed = Path(directory.name) / "executed"
         for name, output in VERSIONS.items():
             self.command(name, f"cat <<'EOF'\n{output}\nEOF")
-        for name in TOOLS:
+        for name in [*TOOLS, *RDP_TOOLS]:
             # 實測工具一執行就留下紀錄
             self.command(name, f"echo {name} >>'{self.executed}'")
         kvm = Path(directory.name) / "kvm"
@@ -101,6 +103,17 @@ class DoctorTest(unittest.TestCase):
         self.assertEqual(len(lines), len(TOOLS) + 2)
         for name, line in zip([*TOOLS, str(self.bin / "none")], lines):
             self.assertTrue(line.startswith(f"提示：缺少實測工具 {name}，"), line)
+
+    def test_missing_rdp_tools_are_only_hints(self):
+        """遠端桌面登入的工具缺少時只提示，結束碼仍是 0。"""
+        for name in RDP_TOOLS:
+            (self.bin / name).unlink()
+        code, lines = self.doctor()
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            lines,
+            [f"提示：缺少 {name}，使用遠端桌面登入的案例無法實測" for name in RDP_TOOLS] + ["環境檢查通過"],
+        )
 
 
 if __name__ == "__main__":
