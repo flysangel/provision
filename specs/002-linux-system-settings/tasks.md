@@ -171,7 +171,7 @@
 ## Phase 8: Polish
 
 - [X] T034 [P] 在 `README.md` 加上系統設定的用法、帶入值、密碼的安全帶入方式（research.md R4）、映像的金鑰產生步驟與 `infra` 首次開機寫法（`contracts/scripts.md`）
-- [ ] T035 依 `quickstart.md` 第 4 節在 Ubuntu 與 Alpine 容器依序執行供映像建置的腳本並確認沒有私鑰（US4-15、SC-005），修正 `linux/` 內未通過的腳本
+- [X] T035 依 `quickstart.md` 第 4 節在 Ubuntu 與 Alpine 容器依序執行供映像建置的腳本並確認沒有私鑰（US4-15、SC-005），修正 `linux/` 內未通過的腳本
 - [ ] T036 依 `quickstart.md` 第 1 節執行 `doctor`、單元測試、`check`、`selftest`，修正 `linux/`、`cases/`、`tools/`、`tests/` 未通過的項目；索引過期時重新產生 `linux/alpine/index.tsv`、`linux/ubuntu/index.tsv`、`docs/scripts.md`
 - [ ] T037 依 `quickstart.md` 第 5 節執行 `uv run python -m tools verify`（可用 `test --script` 分批）與 `affected`，修正失敗的項目後重測，commit `records/linux/` 中由工具產生的紀錄（MUST NOT 手動修改）
 
