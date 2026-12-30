@@ -271,5 +271,16 @@
 
 ## 仍待確認的項目
 
-plan 列出的六項都已在實作時以實測確認，結果寫在 R6、R7、R9、R10、R14 與 R15。目前沒有仍待確認的項目。
+plan 列出的六項都已在實作時以實測確認，結果寫在 R6、R7、R9、R10、R14 與 R15。
+T037 尚未完成：`ubuntu/apt.sh` 與 `ubuntu/baseline.sh` 還沒有實測紀錄。2026-12-30 從開發主機一直連不上預設鏡像 `free.nchc.org.tw`（TCP 逾時），原因不明；其他腳本都已通過並有紀錄。
+`baseline` 把鏡像改成 `archive.ubuntu.com` 的暫時複本在三層、三個版本都通過，但不能代替紀錄。鏡像恢復後執行：
+
+```sh
+uv run python -m tools test container --script ubuntu/apt.sh --script ubuntu/baseline.sh
+uv run python -m tools test system-container --script ubuntu/apt.sh --script ubuntu/baseline.sh
+uv run python -m tools test vm --script ubuntu/apt.sh --script ubuntu/baseline.sh
+```
+
+不改預設鏡像：它由 spec 指定。
+
 實體機沒有實測環境，由維護者確認（見 plan「風險與實作時要確認的事」）。
