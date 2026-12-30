@@ -93,7 +93,7 @@ def stale(root: Path, scripts: dict[str, Script]) -> list[str]:
     """
     try:
         files = render(scripts, root)
-    except ScriptError:
+    except (ScriptError, OSError):
         files = render(scripts)
         del files[DOCUMENT]
     return [

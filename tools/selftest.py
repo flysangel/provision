@@ -9,7 +9,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from tools import check, index, judge, records
+from tools import check, index, judge, records, windows_scripts
 from tools.cases import case_path, setup_path
 from tools.environments.local import Local
 from tools.scripts import ROOT, load, load_platforms, scan, verify_path
@@ -28,11 +28,14 @@ def _cases(fixtures: Path) -> list[dict]:
 
 
 def _install(root: Path, fixtures: Path, name: str, target: Path) -> None:
-    """組成只有一支示範腳本的 repo，其餘檔案都是真正的內容。"""
+    """組成只有一支示範腳本的 repo，其餘檔案都是真正的內容，含全部 Windows 檔案。"""
     shutil.copytree(root / "linux" / "lib", target / "linux" / "lib")
     shutil.copy(root / "linux" / "run.sh", target / "linux" / "run.sh")
     (target / "tools").mkdir()
     shutil.copy(root / "tools" / "platforms.json", target / "tools" / "platforms.json")
+    shutil.copytree(root / "windows", target / "windows")
+    shutil.copytree(root / "cases" / "windows", target / "cases" / "windows")
+    shutil.copy(root / windows_scripts.PLATFORMS, target / windows_scripts.PLATFORMS)
     (target / "linux" / "ubuntu").mkdir()
     shutil.copy(fixtures / f"{name}.sh", target / "linux" / "ubuntu")
     # verify-missing 的案例沒有驗證腳本
@@ -65,7 +68,7 @@ def _judge(root: Path, case: dict) -> dict:
 
 def _check(root: Path, case: dict) -> dict:
     # 不使用 index.main：library 有問題時它不產生索引，結果會多出 index
-    for name, content in index.render(scan(root)[0]).items():
+    for name, content in index.render(scan(root)[0], root).items():
         file = root / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(content.encode())

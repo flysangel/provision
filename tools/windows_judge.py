@@ -222,7 +222,7 @@ def _attempt(
     environment,
     stage: Path,
     timeout: float,
-) ->tuple[bool, str]:
+) -> tuple[bool, str]:
     """在全新的 VM 執行一個案例；回傳是否建立了 VM 與失敗的原因。"""
     created = False
     prefix = f"{script_path(name)}（案例 {case.name}，VM）"

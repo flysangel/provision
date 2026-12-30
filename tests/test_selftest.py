@@ -134,7 +134,7 @@ class CasesTest(unittest.TestCase):
         for name, expected in (("correct", []), ("multi-pass", ["multi-pass.json", "multi-pass.setup.sh"])):
             with self.subTest(name), tempfile.TemporaryDirectory() as directory:
                 selftest._install(support.REPO, self.fixtures, name, Path(directory))
-                files = (Path(directory) / "cases").rglob("*.*")
+                files = (Path(directory) / "cases" / "linux").rglob("*.*")
                 self.assertEqual(sorted(file.name for file in files), expected)
 
     def test_exception_is_reported_for_its_case(self):
