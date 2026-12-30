@@ -88,6 +88,7 @@
 | `RecordSha256` | 記錄檔的 SHA-256 |
 | `Installed` | 由本專案安裝的產品代碼或能力名稱，可為空；型別是 `REG_MULTI_SZ`，因為 `openssh` 可能有兩個。`ipv6` 用它記下原值記錄之後才加入、由本專案停用的網卡 GUID：原值不能重寫（FR-015），還原時仍要能啟用它們 |
 | `Version` | 套用時的 provision 版本 |
+| `Template` | 只有 `tls` 使用：執行範本後的識別內容（research.md R6）；還原時刪除 |
 
 記錄 MUST NOT 含密碼或金鑰。**記錄有效**：檔案存在、能解析、`item` 相符，且雜湊等於 `RecordSha256`。
 
