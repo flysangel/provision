@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/podman.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "9b8ab4bdf912a0eecae25256d673cdd80751348754f8c7e21e032d7c1000a38a",
+  "image": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+  "finished_at": "2026-12-30T09:05:35Z"
+}

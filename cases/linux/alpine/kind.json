@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container",
+        "system-container",
+        "vm"
+      ]
+    },
+    {
+      "name": "network",
+      "environments": [
+        "vm"
+      ],
+      "setup": true,
+      "reboot": true,
+      "logins": [
+        {
+          "name": "console",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "image=public.ecr.aws/docker/library/alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+            "podman run --rm --network kind $image sh -c 'ip -4 addr show eth0 | grep inet && echo kind-net-$((40+2))'"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "network-nested",
+      "environments": [
+        "system-container"
+      ],
+      "nesting": true,
+      "setup": true
+    },
+    {
+      "name": "replace",
+      "environments": [
+        "container"
+      ],
+      "setup": true
+    },
+    {
+      "name": "bad-checksum",
+      "environments": [
+        "container"
+      ],
+      "setup": true,
+      "expect": "failure"
+    }
+  ]
+}

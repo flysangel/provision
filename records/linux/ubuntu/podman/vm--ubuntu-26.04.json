@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/podman.sh",
+  "environment": "vm",
+  "platform": "ubuntu-26.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "d4f89787ce07c6341c732b58212a46f16fb8e504ed01c7c16241eb3409325adf",
+  "image": "sha256:3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0",
+  "finished_at": "2026-12-30T09:10:55Z"
+}

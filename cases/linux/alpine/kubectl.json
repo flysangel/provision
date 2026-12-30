@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container",
+        "system-container",
+        "vm"
+      ],
+      "logins": [
+        {
+          "name": "console",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "bash -lic '{ _completion_loader kubectl || _comp_load kubectl; } 2>/dev/null; complete -p kubectl && echo completion-$((40+2))'"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "replace",
+      "environments": [
+        "container"
+      ],
+      "setup": true
+    },
+    {
+      "name": "bad-checksum",
+      "environments": [
+        "container"
+      ],
+      "setup": true,
+      "expect": "failure"
+    },
+    {
+      "name": "node",
+      "environments": [
+        "vm"
+      ],
+      "setup": true
+    }
+  ]
+}

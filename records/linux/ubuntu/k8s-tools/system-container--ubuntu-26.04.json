@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/k8s-tools.sh",
+  "environment": "system-container",
+  "platform": "ubuntu-26.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "9a979f3e83cee385dd66a6e5f827ba649d8a81e2e2241d1233dd1c043b2b7636",
+  "image": "3049c97690ce0efda82ddfa9a26fd3301a8c067e84865d997e53eee8ff1b1eb0",
+  "finished_at": "2026-12-30T08:59:29Z"
+}

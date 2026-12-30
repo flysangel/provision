@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/vcluster.sh",
+  "environment": "container",
+  "platform": "ubuntu-22.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "5f7973b30c92557c447f3249ce830ad40bbb50958db27cb3bcba1b9c7f5ac842",
+  "image": "sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f",
+  "finished_at": "2026-12-30T09:23:02Z"
+}

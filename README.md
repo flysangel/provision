@@ -243,6 +243,76 @@ runcmd:
   - export PROVISION_BIGRED_PASSWORD="$(cut -d= -f2- /root/provision.env)" && sh /root/run.sh -v 0.1.0 alpine/baseline.sh
 ```
 
+## 容器與 Kubernetes
+
+下列指令以 root 執行。腳本不接受參數；Alpine 把路徑的 `ubuntu/` 改為 `alpine/`。
+個別腳本與可否供映像建置使用，見[腳本清單](docs/scripts.md)。
+
+### 容器引擎
+
+```sh
+sh run.sh -v 0.1.0 ubuntu/docker.sh
+sh run.sh -v 0.1.0 ubuntu/podman.sh
+```
+
+- `docker.sh` 安裝 Docker 與 Compose（Ubuntu 另含 buildx），啟動服務並設為開機啟動。
+- `podman.sh` 安裝 Podman、skopeo、buildah 與 catatonit，並設定核心模組與資源上限。它也會停用 swap 與 IPv6。
+- 先裝 Docker 再裝 Podman 時，若出現 `注意：`，重開機後 Podman 的容器才能連到外部。
+
+### Kubernetes 節點
+
+```sh
+sh run.sh -v 0.1.0 ubuntu/kubernetes.sh
+```
+
+- 只準備節點：安裝 CRI-O、kubeadm、kubelet、kubectl 與 etcd 客戶端並完成設定。
+- **不建立叢集，也不加入叢集。** 完成後自行執行 `kubeadm init` 或 `kubeadm join`；在那之前 kubelet 反覆重新啟動屬於正常。
+- 會停用 swap 與 IPv6。
+- 原有單獨安裝的 `/usr/local/bin/kubectl` 會移除，改用節點套件的 kubectl。
+
+#### 指定節點次版本
+
+環境變數 `PROVISION_KUBERNETES_VERSION`，只用於 `kubernetes.sh`。以一般使用者執行時，先 `export` 再用 `--preserve-env` 傳入：
+
+```sh
+export PROVISION_KUBERNETES_VERSION=1.36
+sudo --preserve-env=PROVISION_KUBERNETES_VERSION sh run.sh -v 0.1.0 ubuntu/kubernetes.sh
+```
+
+已在 root shell 時，第一行相同，第二行不需要 `sudo`。
+
+- 格式是 `1.N`，不含 `v` 與修補版本。沒有指定或空字串時用這一版 provision 的預設（目前是 `1.37`）。
+- Ubuntu 可用上游套件來源同時提供 Kubernetes 與 CRI-O 的次版本。
+- Alpine 只能用 `/etc/apk/repositories` 穩定版套件庫內的次版本（需要 `community`）；沒有時列出可用的次版本。edge 套件庫有目標次版本的套件時也會停止。
+- 沒有要裝的版本時停止，不改用其他版本。
+- 節點已是目標次版本時不更動修補版本；缺少的節點套件會補上。
+- 節點是別的次版本時，沒有指定就停止；明確指定才更換。升級順序與排空節點由呼叫端負責。
+- 其他工具的版本由 provision 固定，不能指定；要換版本就換 provision 的版本。
+
+### Kubernetes 工具
+
+```sh
+sh run.sh -v 0.1.0 ubuntu/k8s-tools.sh
+sh run.sh -v 0.1.0 ubuntu/kubectl.sh
+```
+
+- `k8s-tools.sh` 依序安裝 kind、kubectl、krew、kustomize、kube-linter、helm 與 hadolint，任一失敗就停止。
+- virtctl 與 vcluster 不在整組內，要執行 `virtctl.sh`、`vcluster.sh`。其他工具也都有同名的腳本可單獨安裝。
+- 已是目標版本時略過；是別的版本時直接換掉，不留備份。
+- `kubectl.sh` 另設定 bash 補全。主機已有節點套件的 kubectl 時略過。
+- `krew.sh` 會一併執行 `kubectl.sh` 並安裝 git，為 root 與每個 `/home` 使用者安裝 krew。重新登入後執行路徑才生效；新增使用者後重跑即可。
+- `kind.sh` 只安裝 kind，不安裝 Podman。有服務管理程式且已有 Podman 時，另建立名為 `kind` 的容器網路，否則略過；需要時先執行 `podman.sh`。
+
+### 環境的限制
+
+| 環境或腳本 | 限制 |
+|---|---|
+| 沒有服務管理程式（例如建置映像） | 軟體與設定檔照樣就位，其餘步驟標明「略過」，以 0 結束 |
+| 系統容器中的 Docker | 可安裝並啟動服務；能否執行容器由主機設定決定，不在驗證範圍 |
+| 系統容器中的 `kubernetes.sh` | MUST 允許巢狀（Incus 為 `security.nesting=true`），否則失敗 |
+| 系統容器中已有 Podman 時的 `kind.sh` | 同上 |
+| `podman.sh`、`kubernetes.sh` | 串接 `swap-off.sh` 與 `network.sh`，會停用 swap 與 IPv6（swap 只在 VM 與實體機停用） |
+
 ## 腳本
 
 現有腳本見[腳本清單](docs/scripts.md)。

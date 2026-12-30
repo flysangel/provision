@@ -154,11 +154,25 @@ class CasesTest(unittest.TestCase):
             ({"environments": ["container"], "compare_image": [""]}, "compare_image 必須是"),
             ({"logins": {}}, "logins 必須是陣列"),
             ({"logins": [login(), login()]}, "logins 的 name 重複：console"),
+            ({"environments": ["system-container"], "nesting": 1}, "nesting 必須是 true 或 false"),
+            ({"environments": ["system-container"], "nesting": None}, "nesting 必須是 true 或 false"),
+            ({"nesting": True}, "nesting 的環境"),
+            ({"environments": ["system-container", "vm"], "nesting": True}, "nesting 的環境"),
+            ({"environments": ["container"], "nesting": True}, "nesting 的環境"),
+            ({"environments": ["vm"], "nesting": True}, "nesting 的環境"),
             ({"unknown": 1}, "不認得的欄位"),
         ):
             with self.subTest(fields):
                 self.cases(case(**fields))
                 self.assert_invalid(expected)
+
+    def test_nesting(self):
+        self.cases(
+            case(name="nested", environments=["system-container"], nesting=True),
+            case(name="plain", environments=["system-container"], nesting=False),
+            case(name="omitted"),
+        )
+        self.assertEqual([c.nesting for c in self.load()], [True, False, False])
 
     def test_required_fields(self):
         for key in ("name", "environments"):

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/kube-linter.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "2662a080c0b70e6cfa5579fa127304f013f62625ea5d682a99b503a903eada1b",
+  "image": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+  "finished_at": "2026-12-30T09:17:39Z"
+}

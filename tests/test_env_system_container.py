@@ -87,8 +87,8 @@ class SystemContainerTest(unittest.TestCase):
         entries = [json.loads(line) for line in log.read_text().splitlines()]
         return [entry["args"] for entry in entries if kind in (None, entry["kind"])]
 
-    def create(self, seconds: float = 30):
-        return self.environment.create("alpine-3.25", SPEC, Deadline(seconds))
+    def create(self, seconds: float = 30, spec: dict = SPEC):
+        return self.environment.create("alpine-3.25", spec, Deadline(seconds))
 
     def assert_deleted(self) -> None:
         name = self.calls("launch")[0][2]
@@ -123,6 +123,13 @@ class SystemContainerTest(unittest.TestCase):
             pass
         session.close()
         self.assert_deleted()
+
+    def test_nesting(self) -> None:
+        for nesting, options in ((True, ["--config", "security.nesting=true"]), (False, [])):
+            with self.subTest(nesting=nesting):
+                self.create(spec={**SPEC, "nesting": nesting}).close()
+                launch = self.calls("launch")[-1]
+                self.assertEqual(launch, ["launch", "images:alpine/3.25", launch[2], "--ephemeral", *options])
 
     def test_new_name_each_time(self) -> None:
         self.create().close()

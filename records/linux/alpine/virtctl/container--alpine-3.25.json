@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/virtctl.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "037c9af73b32df2dec10882327b8cf88142f09cc5fa079df00c166fe17c63785",
+  "image": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+  "finished_at": "2026-12-30T09:21:58Z"
+}

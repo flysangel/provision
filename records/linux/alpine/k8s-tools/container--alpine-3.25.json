@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/k8s-tools.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "cef2aa9a328e9e48ead060da3dd5c1823963217d63b02423b000df531fc8dbae",
+  "image": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+  "finished_at": "2026-12-30T09:02:56Z"
+}

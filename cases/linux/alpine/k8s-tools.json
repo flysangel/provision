@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container",
+        "system-container",
+        "vm"
+      ]
+    },
+    {
+      "name": "node",
+      "environments": [
+        "vm"
+      ],
+      "setup": true
+    },
+    {
+      "name": "bad-checksum",
+      "environments": [
+        "container"
+      ],
+      "setup": true,
+      "expect": "failure"
+    }
+  ]
+}

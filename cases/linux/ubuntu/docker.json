@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": ["container", "system-container"]
+    },
+    {
+      "name": "run",
+      "environments": ["vm"],
+      "reboot": true,
+      "logins": [
+        {
+          "name": "console",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "docker run --rm --hostname box public.ecr.aws/docker/library/alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e sh -c 'echo run-$(hostname)-$((40+2))' </dev/null",
+            "printf '%s\\n' 'services:' '  web:' '    image: public.ecr.aws/docker/library/alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e' '    hostname: box' '    command: [\"sh\", \"-c\", \"echo compose-$$(hostname)-$$((40+2))\"]' >/tmp/provision-compose.yaml",
+            "docker compose -p provision -f /tmp/provision-compose.yaml up --menu=false --abort-on-container-exit </dev/null",
+            "docker compose -p provision -f /tmp/provision-compose.yaml down </dev/null",
+            "docker buildx version && echo buildx-$((40+2))"
+          ]
+        }
+      ]
+    }
+  ]
+}
