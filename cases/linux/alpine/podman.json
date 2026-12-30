@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container",
+        "system-container"
+      ]
+    },
+    {
+      "name": "run",
+      "environments": [
+        "vm"
+      ],
+      "reboot": true,
+      "logins": [
+        {
+          "name": "console",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "image=public.ecr.aws/docker/library/alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+            "podman --version && skopeo --version && buildah --version && catatonit --version && echo tools-$((40+2))",
+            "podman run --rm $image sh -c 'echo container-$((40+2))-$(cat /etc/alpine-release)'",
+            "podman run --rm $image sh -c 'wget -q -T 30 -O /dev/null https://dl-cdn.alpinelinux.org/alpine/ && echo external-$((40+2))'",
+            "podman network create case-net",
+            "podman run -d --name case-a --network case-net $image sleep 600",
+            "podman run -d --name case-b --network case-net $image sleep 600",
+            "podman exec case-a sh -c 'getent hosts case-b && echo name-a-$((40+2))'",
+            "podman exec case-b sh -c 'getent hosts case-a && echo name-b-$((40+2))'"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "after-docker",
+      "environments": [
+        "vm"
+      ],
+      "setup": true,
+      "reboot": true,
+      "logins": [
+        {
+          "name": "console",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "image=public.ecr.aws/docker/library/alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+            "iptables -S FORWARD",
+            "podman --version && skopeo --version && buildah --version && catatonit --version && echo tools-$((40+2))",
+            "podman run --rm $image sh -c 'echo container-$((40+2))-$(cat /etc/alpine-release)'",
+            "podman run --rm $image sh -c 'wget -q -T 30 -O /dev/null https://dl-cdn.alpinelinux.org/alpine/ && echo external-$((40+2))'",
+            "podman network create case-net",
+            "podman run -d --name case-a --network case-net $image sleep 600",
+            "podman run -d --name case-b --network case-net $image sleep 600",
+            "podman exec case-a sh -c 'getent hosts case-b && echo name-a-$((40+2))'",
+            "podman exec case-b sh -c 'getent hosts case-a && echo name-b-$((40+2))'"
+          ]
+        }
+      ]
+    }
+  ]
+}
