@@ -5,7 +5,7 @@
 #   1. provision_require_root、provision_no_args "$@"、provision_desktop_check、provision_user_settings_check，
 #      以及重設時的 provision_user_settings_check_running（輸入法的程序是 fcitx5）。到這裡為止不改動系統
 #   2. trap provision_desktop_reminder EXIT，並讓 HUP、INT、TERM 以 exit 結束，中途失敗時才也會提醒
-#   3. provision_desktop_baseline
+#   3. provision_desktop_baseline provision_run ubuntu/baseline.sh
 #   4. provision_desktop_packages <lxqt|xfce>；xfce.sh 接著自己加入 Mozilla 來源並安裝 Firefox
 #   5. provision_desktop_system、provision_desktop_user
 #   6. provision_desktop_input_settings 與各桌面自己的 provision_user_settings
@@ -136,13 +136,14 @@ provision_desktop_reminder() {
   fi
 }
 
-# 執行一鍵基準，再等待網路恢復；只有 bigred 的密碼會傳給 baseline.sh
+# provision_desktop_baseline provision_run ubuntu/baseline.sh：執行一鍵基準，再等待網路恢復；只有 bigred 的密碼會傳給它。
+# 命令由腳本傳入：離線檢查與指紋只看腳本自己的 provision_run，寫在這裡會漏掉串接關係
 provision_desktop_baseline() {
   local mirror timeout deadline waiting=false
   if $provision_password_given; then
-    PROVISION_BIGRED_PASSWORD=$provision_password provision_run ubuntu/baseline.sh || exit
+    PROVISION_BIGRED_PASSWORD=$provision_password "$@" || exit
   else
-    provision_run ubuntu/baseline.sh || exit
+    "$@" || exit
   fi
   provision_password=
 

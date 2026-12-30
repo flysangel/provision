@@ -65,6 +65,7 @@
 | `ubuntu/kubernetes.sh` | 安裝 CRI-O、kubeadm、kubelet、kubectl 與 etcd 客戶端，準備 Kubernetes 節點 | container, system-container, vm | 否 |
 | `ubuntu/kustomize.sh` | 安裝 kustomize | container, system-container, vm | 否 |
 | `ubuntu/locale.sh` | 設定語系與鍵盤 | container, system-container, vm | 是 |
+| `ubuntu/lxqt.sh` | 安裝可遠端登入的 LXQt 桌面、注音輸入法與勾選安裝器 | container, system-container, vm | 是 |
 | `ubuntu/netplan.sh` | DHCP 改以網卡位址識別，並附上靜態 IP 範本 | vm | 否 |
 | `ubuntu/network.sh` | 啟用 IPv4 轉送、關閉 ICMP redirect、停用 IPv6 | container, system-container, vm | 否 |
 | `ubuntu/nodejs.sh` | 安裝 Node.js 與 npm，並關閉 npm 的 fund 與 audit 訊息 | container, system-container, vm | 否 |
@@ -79,3 +80,4 @@
 | `ubuntu/time.sh` | 設定時區，並以 chrony 向指定的伺服器校時 | container, system-container, vm | 是 |
 | `ubuntu/vcluster.sh` | 安裝 vcluster | container, system-container, vm | 否 |
 | `ubuntu/virtctl.sh` | 安裝 virtctl | container, system-container, vm | 否 |
+| `ubuntu/xfce.sh` | 安裝 XFCE、遠端桌面、注音輸入法與 Firefox | container, system-container, vm | 是 |

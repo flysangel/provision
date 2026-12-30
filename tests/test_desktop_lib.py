@@ -106,7 +106,7 @@ class DesktopLibraryTest(unittest.TestCase):
     sleep() { SECONDS=$((SECONDS + $1)); }
     provision_desktop_check
     env >"$LOG.check"
-    provision_desktop_baseline
+    provision_desktop_baseline provision_run ubuntu/baseline.sh
     echo reached
     """
 

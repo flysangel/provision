@@ -91,6 +91,15 @@ _provision_apt_source_check_duplicate() {
   done
 }
 
+# provision_apt_source_check <名稱>：其他來源檔已有同一個套件庫時停止；不改動系統。
+# provision_apt_source_add 也會檢查，但腳本在加入來源之前還有其他改動時，要先呼叫這個
+provision_apt_source_check() {
+  local row source
+  row=$(_provision_apt_source_row "$1") || exit 1
+  IFS='|' read -r _ source _ <<<"$row"
+  _provision_apt_source_check_duplicate "$1" "${source%% *}"
+}
+
 # 失敗或中斷時把來源與金鑰還原成原本的檔案，原本沒有的就刪除
 _provision_apt_source_restore() {
   local work=$1 target backup
@@ -111,7 +120,7 @@ provision_apt_source_add() {
   local -a packages=(ca-certificates curl gnupg)
   row=$(_provision_apt_source_row "$name") || exit 1
   IFS='|' read -r _ source url _ <<<"$row"
-  _provision_apt_source_check_duplicate "$name" "${source%% *}"
+  provision_apt_source_check "$name"
   timeout=$(provision_value PROVISION_WAIT_TIMEOUT) || exit 1
   for package in "${packages[@]}"; do
     _provision_is_installed "$package" || changed=1
