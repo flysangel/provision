@@ -27,6 +27,7 @@ WINDOW = "provision-rdp"  # 用戶端視窗的標題，xdotool 以它找到視�
 LOGIN_SECONDS = 180  # 等待桌面的時限；密碼錯誤時用戶端不會結束，只能等到這裡
 WINDOW_SECONDS = 60  # 等待輸入視窗取得焦點
 ANSWER_SECONDS = 30  # 送出確認後等待輸入的結果
+CONFIRM_SECONDS = 5  # 視窗還沒有結束時，重送確認的間隔
 CLEANUP_SECONDS = 60  # 結束工作階段另有自己的時限，不受總時限影響
 STOP_SECONDS = 5
 POLL_SECONDS = 1.0
@@ -397,6 +398,9 @@ class _Desktop:
             raise _Failed(f"xdotool {arguments[0]} 失敗：{result.stderr.strip()}")
         return result.stdout
 
+    def _focus(self, mark: str, limit: Deadline) -> list[str]:
+        return self.run("focus", [shlex.join(["perl", "-e", FOCUS, mark])], limit).splitlines()
+
     def type(self, keys: list[str]) -> str:
         """開啟文字輸入視窗、送出 keys 與確認；回傳收到的文字。"""
         mark = f"provision-input-{secrets.token_hex(4)}"
@@ -411,8 +415,7 @@ class _Desktop:
             return self._session.run(["cat", f"{self._work}/input"], {}, limit).stdout
 
         def focused(limit: Deadline) -> bool | None:
-            output = self.run("focus", [shlex.join(["perl", "-e", FOCUS, mark])], limit)
-            return True if "focused" in output.splitlines() else None
+            return True if "focused" in self._focus(mark, limit) else None
 
         def answer(limit: Deadline) -> re.Match | None:
             return re.search(rf"^{mark}([=!])(.*)\n", content(limit), re.MULTILINE)
@@ -425,12 +428,18 @@ class _Desktop:
         if not _until(focused, WINDOW_SECONDS, self._deadline):
             raise _Failed(f"文字輸入視窗沒有出現或沒有取得焦點\n{content(self._deadline)}".rstrip())
         _pause(SETTLE_SECONDS, self._deadline)
-        for key in [*keys, "Return"]:
+        for key in keys:
             self._xdotool("key", key)
             _pause(KEY_SECONDS, self._deadline)
-        found = _until(answer, ANSWER_SECONDS, self._deadline)
+        # 實測時曾有一次送出確認後視窗沒有結束，原因不明，所以重送。只重送確認而不重送文字，不會掩蓋錯誤的輸入
+        found = None
+        for _ in range(ANSWER_SECONDS // CONFIRM_SECONDS):
+            self._xdotool("key", "Return")
+            if found := _until(answer, CONFIRM_SECONDS, self._deadline):
+                break
         if found is None:
-            raise _Failed("送出確認後，文字輸入視窗沒有結束")
+            state = "有焦點" if "focused" in self._focus(mark, self._deadline) else "沒有焦點"
+            raise _Failed(f"送出確認後，文字輸入視窗沒有結束（{state}）")
         if found[1] != "=":
             raise _Failed(f"文字輸入視窗沒有送出文字\n{content(self._deadline)}".rstrip())
         return found[2]

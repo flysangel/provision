@@ -54,6 +54,7 @@ class Target(Session):
         self.focused = True
         self.output = "one\n"
         self.answer = "=你好"
+        self.confirmed = 0  # 收到幾次確認後，文字輸入視窗才結束
         self.finish = 0
         self.run_error: Exception | None = None
         self._mark = ""
@@ -76,7 +77,8 @@ class Target(Session):
 
     def _respond(self, command: list[str]) -> tuple[int, str]:
         if command[0] == "cat":
-            return 0, f"warning\n\n{self._mark}{self.answer}\n"
+            confirmed = (self._log / "events").read_text(encoding="utf-8").count("xdotool key Return\n")
+            return 0, f"warning\n\n{self._mark}{self.answer}\n" if confirmed >= self.confirmed else "warning\n"
         snippet = command[2]
         if snippet == rdp.FIND:
             # 等用戶端的替身收完參數，步驟的順序才固定
@@ -229,6 +231,19 @@ class LoginTest(Case):
         self.assertEqual((result.returncode, result.stdout), (1, "one\n"))
         self.assertNotIn("xdotool key", "\n".join(self.lines("events")))
         self.assert_clean()
+
+    def test_lost_confirmation_is_sent_again(self) -> None:
+        with mock.patch.object(rdp, "ANSWER_SECONDS", 3), mock.patch.object(rdp, "CONFIRM_SECONDS", 1):
+            self.target.confirmed = 3  # KEYS 自己有一個 Return，所以是第二次送出確認時
+            result = self.login(KEYS)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.lines("events").count("xdotool key Return"), 3)
+            # 只重送確認，不重送文字
+            self.assertEqual(self.lines("events").count("xdotool key s"), 1)
+            self.target.confirmed = 99
+            result = self.login(KEYS)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("沒有結束（有焦點）", result.stderr)
 
     def test_input_is_cancelled(self) -> None:
         self.target.answer = "!"
