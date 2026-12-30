@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/krew.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "38c3c7312d55fb1341cae5400623ab5da8d5b7d25a47e5802585137f33e7794c",
+  "image": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+  "finished_at": "2026-12-30T09:09:32Z"
+}

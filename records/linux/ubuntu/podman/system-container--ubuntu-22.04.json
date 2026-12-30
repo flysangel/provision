@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/podman.sh",
+  "environment": "system-container",
+  "platform": "ubuntu-22.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "d4f89787ce07c6341c732b58212a46f16fb8e504ed01c7c16241eb3409325adf",
+  "image": "4077e266e9ea3af0c28fe7ba0996c90fcdfa0575fb0763114bafba98a04fa73d",
+  "finished_at": "2026-12-30T09:00:37Z"
+}

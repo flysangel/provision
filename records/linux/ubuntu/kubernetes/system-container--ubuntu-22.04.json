@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/kubernetes.sh",
+  "environment": "system-container",
+  "platform": "ubuntu-22.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "bd16751483340548f7b0564967ee1b52c10292ef65f4017bd8617a2f4d164cfb",
+  "image": "4077e266e9ea3af0c28fe7ba0996c90fcdfa0575fb0763114bafba98a04fa73d",
+  "finished_at": "2026-12-30T08:58:22Z"
+}

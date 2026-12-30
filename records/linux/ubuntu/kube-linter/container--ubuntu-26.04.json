@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/kube-linter.sh",
+  "environment": "container",
+  "platform": "ubuntu-26.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "94a02a2b5bf79d52345524b07f0b1755cec0dbfef0c93e52ad7f49619a791b8c",
+  "image": "sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd",
+  "finished_at": "2026-12-30T09:17:27Z"
+}

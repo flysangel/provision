@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/helm.sh",
+  "environment": "vm",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "a425b320afbc3d09f93594404997276c53b3afafd7c9cd2869bf684022eb9b77",
+  "image": "sha512:4d63904efaf98fa2ac46b15a5ba5260e961e8638c328705ff410aa7246211d4c68c91b736d2a442b562cf3521ea7428b107a08d97b7de60db2610db8fd5bf641",
+  "finished_at": "2026-12-30T09:09:35Z"
+}

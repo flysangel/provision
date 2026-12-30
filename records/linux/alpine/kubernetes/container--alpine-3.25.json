@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/kubernetes.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "60b27ba01ca3200952a07316ac43a2b128276478e3621d175fd317a1cabdf24a",
+  "image": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+  "finished_at": "2026-12-30T08:57:52Z"
+}

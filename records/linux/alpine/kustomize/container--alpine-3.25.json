@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/kustomize.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "6ff6ae0921430c8ce2dbd365116b49702ef56d964d72975cca16e4c660052cc4",
+  "image": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+  "finished_at": "2026-12-30T09:14:26Z"
+}

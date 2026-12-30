@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/kubectl.sh",
+  "environment": "vm",
+  "platform": "ubuntu-24.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "b1bca7ddcc22bb5c4ba33c2f4da37221a661d9336f6ce03411dc3f9b3cca1671",
+  "image": "sha256:ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2",
+  "finished_at": "2026-12-30T09:07:51Z"
+}

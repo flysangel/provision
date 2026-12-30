@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/hadolint.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "0549d8d7b4cf110db709f895d96f706dfc6446a48f47fd3a63896b4a5ac855f8",
+  "image": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+  "finished_at": "2026-12-30T09:21:39Z"
+}

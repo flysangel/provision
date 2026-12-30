@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/vcluster.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "e9ec9786ed24dd47b436089b3964aebfe73dfebbeb5e78a6759b948e7feabe39",
+  "image": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+  "finished_at": "2026-12-30T09:25:42Z"
+}
