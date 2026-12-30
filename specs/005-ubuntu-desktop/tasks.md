@@ -104,7 +104,7 @@
 
 - [X] T013 [P] [US1] LXQt（US1-1 到 US1-8、US3-4、US3-9；FR-001 到 FR-005）：`linux/ubuntu/lxqt.sh`、`linux/ubuntu/lxqt.verify.sh`、`cases/linux/ubuntu/lxqt.json`、`cases/linux/ubuntu/lxqt.setup.sh`；使用 `linux/lib/desktop.sh`、`linux/lib/desktop-installer.sh`、`linux/lib/user-settings.sh`（另載入 `lib/account.sh`）；標 `image-build yes`；預設設定依 `data-model.md`「使用者的預設設定」LXQt 與輸入法兩列；順序依 contracts/scripts.md「桌面腳本的順序」；案例含圖形提醒顯示、四個捷徑沒有出現、安裝器可從選單開啟且標題有版本
 - [X] T014 [P] [US1] XFCE（US1-1 到 US1-7、US3-4、US3-9；FR-001 到 FR-005）：`linux/ubuntu/xfce.sh`、`linux/ubuntu/xfce.verify.sh`、`cases/linux/ubuntu/xfce.json`、`cases/linux/ubuntu/xfce.setup.sh`；使用 `linux/lib/desktop.sh`、`linux/lib/apt-source.sh`、`linux/lib/user-settings.sh`（另載入 `lib/account.sh`）；標 `image-build yes`；Firefox 依 research.md R7 寫入 `/etc/apt/preferences.d/provision-mozilla`；預設設定依 `data-model.md`「使用者的預設設定」XFCE 與輸入法兩列；主機已有另一種桌面時依 contracts/scripts.md「輸出」說明
-- [ ] T015 [US1] 執行 `uv run python -m tools index` 更新 `linux/ubuntu/index.tsv`、`docs/scripts.md`，修正 T013、T014 回報的函式檔或 `tools/` 問題並重測，把圖形提醒、隱藏捷徑、VM 記憶體等原本待確認的實測結果記在 `specs/005-ubuntu-desktop/research.md`
+- [X] T015 [US1] 執行 `uv run python -m tools index` 更新 `linux/ubuntu/index.tsv`、`docs/scripts.md`，修正 T013、T014 回報的函式檔或 `tools/` 問題並重測，把圖形提醒、隱藏捷徑、VM 記憶體等原本待確認的實測結果記在 `specs/005-ubuntu-desktop/research.md`
 
 **Checkpoint**: `lxqt`、`xfce` 的案例在三層全部通過。
 
