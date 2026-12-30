@@ -142,7 +142,7 @@
 - [X] T028 [P] [US4] 新檔 `tools/environments/windows_vm.py` 與 `tools/environments/windows/`（開機時以 SYSTEM 啟動的代理程式、四個系統的應答檔範本）：QEMU、序列埠協定（長度與雜湊）、唯讀光碟、overlay、重開機、`via` 的三種啟動、22 埠登入、假的發佈站台（research.md R9、R10、R11）。新檔 `tests/test_env_windows_vm.py` 以替身命令與替身 socket 驗證
 - [X] T029 [P] [US4] 在 `tools/doctor.py` 提示缺少的 `genisoimage`、`swtpm` 與 OVMF，不影響結束碼、不安裝；測試寫在 `tests/test_doctor.py`
 - [X] T030 [US4] 在 `tools/check.py` 接上 `windows_check` 與 `windows_cases`；測試寫在 `tests/test_check.py`（依賴 T023）
-- [ ] T031 [US4] 新檔 `tools/windows_image.py`：`measure`、`build`、`remove`（contracts/tools-cli.md「windows-image」；research.md R11），沒有下載功能，`sha256` 為 `null` 時在建立任何檔案前停止。新檔 `tests/test_windows_image.py`（依賴 T028）
+- [X] T031 [US4] 新檔 `tools/windows_image.py`：`measure`、`build`、`remove`（contracts/tools-cli.md「windows-image」；research.md R11），沒有下載功能，`sha256` 為 `null` 時在建立任何檔案前停止。新檔 `tests/test_windows_image.py`（依賴 T028）
 - [ ] T032 [US4] 在 `tools/selftest.py` 與 `tests/fixtures/selftest/` 加入假工作階段的四個案例（正確、還原不完整、第二次套用後改變、從未套用卻沒有略過；research.md R13）；測試寫在 `tests/test_selftest.py`（依賴 T027、T030）
 
 **Checkpoint**: `uv run python -m tools check`、`selftest` 與單元測試在 Linux 通過。
