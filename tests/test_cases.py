@@ -232,6 +232,57 @@ class CasesTest(unittest.TestCase):
                 self.cases(case(logins=[item]))
                 self.assert_invalid(expected)
 
+    def test_rdp(self):
+        keys = ["ctrl+space", "s", "3", "Return", "Return"]
+        self.cases(
+            case(),
+            case(
+                name="desktop",
+                environments=["system-container", "vm"],
+                env={"PROVISION_RDP_PASSWORD": {"random": True}},
+                logins=[
+                    login(name="typed", via="rdp", password="PROVISION_RDP_PASSWORD", input=keys),
+                    login(name="public", via="rdp", password={"literal": "bigred"}),
+                ],
+            ),
+        )
+        self.scripts = {"ubuntu/a.sh": Script("ubuntu/a.sh", "示範", ("container", "system-container", "vm"), False, ())}
+        self.assertEqual(self.reasons(), [])
+        self.assertEqual(
+            self.load()[1].logins,
+            (
+                cases.Login("typed", "bigred", "rdp", password="PROVISION_RDP_PASSWORD", keys=tuple(keys)),
+                cases.Login("public", "bigred", "rdp", password_literal="bigred"),
+            ),
+        )
+
+    def test_invalid_rdp(self):
+        rdp = {"via": "rdp", "password": {"literal": "hunter2"}}
+        only_input = "input 只能用於 rdp"
+        bad_input = "input 必須是至少一個按鍵名稱"
+        default = "不得使用預設密碼"
+        for item, env, expected in (
+            (login(via="rdp"), {}, "rdp 必須有 password"),
+            (login(via="rdp", password="hunter2"), {}, "password 必須是"),
+            (login(via="rdp", password={"literal": ""}), {}, "password 的值"),
+            (login(input=["a"]), {}, only_input),
+            (login(via="ssh", input=["a"]), {}, only_input),
+            (login(**rdp, input=[]), {}, bad_input),
+            (login(**rdp, input="a"), {}, bad_input),
+            (login(**rdp, input=[1]), {}, bad_input),
+            (login(**rdp, input=[""]), {}, bad_input),
+            (login(**rdp, input=["a b"]), {}, bad_input),
+            (login(**rdp, input=["a\n"]), {}, bad_input),
+            (login(**rdp, input=["-a"]), {}, bad_input),
+            (login(via="rdp", password={"literal": "bigred"}, input=["a"]), {}, default),
+            (login(via="rdp", password="PROVISION_A", input=["a"]), {"PROVISION_A": "bigred"}, default),
+        ):
+            with self.subTest(item):
+                self.cases(case(environments=["vm"], env=env, logins=[item]))
+                self.assertNotIn("hunter2", self.assert_invalid(expected))
+        self.cases(case(logins=[login(**rdp)]))
+        self.assert_invalid("rdp 不能用於 container")
+
     def test_invalid_passwords_are_not_printed(self):
         for password in (
             "hunter2",
