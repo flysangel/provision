@@ -108,15 +108,15 @@
 - **FR-008**: 一次執行多項時，一項失敗 MUST NOT 影響其他項目；結尾 MUST 列出每項成功、略過或失敗與原因，
   有任何失敗 MUST 整體回報失敗。
 - **FR-009**: 使用者沒有 sudo 權限時 MUST 說明原因並結束。
-- **FR-010**: 勾選安裝器 MUST 把一批用不到的桌面捷徑從選單隱藏；清單由 plan 列出並經維護者確認，驗證時逐項確認。
+- **FR-010**: 勾選安裝器 MUST 把「確定的清單」中的桌面捷徑從選單隱藏，驗證時逐項確認。
 
 **桌面軟體**
 
 - **FR-011**: 系統 MUST 能安裝 Google Chrome 並套用受管原則（含強制安裝的擴充功能）。
-  原則與擴充功能的清單由 plan 列出並經維護者確認，驗證時逐項確認。
+  原則與擴充功能 MUST 與「確定的清單」相同，驗證時逐項確認。
 - **FR-012**: Chrome MUST 預設維持正常的網站憑證檢查；只有呼叫端明確指定時才忽略憑證錯誤，且 MUST 顯示警告。
 - **FR-013**: 系統 MUST 能安裝 VS Code、繁體中文字型與擴充功能，並提供編輯器、預覽樣式與介面語系的預設設定。
-  擴充功能的清單由 plan 列出並經維護者確認，驗證時逐項確認。
+  擴充功能 MUST 與「確定的清單」相同，驗證時逐項確認。
 - **FR-014**: 系統 MUST 能安裝 IntelliJ IDEA 的開放原始碼版（JetBrains 在 GitHub 發佈的建置）、GitKraken、Lens、Postman、
   gpicview 與 VLC。
 - **FR-015**: 系統 MUST 能安裝 LibreOffice，包含 zh-TW 語言包與說明。
@@ -126,8 +126,51 @@
 - **FR-016**: Chrome、VS Code 與桌面的預設設定 MUST 只放給還沒有設定的使用者；已有設定的 MUST NOT 更動並標明「略過」，
   只有呼叫端明確指定時才重設。Chrome 受管原則是整台機器的設定，套用到全部使用者，不算個人設定。
 - **FR-017**: 固定版本的軟體 MUST 只在一處定版本，呼叫端 MUST NOT 覆寫；直接下載的檔案 MUST 比對校驗碼。
-- **FR-018**: 上游只提供最新版的軟體（例如 GitKraken、Postman、Chrome）MUST 列入例外清單並說明理由。
+- **FR-018**: 上游只提供最新版的軟體（例如 GitKraken、Postman、Chrome，以及 Chrome 與 VS Code 的擴充功能）MUST 列入例外清單並說明理由。
 - **FR-019**: 固定版本的軟體已是目標版本時 MUST 標明「略過」；是別的版本時 MUST 換成目標版本並寫明原本的版本，不留備份。
+
+### 確定的清單
+
+維護者已於 2026-12-30 確認；增減項目要先修改本規格。
+
+**從選單隱藏的捷徑（FR-010，只限 LXQt）**
+
+| 捷徑 | 用途 | 隱藏的理由 |
+|---|---|---|
+| `qterminal-drop` | 下拉式終端機 | 與一般終端機重複 |
+| `vim` | 文字編輯器 | 在終端機內使用，不需要圖示 |
+| `debian-uxterm`、`debian-xterm` | xterm 終端機 | 與預設終端機重複 |
+
+系統上沒有的捷徑視為已隱藏。
+
+**Chrome 受管原則（FR-011）**
+
+| 原則 | 值 | 用途 |
+|---|---|---|
+| `DefaultBrowserSettingEnabled` | 啟用 | 啟動時檢查是否為預設瀏覽器 |
+| `MetricsReportingEnabled` | 停用 | 不回傳使用統計 |
+| `PromotionsEnabled` | 停用 | 不顯示推廣內容 |
+| `HideWebStoreIcon` | 啟用 | 隱藏商店圖示 |
+| `ExtensionInstallForcelist` | 下一個表格的擴充功能 | 自動安裝擴充功能 |
+
+**Chrome 擴充功能（FR-011）**
+
+| 擴充功能 | 識別碼 | 用途 |
+|---|---|---|
+| AdGuard AdBlocker | `bgnkhhnnamicmpeenaelnjfhikgbkllg` | 擋廣告 |
+
+它會安裝給機器上的所有使用者，使用者不能自行移除，並能讀取瀏覽的網頁。
+
+**VS Code 擴充功能（FR-013）**
+
+| 擴充功能 | 用途 |
+|---|---|
+| `MS-CEINTL.vscode-language-pack-zh-hant` | 繁體中文介面 |
+| `foxundermoon.shell-format` | shell 格式化 |
+| `DavidAnson.vscode-markdownlint` | Markdown 檢查 |
+| `shd101wyy.markdown-preview-enhanced` | Markdown 預覽 |
+| `redhat.vscode-yaml` | YAML 編輯；預設設定關閉它的遙測 |
+| `exiasr.hadolint` | Dockerfile 檢查；需要另外安裝 `specs/003-linux-container-k8s` 的 hadolint 才會有檢查結果 |
 
 ## Success Criteria *(mandatory)*
 
@@ -145,6 +188,5 @@
   （一鍵基準設定、基礎系統、套件來源）。
 - 因為先套用一鍵基準設定，指定其他遠端桌面使用者時，主機仍會有 `bigred` 使用者。
 - 已知風險：改掉預設密碼之前，連得到遠端桌面的人都能以該帳號登入。這與 `specs/002-linux-system-settings` 已接受的風險相同。
-- 留給 plan 的項目：隱藏的捷徑、Chrome 受管原則與擴充功能、VS Code 擴充功能的清單，第三方套件庫與簽章金鑰，等待網路恢復的時限，
-  以及遠端桌面與注音輸入的自動驗證方式。
+- 留給 plan 的項目：第三方套件庫與簽章金鑰、等待網路恢復的時限，以及遠端桌面與注音輸入的自動驗證方式。
 - 沒有延後決定的項目。
