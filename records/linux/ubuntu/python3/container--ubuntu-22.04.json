@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/python3.sh",
+  "environment": "container",
+  "platform": "ubuntu-22.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "4eb306fd194945e120fbf383f591faa54c00bee5ac5b16928f18a1a88752dcbf",
+  "image": "sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f",
+  "finished_at": "2026-12-30T10:45:45Z"
+}

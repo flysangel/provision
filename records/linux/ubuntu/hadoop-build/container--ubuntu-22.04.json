@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/hadoop-build.sh",
+  "environment": "container",
+  "platform": "ubuntu-22.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "e78c46a76c4a809e467156a878bc01c35f648027e727aebafc9ad46cd24502ab",
+  "image": "sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f",
+  "finished_at": "2026-12-30T11:00:18Z"
+}

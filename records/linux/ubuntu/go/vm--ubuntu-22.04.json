@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/go.sh",
+  "environment": "vm",
+  "platform": "ubuntu-22.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "ec7eb374321e3b4cd9a84d4b61634bb3cd28e529dae118925684d9f9c61584da",
+  "image": "sha256:3b788f8261b332ecda073aae2d3eed458b54a824479c045a4902bc4861932143",
+  "finished_at": "2026-12-30T11:10:50Z"
+}

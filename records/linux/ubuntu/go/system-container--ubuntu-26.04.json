@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/go.sh",
+  "environment": "system-container",
+  "platform": "ubuntu-26.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "ec7eb374321e3b4cd9a84d4b61634bb3cd28e529dae118925684d9f9c61584da",
+  "image": "3049c97690ce0efda82ddfa9a26fd3301a8c067e84865d997e53eee8ff1b1eb0",
+  "finished_at": "2026-12-30T11:10:43Z"
+}

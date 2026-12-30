@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/gemini-cli.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "08285315892e0c64ff9ca9d7b4b83ca910cf562d149e21ed2672e35ae105bad5",
+  "image": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+  "finished_at": "2026-12-30T11:04:02Z"
+}

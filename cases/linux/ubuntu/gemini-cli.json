@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container",
+        "system-container",
+        "vm"
+      ],
+      "logins": [
+        {
+          "name": "root",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "useradd -m -s /bin/bash casedev"
+          ]
+        },
+        {
+          "name": "console",
+          "user": "casedev",
+          "via": "console",
+          "commands": [
+            "echo version-$((40+2))-$(gemini --version </dev/null)",
+            "gemini --help </dev/null >/dev/null && echo help-$((40+2))"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "replace",
+      "environments": ["container"],
+      "setup": true
+    },
+    {
+      "name": "bad-checksum",
+      "environments": ["container"],
+      "setup": true,
+      "expect": "failure"
+    },
+    {
+      "name": "npm-global",
+      "environments": ["container"],
+      "setup": true
+    }
+  ]
+}

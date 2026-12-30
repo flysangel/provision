@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container",
+        "system-container",
+        "vm"
+      ],
+      "logins": [
+        {
+          "name": "root",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "useradd -m -s /bin/bash casedev"
+          ]
+        },
+        {
+          "name": "console",
+          "user": "casedev",
+          "via": "console",
+          "commands": [
+            "mvn --version </dev/null && ant -version && gcc --version && cmake --version && protoc --version && echo tools-$((40+2))"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "other-java",
+      "environments": [
+        "container"
+      ],
+      "setup": true
+    }
+  ]
+}

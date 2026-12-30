@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container",
+        "system-container",
+        "vm"
+      ],
+      "logins": [
+        {
+          "name": "root",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "useradd -m -s /bin/bash casedev"
+          ]
+        },
+        {
+          "name": "console",
+          "user": "casedev",
+          "via": "console",
+          "commands": [
+            "java -version && javac -version && echo java-$((40+2))"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "other-version",
+      "environments": [
+        "container"
+      ],
+      "setup": true
+    }
+  ]
+}

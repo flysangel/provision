@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/openjdk-8.sh",
+  "environment": "vm",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "dd684e4e5d7dc22d98e2a2205bab6d77964614f3b75a038b3cced3a9302d9966",
+  "image": "sha512:4d63904efaf98fa2ac46b15a5ba5260e961e8638c328705ff410aa7246211d4c68c91b736d2a442b562cf3521ea7428b107a08d97b7de60db2610db8fd5bf641",
+  "finished_at": "2026-12-30T10:31:48Z"
+}

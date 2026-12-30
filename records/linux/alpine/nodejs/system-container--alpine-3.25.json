@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/nodejs.sh",
+  "environment": "system-container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "e3ef731b4a8c1ce0b96fa7dcb27184944ab5b783f42a7cef581739a7cabda8ca",
+  "image": "0c0294146efe2e9d368a56436b60ca359b3929b3b2a6c28e7c44e8222ea5f5df",
+  "finished_at": "2026-12-30T10:27:19Z"
+}

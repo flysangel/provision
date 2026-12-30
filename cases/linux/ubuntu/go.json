@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container",
+        "system-container",
+        "vm"
+      ],
+      "logins": [
+        {
+          "name": "root",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "useradd -m -s /bin/bash casedev"
+          ]
+        },
+        {
+          "name": "console",
+          "user": "casedev",
+          "via": "console",
+          "commands": [
+            "mkdir -p ~/hello && cd ~/hello && go mod init example.invalid/hello </dev/null",
+            "cd ~/hello && printf '%s\\n' 'package main' 'import \"fmt\"' 'func main() { fmt.Printf(\"go-%d\\n\", 40+2) }' >main.go",
+            "cd ~/hello && go build -o hello . </dev/null && ./hello",
+            "echo version-$((40+2))-$(go env GOVERSION </dev/null)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "replace",
+      "environments": [
+        "container"
+      ],
+      "setup": true
+    },
+    {
+      "name": "bad-checksum",
+      "environments": [
+        "container"
+      ],
+      "setup": true,
+      "expect": "failure"
+    }
+  ]
+}
