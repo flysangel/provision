@@ -58,7 +58,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 在 `.gitattributes` 加上 `*.ps1 text eol=lf` 並寫明理由（research.md R12）
+- [X] T001 在 `.gitattributes` 加上 `*.ps1 text eol=lf` 並寫明理由（research.md R12）
 
 ---
 

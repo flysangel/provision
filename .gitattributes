@@ -3,3 +3,5 @@
 *.tsv text eol=lf
 *.json text eol=lf
 *.md text eol=lf
+# Windows 腳本由 Linux 上的維護工具計算雜湊，在兩種系統上取出的位元組必須相同；Windows PowerShell 5.1 能執行 LF 換行的腳本。
+*.ps1 text eol=lf
