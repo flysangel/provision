@@ -90,9 +90,9 @@
 - [X] T009 [P] [US1] 檔案總管、休眠與 pagefile（research.md R5；FR-008、FR-016）：`windows/system-tweaks.ps1`、`windows/system-tweaks.verify.ps1`、`cases/windows/system-tweaks.json`、`cases/windows/system-tweaks.*.setup.ps1`、`cases/windows/system-tweaks.*.change.ps1`；值依 `data-model.md`「system-tweaks」
 - [X] T010 [P] [US1] TLS（research.md R6；US1-3；FR-009、FR-010）：`windows/tls.ps1`、`windows/tls.verify.ps1`、`cases/windows/tls.json`、`cases/windows/tls.*.setup.ps1`、`cases/windows/tls.*.change.ps1`；原值範圍依 `data-model.md`「tls 的原值範圍」
 - [X] T011 [P] [US1] IPv6（research.md R8；US2-1；FR-011）：`windows/ipv6.ps1`、`windows/ipv6.verify.ps1`、`cases/windows/ipv6.json`、`cases/windows/ipv6.*.setup.ps1`、`cases/windows/ipv6.*.change.ps1`
-- [ ] T012 [P] [US1] 電源（research.md R8；FR-013、FR-016）：`windows/power.ps1`、`windows/power.verify.ps1`、`cases/windows/power.json`、`cases/windows/power.*.setup.ps1`、`cases/windows/power.*.change.ps1`
+- [X] T012 [P] [US1] 電源（research.md R8；FR-013、FR-016）：`windows/power.ps1`、`windows/power.verify.ps1`、`cases/windows/power.json`、`cases/windows/power.*.setup.ps1`、`cases/windows/power.*.change.ps1`
 - [X] T013 [P] [US1] OpenSSH（research.md R9；US1-8、US2-3；FR-012、FR-017；Edge：WSUS、經 SSH 還原）：`windows/openssh.ps1`、`windows/openssh.verify.ps1`、`cases/windows/openssh.json`、`cases/windows/openssh.*.setup.ps1`、`cases/windows/openssh.*.change.ps1`
-- [ ] T014 [P] [US1] 停用自動更新（research.md R8；US1-11；FR-014、FR-016）：`windows/windows-update.ps1`、`windows/windows-update.verify.ps1`、`cases/windows/windows-update.json`、`cases/windows/windows-update.*.setup.ps1`、`cases/windows/windows-update.*.change.ps1`
+- [X] T014 [P] [US1] 停用自動更新（research.md R8；US1-11；FR-014、FR-016）：`windows/windows-update.ps1`、`windows/windows-update.verify.ps1`、`cases/windows/windows-update.json`、`cases/windows/windows-update.*.setup.ps1`、`cases/windows/windows-update.*.change.ps1`
 - [ ] T015 [US1] 執行 `uv run python -m tools embed` 寫入 `windows/*.ps1` 的共用區段，確認 `tools/windows_cases.py` 對 `cases/windows/` 沒有問題，修正 T008 到 T014 回報的 `windows/lib/common.ps1` 或 `tools/windows_scripts.py` 問題（依賴 T008 到 T014）
 
 **Checkpoint**: 七支腳本、驗證腳本與案例齊全；Linux 可執行的測試通過。

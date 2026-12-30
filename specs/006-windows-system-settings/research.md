@@ -146,11 +146,13 @@
 - **電源**:
   - **Decision**: 啟用平衡計劃並設定六個逾時值（顯示、睡眠、休眠，各有插電與電池）。原值是原本啟用的計劃與平衡計劃的六個值。
     數值取 `powercfg /query` 輸出的十六進位數字，不依賴語言。不重置、不刪除任何計劃。
-  - **待確認**: 休眠已關閉時能否設定休眠逾時；平衡計劃不存在時停止並回報失敗。
+  - 讀取改用 `powercfg /qh`，目的是連隱藏的設定一起列出；同一設定的輸出取最後兩個十六進位數字（插電、電池），數量不符就失敗。
+  - **待確認**: `/qh` 的輸出是否符合這個格式；休眠已關閉時能否讀取與設定休眠逾時（整批套用時 `system-tweaks` 會先關閉休眠）；平衡計劃不存在時停止並回報失敗。
 - **自動更新**:
   - **Decision**: 刪除 `WUServer`、`WUStatusServer`、`UpdateServiceUrlAlternate`、`UseWUServer`，並設定 `NoAutoUpdate` 為 1。
     原值包含每個值是否存在、型別與內容。驗證只看政策值（FR-014）。
   - 查證：微軟文件寫明 `NoAutoUpdate` 為 1 表示停用自動更新，位置是 `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU`。
+  - **待確認**: 乾淨的 VM 是否原本就有空的 `WindowsUpdate` 或 `AU` 機碼；有的話，記錄遺失時會刪掉它，預設值要依量測調整。
   - **已知限制**: 網域的群組原則可能重新寫入這些值，本功能不處理。
 
 ## R9. `openssh`
