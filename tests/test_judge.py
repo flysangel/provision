@@ -144,8 +144,10 @@ class CaseRecorder(Recorder):
         self.reboot_error = None
         self.login_code = 0
         self.clone_error = None
+        self.specs = []
 
     def create(self, platform, spec, deadline):
+        self.specs.append(spec)
         if self.create_errors and (error := self.create_errors.pop(0)):
             raise error
         session = CaseSession(platform, self)
@@ -662,6 +664,18 @@ class CasesTest(JudgeCase):
         expected = [name for name in UBUNTU for _ in range(2 if name == other else 1)]
         self.assertEqual([name for name, _ in environment.created], expected)
         self.assertEqual(self.out.count(" other\n"), 1)
+
+    def test_nesting(self):
+        self.add()
+        self.add_cases(
+            case("plain", ["system-container"]),
+            case("nested", ["system-container"], nesting=True),
+            case("last", ["system-container"], nesting=False),
+        )
+        environment = CaseRecorder("system-container")
+        self.assert_pass(environment)
+        spec = scripts.load_platforms(self.root)[PLATFORM]
+        self.assertEqual(environment.specs, [spec, {**spec, "nesting": True}, spec])
 
     def test_timeout_is_per_case(self):
         self.add(run=f'[[ -z "${{PROVISION_SLOW:-}}" ]] || sleep 30\n{RUN}')

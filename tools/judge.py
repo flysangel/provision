@@ -391,7 +391,9 @@ def judge(
             attempts.append(_attempt(environment, platform, spec, stage, timeout, steps, _error))
         for case in selected:
             run = _CaseRun(script, case, env)
-            attempts.append(_attempt(environment, platform, spec, stage, timeout, run.steps, run.report))
+            # 沒有 nesting 時傳入的 spec 不變，建立環境的方式也不變
+            wanted = {**spec, "nesting": True} if case.nesting else spec
+            attempts.append(_attempt(environment, platform, wanted, stage, timeout, run.steps, run.report))
             reason = attempts[-1][1]
             result = records.FAIL if reason else records.PASS
             # 縮排以區別總結；同時執行多個實測時仍能辨認是哪一支
