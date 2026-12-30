@@ -1,3 +1,4 @@
 path	summary	environments	image_build
+alpine/bigred.sh	建立可使用 sudo 的 bigred 使用者，設定密碼與更改密碼的提醒	container,system-container,vm	yes
 alpine/demo-base.sh	示範：寫入一個檔案	container,system-container,vm	no
 alpine/demo-chain.sh	示範：串接 demo-base 並寫入一個檔案	container,system-container,vm	yes

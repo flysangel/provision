@@ -96,8 +96,8 @@
 
 **Independent Test**: 帶入密碼、不帶密碼、改過密碼後重跑三種情況，核對能否登入與是否提醒。
 
-- [ ] T013 [US2] 依 `data-model.md`「`bigred` 帳號」與 research.md R4、R7 建立 `linux/lib/account.sh`、`linux/alpine/bigred.sh`、`linux/alpine/bigred.verify.sh`、`linux/ubuntu/bigred.sh`、`linux/ubuntu/bigred.verify.sh`、`cases/linux/alpine/bigred.json`、`cases/linux/alpine/bigred.setup.sh`、`cases/linux/ubuntu/bigred.json`、`cases/linux/ubuntu/bigred.setup.sh`；密碼依 `data-model.md` 帶入的值.PROVISION_BIGRED_PASSWORD，`PROVISION_PASSWORD_REMINDER=defer` 時不印提醒；函式為 `provision_password_is_default`、`provision_password_reminder` 與安裝登入提醒（US2-1 到 US2-5、SC-003、SC-004、兩個 UID 的 Edge）；確認 26.04 的 sudo-rs 在登入時能執行密碼判斷
-- [ ] T014 [US2] 執行 `uv run python -m tools index` 更新 `linux/alpine/index.tsv`、`linux/ubuntu/index.tsv`、`docs/scripts.md`，並在 `specs/002-linux-system-settings/research.md` 的 R7 與「仍待確認的項目」記下 sudo-rs 的實測結果
+- [X] T013 [US2] 依 `data-model.md`「`bigred` 帳號」與 research.md R4、R7 建立 `linux/lib/account.sh`、`linux/alpine/bigred.sh`、`linux/alpine/bigred.verify.sh`、`linux/ubuntu/bigred.sh`、`linux/ubuntu/bigred.verify.sh`、`cases/linux/alpine/bigred.json`、`cases/linux/alpine/bigred.setup.sh`、`cases/linux/ubuntu/bigred.json`、`cases/linux/ubuntu/bigred.setup.sh`；密碼依 `data-model.md` 帶入的值.PROVISION_BIGRED_PASSWORD，`PROVISION_PASSWORD_REMINDER=defer` 時不印提醒；函式為 `provision_password_is_default`、`provision_password_reminder` 與安裝登入提醒（US2-1 到 US2-5、SC-003、SC-004、兩個 UID 的 Edge）；確認 26.04 的 sudo-rs 在登入時能執行密碼判斷
+- [X] T014 [US2] 執行 `uv run python -m tools index` 更新 `linux/alpine/index.tsv`、`linux/ubuntu/index.tsv`、`docs/scripts.md`，並在 `specs/002-linux-system-settings/research.md` 的 R7 與「仍待確認的項目」記下 sudo-rs 的實測結果
 
 **Checkpoint**: `bigred.sh` 在三層案例全部通過。
 

@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": ["container"],
+      "logins": [
+        {"name": "console", "user": "bigred", "via": "console", "password": {"literal": "bigred"}, "commands": []}
+      ]
+    },
+    {
+      "name": "default-ssh",
+      "environments": ["system-container", "vm"],
+      "setup": true,
+      "reboot": true,
+      "logins": [
+        {"name": "console", "user": "bigred", "via": "console", "password": {"literal": "bigred"}, "commands": []},
+        {"name": "ssh", "user": "bigred", "via": "ssh", "commands": []}
+      ]
+    },
+    {
+      "name": "custom-password",
+      "environments": ["container", "system-container", "vm"],
+      "env": {"PROVISION_BIGRED_PASSWORD": {"random": true}},
+      "logins": [
+        {"name": "console", "user": "bigred", "via": "console", "password": "PROVISION_BIGRED_PASSWORD", "commands": []}
+      ]
+    },
+    {
+      "name": "changed-password",
+      "environments": ["container"],
+      "setup": true,
+      "env": {"PROVISION_CASE_PASSWORD": {"random": true}},
+      "logins": [
+        {"name": "console", "user": "bigred", "via": "console", "password": "PROVISION_CASE_PASSWORD", "commands": []}
+      ]
+    },
+    {
+      "name": "existing-update",
+      "environments": ["container"],
+      "setup": true,
+      "env": {"PROVISION_BIGRED_PASSWORD": {"random": true}},
+      "logins": [
+        {"name": "console", "user": "bigred", "via": "console", "password": "PROVISION_BIGRED_PASSWORD", "commands": []}
+      ]
+    },
+    {
+      "name": "given-default",
+      "environments": ["container"],
+      "env": {"PROVISION_BIGRED_PASSWORD": "bigred"},
+      "logins": [
+        {"name": "console", "user": "bigred", "via": "console", "password": {"literal": "bigred"}, "commands": []}
+      ]
+    },
+    {
+      "name": "uid-taken",
+      "environments": ["container"],
+      "setup": true,
+      "expect": "failure"
+    },
+    {
+      "name": "uid-differs",
+      "environments": ["container"],
+      "setup": true,
+      "env": {"PROVISION_CASE_PASSWORD": {"random": true}}
+    }
+  ]
+}
