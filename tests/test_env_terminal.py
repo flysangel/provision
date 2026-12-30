@@ -68,6 +68,11 @@ class InteractTest(Case):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertLess(time.monotonic() - started, 10)
 
+    def test_control_codes_are_removed(self) -> None:
+        body = "printf '\\033[?2004l\\033]0;title\\007plain\\n'\n" + SHELL
+        result = terminal.interact(self.fake(body), None, [], Deadline(20))
+        self.assertIn("plain", result.stdout.splitlines())
+
     def test_without_password(self) -> None:
         result = terminal.interact(self.fake(SHELL), None, ["echo two-$((1 + 1))"], Deadline(20))
         self.assertEqual(result.returncode, 0, result.stdout)

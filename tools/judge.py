@@ -62,6 +62,10 @@ exec "$@"
 """
 
 
+# 全新的 Alpine 沒有 bash，而入口要到執行受測腳本時才補裝；前置腳本先執行，所以在這裡補裝
+ENSURE_BASH = "command -v bash >/dev/null || apk add --no-cache bash"
+
+
 def _error(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
 
@@ -271,8 +275,10 @@ class _CaseRun:
         content = "".join(f"{name}={shlex.quote(value)}\n" for name, value in self._values.items())
         session.put(ENV_FILE, content.encode(), deadline)
         if self._case.setup:
-            command = ["bash", f"{session.base}/verify/{_setup_name(self._script)}"]
-            result = self._with_values(session, "setup", command, deadline)
+            result = session.run(["sh", "-c", ENSURE_BASH], {}, deadline)
+            if result.returncode == 0:
+                command = ["bash", f"{session.base}/verify/{_setup_name(self._script)}"]
+                result = self._with_values(session, "setup", command, deadline)
             if result.returncode != 0:
                 return self._failed(records.SETUP_FAILED, result)
         for number, run_failure, verify_failure in (

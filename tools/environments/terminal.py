@@ -243,7 +243,7 @@ def interact(
 ) -> subprocess.CompletedProcess:
     """在新的 pty 執行本機命令 command，登入後逐行輸入 commands，最後輸入 exit。
 
-    stdout 是終端機的全部輸出（含回顯與標記，去除 CR）。登入失敗或提早結束時結束碼不是 0；
+    stdout 是終端機的全部輸出（含回顯與標記，去除 CR 與控制碼）。登入失敗或提早結束時結束碼不是 0；
     commands 本身的結束碼不影響結果。逾時就終止整個程序群組並丟出 Timeout。
     """
     # 只有 POSIX 有這些模組；在這裡載入，其他系統仍能載入各層
@@ -278,4 +278,5 @@ def interact(
                 process.wait()
     finally:
         os.close(master)
-    return subprocess.CompletedProcess(command, (code or 0) if completed else (code or 1), terminal.text(), "")
+    output = ESCAPES.sub("", terminal.text())
+    return subprocess.CompletedProcess(command, (code or 0) if completed else (code or 1), output, "")
