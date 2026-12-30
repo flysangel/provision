@@ -161,8 +161,8 @@
 
 **Independent Test**: 示範腳本定義會通過與會失敗的案例，執行實測與發佈核對；修改案例定義後重新核對。
 
-- [ ] T032 [P] [US5] 在 `tools/release.py` 讓上一版的取出包含 `cases/`（上一版沒有該目錄時視為沒有案例；research.md R18）；在 `tests/test_release.py` 以暫時的 git repo 驗證修改案例定義後該腳本為「內容已改變」、其他腳本的紀錄仍有效（US5-3、US5-4）
-- [ ] T033 [P] [US5] 在 `tools/selftest.py`、`tests/fixtures/selftest/cases.json` 與 `tests/fixtures/selftest/` 的新示範腳本、驗證腳本與案例檔加入一個會通過、一個會失敗的多案例示範，以及 `cases`、`library` 規則各一例；測試寫在 `tests/test_selftest.py`（US5-2）
+- [X] T032 [P] [US5] 在 `tools/release.py` 讓上一版的取出包含 `cases/`（上一版沒有該目錄時視為沒有案例；research.md R18）；在 `tests/test_release.py` 以暫時的 git repo 驗證修改案例定義後該腳本為「內容已改變」、其他腳本的紀錄仍有效（US5-3、US5-4）
+- [X] T033 [P] [US5] 在 `tools/selftest.py`、`tests/fixtures/selftest/cases.json` 與 `tests/fixtures/selftest/` 的新示範腳本、驗證腳本與案例檔加入一個會通過、一個會失敗的多案例示範，以及 `cases`、`library` 規則各一例；測試寫在 `tests/test_selftest.py`（US5-2）
 
 **Checkpoint**: `selftest` 與單元測試通過。
 

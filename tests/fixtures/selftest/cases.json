@@ -59,6 +59,25 @@
       "expect": {"result": "fail", "reason": "逾時"}
     },
     {
+      "name": "多案例：全部通過",
+      "kind": "judge",
+      "script": "multi-pass",
+      "expect": {"result": "pass", "reason": ""}
+    },
+    {
+      "name": "多案例：重開機後通過",
+      "kind": "judge",
+      "script": "multi-pass",
+      "environment": "vm",
+      "expect": {"result": "pass", "reason": ""}
+    },
+    {
+      "name": "多案例：第二個案例失敗",
+      "kind": "judge",
+      "script": "multi-fail",
+      "expect": {"result": "fail", "reason": "第 1 次驗證失敗"}
+    },
+    {
       "name": "離線檢查：正確的腳本",
       "kind": "check",
       "script": "correct",
@@ -99,6 +118,24 @@
       "kind": "check",
       "script": "verify-missing",
       "expect": {"codes": ["verify-missing"]}
+    },
+    {
+      "name": "離線檢查：正確的多案例腳本",
+      "kind": "check",
+      "script": "multi-pass",
+      "expect": {"codes": []}
+    },
+    {
+      "name": "離線檢查：案例檔有不認得的欄位",
+      "kind": "check",
+      "script": "cases-invalid",
+      "expect": {"codes": ["cases"]}
+    },
+    {
+      "name": "離線檢查：載入前沒有取得函式檔",
+      "kind": "check",
+      "script": "library",
+      "expect": {"codes": ["library"]}
     }
   ]
 }

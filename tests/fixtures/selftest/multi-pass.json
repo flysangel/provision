@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "cases": [
+    {"name": "default", "environments": ["container"]},
+    {"name": "existing", "environments": ["container"], "setup": true},
+    {"name": "random", "environments": ["container"], "env": {"PROVISION_DEMO_VALUE": {"random": true}}},
+    {"name": "refused", "environments": ["container"], "env": {"PROVISION_DEMO_VALUE": ""}, "expect": "failure"},
+    {"name": "reboot", "environments": ["vm"], "reboot": true}
+  ]
+}

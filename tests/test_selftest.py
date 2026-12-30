@@ -91,9 +91,51 @@ class CasesTest(unittest.TestCase):
             {(case["expect"]["result"], case["expect"]["reason"]) for case in JUDGE},
         )
         self.assertLessEqual(
-            {(), ("syntax",), ("format",), ("strict-mode",), ("declaration",), ("image-build",), ("verify-missing",)},
+            {
+                (),
+                ("syntax",),
+                ("format",),
+                ("strict-mode",),
+                ("declaration",),
+                ("image-build",),
+                ("verify-missing",),
+                ("cases",),
+                ("library",),
+            },
             {tuple(case["expect"]["codes"]) for case in CHECK},
         )
+
+    def test_required_multi_case_demos(self):
+        self.assertLessEqual(
+            {("multi-pass", records.PASS), ("multi-fail", records.FAIL)},
+            {(case["script"], case["expect"]["result"]) for case in JUDGE},
+        )
+
+    @unittest.skipUnless(shutil.which("bash") and shutil.which("curl"), "缺少命令：bash 或 curl")
+    def test_every_case_of_a_demo_is_judged(self):
+        cases = [case for case in JUDGE if case["script"].startswith("multi-")]
+        # 自我檢查會收走輸出，所以由印出結果的函式取得每個案例的結果
+        with mock.patch.object(judge, "_print_result") as printed:
+            self.assertEqual(self.run_cases(json.dumps({"schema": 1, "cases": cases})), [])
+        self.assertCountEqual(
+            [call.args[:3] for call in printed.call_args_list],
+            [
+                (records.PASS, "ubuntu/multi-pass.sh container ubuntu-24.04 default", ""),
+                (records.PASS, "ubuntu/multi-pass.sh container ubuntu-24.04 existing", ""),
+                (records.PASS, "ubuntu/multi-pass.sh container ubuntu-24.04 random", ""),
+                (records.PASS, "ubuntu/multi-pass.sh container ubuntu-24.04 refused", ""),
+                (records.PASS, "ubuntu/multi-pass.sh vm ubuntu-24.04 reboot", ""),
+                (records.PASS, "ubuntu/multi-fail.sh container ubuntu-24.04 default", ""),
+                (records.FAIL, "ubuntu/multi-fail.sh container ubuntu-24.04 custom", records.FIRST_VERIFY_FAILED),
+            ],
+        )
+
+    def test_case_files_are_installed_only_for_their_demo(self):
+        for name, expected in (("correct", []), ("multi-pass", ["multi-pass.json", "multi-pass.setup.sh"])):
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                selftest._install(support.REPO, self.fixtures, name, Path(directory))
+                files = (Path(directory) / "cases").rglob("*.*")
+                self.assertEqual(sorted(file.name for file in files), expected)
 
     def test_exception_is_reported_for_its_case(self):
         def fake(root, scripts, path, *_):
@@ -102,7 +144,7 @@ class CasesTest(unittest.TestCase):
             return PASSED
 
         cases = [case for case in JUDGE if case["script"] == "no-state" or case["expect"]["result"] == records.PASS]
-        self.assertEqual(len(cases), 2)
+        self.assertEqual({case["script"] for case in cases}, {"correct", "multi-pass", "no-state"})
         with mock.patch.object(judge, "judge", side_effect=fake):
             self.assertEqual(
                 self.run_cases(json.dumps({"schema": 1, "cases": cases})),
