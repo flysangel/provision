@@ -8,12 +8,15 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from tools import index
+from tools import cases, index
 from tools.scripts import (
     DISTROS,
     ROOT,
     VERIFY_SUFFIX,
     Problem,
+    Script,
+    ScriptError,
+    _library_loads,
     load_platforms,
     scan,
     script_paths,
@@ -57,7 +60,7 @@ def _syntax(root: Path, shell: str, file: str) -> list[Problem]:
 
 
 def _lint(root: Path, files: list[str]) -> list[Problem]:
-    # SC1091 只表示沒有跟隨 lib/common.sh 的動態路徑
+    # SC1091 只表示沒有跟隨 lib/ 函式檔的動態路徑
     result = _execute(root, "shellcheck", "--exclude=SC1091", "--format=gcc", *files)
     matches = filter(None, map(_FINDING.fullmatch, result.stdout.splitlines()))
     problems = [Problem(m[1], "lint", f"第 {m[2]} 行：{m[3]}（{m[4]}）") for m in matches]
@@ -123,8 +126,9 @@ def _verify_script(root: Path, file: str) -> list[Problem]:
         problems.append(Problem(file, "strict-mode", f"第一行必須是 {SHEBANG}"))
     if code[:1] != [STRICT]:
         problems.append(Problem(file, "strict-mode", f"第一個指令必須是 {STRICT}"))
-    if any(map(_LOADS_COMMON.search, code)):
-        problems.append(Problem(file, "declaration", "驗證腳本不能載入 lib/common.sh"))
+    # 驗證必須獨立於受測的程式
+    if any(_LOADS_COMMON.search(line) or _library_loads(line) for line in code):
+        problems.append(Problem(file, "declaration", "驗證腳本不能載入 lib/ 的函式檔"))
     return problems
 
 
@@ -181,22 +185,51 @@ def _platforms(root: Path) -> list[Problem]:
     return problems
 
 
-def run(root: Path) -> list[Problem]:
-    """全部問題，依檔案、代號與原因排序且不重複。"""
-    files = [
+def _valid_cases(root: Path, path: str) -> bool:
+    try:
+        cases.load(root, path)
+    except ScriptError:
+        return False
+    return True
+
+
+def _cases(root: Path, scripts: dict[str, Script], undeclared: set[str]) -> list[Problem]:
+    """案例定義的問題；undeclared 是宣告有問題的腳本，只檢查案例檔本身的內容。"""
+    try:
+        if not supported_platforms(root):
+            return []
+    except (OSError, ValueError):
+        # 沒有支援清單就無法比對系統版本；原因由 platforms 回報
+        return []
+    # 內容有效的案例檔只剩下與宣告比對的問題
+    ignored = {cases.case_path(path) for path in undeclared if _valid_cases(root, path)}
+    return [problem for problem in cases.problems(root, scripts) if problem.file not in ignored]
+
+
+def _files(root: Path, directory: str) -> list[str]:
+    """目錄內的全部檔案，路徑相對於 repo；目錄不存在時為空。"""
+    return [
         path.relative_to(root).as_posix()
-        for path in (root / "linux").rglob("*")
+        for path in (root / directory).rglob("*")
         if path.is_symlink() or not path.is_dir()
     ]
+
+
+def run(root: Path) -> list[Problem]:
+    """全部問題，依檔案、代號與原因排序且不重複。"""
+    files = _files(root, "linux")
     scripts, problems = scan(root)
+    undeclared = {p.file.removeprefix("linux/") for p in problems if p.code in ("declaration", "image-build")}
+    problems += _cases(root, scripts, undeclared)
     # 宣告有問題時算不出正確的索引
-    if not any(problem.code in ("declaration", "image-build") for problem in problems):
+    if not undeclared:
         problems += [
             Problem(path, "index", "不是最新的，請執行 uv run python -m tools index")
             for path in index.stale(root, scripts)
         ]
     problems += _extension(files) + _pairs(root) + _platforms(root)
-    problems += _external(root, sorted(file for file in files if file.endswith(".sh")))
+    shell = [file for file in files + _files(root, "cases") if file.endswith(".sh")]
+    problems += _external(root, sorted(shell))
     return sorted(set(problems))
 
 

@@ -7,13 +7,45 @@ import tarfile
 import time
 from pathlib import Path
 
-from tools.environments import CreateFailed, Deadline, Environment, Session, Timeout, absent, execute
+from tools.environments import (
+    PUT,
+    CreateFailed,
+    Deadline,
+    Environment,
+    RebootFailed,
+    Session,
+    Timeout,
+    absent,
+    execute,
+    terminal,
+)
 
 POLL_SECONDS = 1.0
 CLOSE_SECONDS = 60
+REBOOT_SECONDS = 180  # 重開機到就緒的時限，另受總時限限制
+SHUTDOWN_SECONDS = 60  # 正常關機的時限；超過就算失敗，不強制關機
+PROBE_SECONDS = 15  # 每次檢查的時限；開機途中的命令可能卡住
 # init 與網路就緒：有預設路由，且已經取得 DNS 設定
 READY = 'ip route | grep -q "^default" && test -s /etc/resolv.conf'
 EXTRACT = 'mkdir -p "$1" && tar -xf - -C "$1"'
+# PID 1 的啟動時間（第 22 欄）。容器內的開機識別碼是主機的，重新啟動後不變；啟動時間由核心提供且只會增加，
+# 也不像 /run 的標記檔那樣取決於 /run 是不是 tmpfs。第 2 欄的程式名稱可能含空格，所以先去除到最後一個 `)`
+START_TIME = "sed 's/^.*) //' /proc/1/stat | cut -d ' ' -f 20"
+# 開機流程已結束且網路就緒時，印出 PID 1 的啟動時間。
+# softlevel 在啟動服務之前就會寫入，所以 OpenRC 另要確認 openrc 已結束
+BOOTED = f"""
+if [ -d /run/systemd/system ]; then
+  case "$(systemctl is-system-running 2>/dev/null)" in
+    running | degraded) ;;
+    *) exit 1 ;;
+  esac
+else
+  [ "$(cat /run/openrc/softlevel 2>/dev/null)" = default ] || exit 1
+  if pidof openrc >/dev/null; then exit 1; fi
+fi
+{{ {READY}; }} || exit 1
+{START_TIME}
+"""
 
 
 def _delete(name: str) -> None:
@@ -62,6 +94,55 @@ class IncusSession(Session):
         options = [part for key, value in env.items() for part in ("--env", f"{key}={value}")]
         # 非互動模式，stdout 與 stderr 才會分開
         return execute(["incus", "exec", self._name, "--mode=non-interactive", *options, "--", *command], deadline)
+
+    def put(self, name: str, data: bytes, deadline: Deadline) -> None:
+        target = ["sh", "-c", PUT, "sh", f"{self.base}/{name}"]
+        try:
+            result = execute(
+                ["incus", "exec", self._name, "--mode=non-interactive", "--", *target], deadline, stdin=data
+            )
+        except OSError as error:
+            raise CreateFailed(f"無法寫入檔案到容器：{error}") from error
+        if result.returncode != 0:
+            raise CreateFailed(f"無法寫入檔案到容器：{result.stderr.strip()}")
+
+    def login(
+        self, user: str, via: str, password: str | None, commands: list[str], deadline: Deadline
+    ) -> subprocess.CompletedProcess:
+        def open_terminal(command: list[str]) -> list[str]:
+            return ["incus", "exec", self._name, "--mode=interactive", "--", *command]
+
+        return terminal.login(self, open_terminal, user, via, password, commands, deadline)
+
+    def reboot(self, deadline: Deadline) -> None:
+        limit = Deadline(min(REBOOT_SECONDS, deadline.remaining()))
+        try:
+            self._restart(limit)
+        except Timeout:
+            deadline.remaining()  # 總時限用完時丟出 Timeout
+            raise RebootFailed(f"重開機後 {REBOOT_SECONDS} 秒內沒有就緒") from None
+        except OSError as error:
+            raise RebootFailed(f"無法重新啟動容器：{error}") from error
+
+    def _restart(self, limit: Deadline) -> None:
+        found = self.run(["sh", "-c", START_TIME], {}, limit)
+        before = found.stdout.strip()
+        if found.returncode != 0 or not before:
+            raise RebootFailed(f"無法取得 PID 1 的啟動時間：{found.stderr.strip()}")
+        result = execute(["incus", "restart", self._name, "--timeout", str(SHUTDOWN_SECONDS)], limit)
+        if result.returncode != 0:
+            raise RebootFailed(f"無法重新啟動容器：{result.stderr.strip()}")
+        while True:
+            try:
+                probe = self.run(["sh", "-c", BOOTED], {}, Deadline(min(PROBE_SECONDS, limit.remaining())))
+                after = probe.stdout.strip() if probe.returncode == 0 else ""
+            except Timeout:  # 只是這次檢查逾時；limit 用完時由下面的 remaining 丟出
+                after = ""
+            if after == before:
+                raise RebootFailed("容器沒有重新啟動：PID 1 的啟動時間沒有改變")
+            if after:
+                return
+            time.sleep(min(POLL_SECONDS, limit.remaining()))
 
     def close(self) -> None:
         if not self._closed:

@@ -77,12 +77,12 @@
 - [X] T002 [P] 在 `tools/scripts.py` 解析函式檔的載入關係（`data-model.md` 腳本：載入的函式檔.載入的函式檔），並依 `data-model.md`「內容指紋」把函式檔與該腳本的兩個案例檔納入指紋；測試寫在 `tests/test_scripts.py`，含其他腳本新增案例時指紋不變（US5-4）、修改案例後指紋改變（US5-3），以及 repo 內 `records/` 的 24 筆紀錄仍是有效的通過紀錄
 - [X] T003 [P] 依 `contracts/test-cases.md`「欄位」在新檔 `tools/cases.py` 實作讀取與檢查（含每個宣告環境與系統版本至少一個案例、`env` 名稱與隨機值、`reboot` 與 `compare_image` 的環境限制、`password` 只用於 `console`、不認得的欄位）；測試寫在新檔 `tests/test_cases.py`
 - [X] T004 [P] 在 `tools/environments/__init__.py` 增加「共同約定」的 `Session` 方法與 `RebootFailed`，在新檔 `tools/environments/terminal.py` 實作 pty 互動（無密碼的 console 用 `login -f`；無密碼的 SSH 由工具放入一次性金鑰），在 `tools/environments/local.py` 支援 `put`（`reboot` 在本機為不做事，`login` 與 `clones` 不支援）；測試寫在新檔 `tests/test_env_terminal.py`
-- [ ] T005 [P] 在 `tools/environments/container.py` 實作 `put`、`login` 與 `clones`（暫時映像與兩個容器，失敗時也刪除；research.md R19）；以指令替身測試，寫在 `tests/test_env_container.py`
-- [ ] T006 [P] 在 `tools/environments/system_container.py` 實作 `put`、`login` 與 `reboot`（`incus restart` 後等網路就緒；research.md R19）；以指令替身測試，寫在 `tests/test_env_system_container.py`
-- [ ] T007 [P] 在 `tools/environments/vm.py` 實作 `put`、背景執行的 `run_script`（連線中斷不算失敗）、以開機識別碼改變確認的 `reboot`、`login`（Ubuntu 以 `script` 包住 `login`），以及 guest agent 的 virtio-serial 通道（research.md R9、R19）；以指令替身測試，寫在 `tests/test_env_vm.py`
-- [ ] T008 [P] 在 `tools/judge.py` 依 `contracts/test-cases.md`「流程」「提供給前置與驗證腳本的變數」「比較映像」實作案例判定：每個案例全新環境與自己的時限、`platforms` 過濾、隨機值、全部案例都執行、每案一行結果與總結；沒有案例時流程與 001 相同。更新 `tools/__main__.py` 的 `--timeout` 說明；測試寫在 `tests/test_judge.py`（US5-1、US5-2）
-- [ ] T009 [P] 在 `tools/check.py` 增加 `library` 與 `cases` 規則，並讓 `syntax`、`lint`、`format` 檢查 `cases/` 的前置腳本（`contracts/scripts.md`「共用函式檔」）；測試寫在 `tests/test_check.py`
-- [ ] T010 執行單元測試、`check`、`selftest`，修正 `tools/` 與 `tests/` 的整合問題；沒有案例時的行為 MUST 與 001 相同
+- [X] T005 [P] 在 `tools/environments/container.py` 實作 `put`、`login` 與 `clones`（暫時映像與兩個容器，失敗時也刪除；research.md R19）；以指令替身測試，寫在 `tests/test_env_container.py`
+- [X] T006 [P] 在 `tools/environments/system_container.py` 實作 `put`、`login` 與 `reboot`（`incus restart` 後等網路就緒；research.md R19）；以指令替身測試，寫在 `tests/test_env_system_container.py`
+- [X] T007 [P] 在 `tools/environments/vm.py` 實作 `put`、背景執行的 `run_script`（連線中斷不算失敗）、以開機識別碼改變確認的 `reboot`、`login`（Ubuntu 以 `script` 包住 `login`），以及 guest agent 的 virtio-serial 通道（research.md R9、R19）；以指令替身測試，寫在 `tests/test_env_vm.py`
+- [X] T008 [P] 在 `tools/judge.py` 依 `contracts/test-cases.md`「流程」「提供給前置與驗證腳本的變數」「比較映像」實作案例判定：每個案例全新環境與自己的時限、`platforms` 過濾、隨機值、全部案例都執行、每案一行結果與總結；沒有案例時流程與 001 相同。更新 `tools/__main__.py` 的 `--timeout` 說明；測試寫在 `tests/test_judge.py`（US5-1、US5-2）
+- [X] T009 [P] 在 `tools/check.py` 增加 `library` 與 `cases` 規則，並讓 `syntax`、`lint`、`format` 檢查 `cases/` 的前置腳本（`contracts/scripts.md`「共用函式檔」）；測試寫在 `tests/test_check.py`
+- [X] T010 執行單元測試、`check`、`selftest`，修正 `tools/` 與 `tests/` 的整合問題；沒有案例時的行為 MUST 與 001 相同
 - [ ] T011 在 repo 之外的暫時複本為 `demo-base.sh` 加上含帶入值、重開機、console 與 SSH 登入、比較映像的暫時案例，在三個實測層實際執行，修正 `tools/environments/`、`tools/judge.py` 與對應的 `tests/test_env_*.py`；暫時案例與紀錄不進 repo
 - [ ] T012 在新檔 `linux/lib/system.sh` 實作「共同約定」列出的函式：環境判斷依 `data-model.md`「執行環境」與 research.md R1，值的規則依 `data-model.md` 帶入的值.PROVISION_TIMEZONE、帶入的值.PROVISION_NTP_SERVER、帶入的值.PROVISION_APT_MIRROR、帶入的值.PROVISION_DNS、帶入的值.PROVISION_WAIT_TIMEOUT，套件安裝依 R5；測試寫在新檔 `tests/test_system_lib.py`（含四種環境的判斷）
 

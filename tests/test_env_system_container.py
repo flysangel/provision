@@ -4,6 +4,7 @@ import io
 import json
 import os
 import shlex
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -13,7 +14,7 @@ from unittest import mock
 
 from tests import support
 from tools import environments
-from tools.environments import CreateFailed, Deadline, Timeout, system_container
+from tools.environments import PUT, CreateFailed, Deadline, RebootFailed, Timeout, system_container, terminal
 
 # 依子命令記錄參數與 stdin，並依 config.json 決定失敗、延遲與輸出
 STUB = r"""
@@ -25,15 +26,23 @@ args = sys.argv[1:]
 kind = args[0]
 if kind == "exec":
     text = " ".join(args)
-    kind = "ready" if "ip route" in text else "copy" if "tar -xf" in text else "run"
-config = json.loads((here / "config.json").read_text()).get(kind, {})
+    if "/proc/1/stat" in text:
+        kind = "booted" if "ip route" in text else "started"
+    elif 'cat >"$1"' in text:
+        kind = "put"
+    else:
+        kind = "ready" if "ip route" in text else "copy" if "tar -xf" in text else "run"
+config =json.loads((here / "config.json").read_text()).get(kind, {})
 log = here / "log.jsonl"
 with log.open("a") as file:
     file.write(json.dumps({"kind": kind, "args": args}) + "\n")
 if kind == "copy":
     (here / "stdin.tar").write_bytes(sys.stdin.buffer.read())
+if kind == "put":
+    (here / "stdin.put").write_bytes(sys.stdin.buffer.read())
 count = sum(json.loads(line)["kind"] == kind for line in log.read_text().splitlines())
-time.sleep(config.get("sleep", 0))
+if count <= config.get("slow", count):
+    time.sleep(config.get("sleep", 0))
 sys.stdout.write(config.get("stdout", ""))
 sys.stderr.write(config.get("stderr", ""))
 sys.exit(config.get("code", 1) if count <= config.get("fail", 0) else 0)
@@ -166,6 +175,93 @@ class SystemContainerTest(unittest.TestCase):
         self.configure(copy={"fail": 1, "stderr": "disk full"})
         with self.assertRaisesRegex(CreateFailed, "disk full"):
             session.copy(self.source(), "set", Deadline(30))
+
+    def test_put_sends_stdin(self) -> None:
+        session = self.create()
+        session.put("case/env", b"PROVISION_X=test-value\n", Deadline(30))
+        name = self.calls("launch")[0][2]
+        target = ["sh", "-c", PUT, "sh", "/opt/provision-test/case/env"]
+        self.assertEqual(self.calls("put"), [["exec", name, "--mode=non-interactive", "--", *target]])
+        self.assertEqual((self.stub / "stdin.put").read_bytes(), b"PROVISION_X=test-value\n")
+        self.assertNotIn("test-value", str(self.calls()))
+
+    def test_put_failure(self) -> None:
+        session = self.create()
+        self.configure(put={"fail": 1, "stderr": "disk full"})
+        with self.assertRaisesRegex(CreateFailed, "disk full"):
+            session.put("env", b"", Deadline(30))
+        with mock.patch.dict(os.environ, {"PATH": str(self.stub)}), self.assertRaises(CreateFailed):
+            session.put("env", b"", Deadline(30))
+
+    def test_login_console(self) -> None:
+        session = self.create()
+        name = self.calls("launch")[0][2]
+        expected = subprocess.CompletedProcess([], 0, "output", "")
+        for password, target in (("test-value", ["login", "user"]), (None, ["login", "-f", "user"])):
+            with self.subTest(target=target), mock.patch.object(terminal, "interact", return_value=expected) as call:
+                deadline = Deadline(30)
+                self.assertIs(session.login("user", "console", password, ["id"], deadline), expected)
+                # 密碼只交給 pty 的互動，不在命令列
+                command = ["incus", "exec", name, "--mode=interactive", "--", *target]
+                call.assert_called_once_with(command, password, ["id"], deadline)
+
+    def test_login_ssh(self) -> None:
+        session = self.create()
+        name = self.calls("launch")[0][2]
+        expected = subprocess.CompletedProcess([], 0, "output", "")
+        with mock.patch.object(terminal, "interact", return_value=expected) as call:
+            self.assertIs(session.login("user", "ssh", None, ["id"], Deadline(30)), expected)
+        command = call.call_args.args[0]
+        self.assertEqual(command[:6], ["incus", "exec", name, "--mode=interactive", "--", "ssh"])
+        self.assertEqual(command[-1], "user@127.0.0.1")
+        self.assertEqual(len(self.calls("run")), 2)  # 放入與移除一次性金鑰
+
+    def test_reboot_waits_until_ready(self) -> None:
+        session = self.create()
+        self.configure(started={"stdout": "100\n"}, booted={"stdout": "200\n", "fail": 3})
+        session.reboot(Deadline(30))
+        name = self.calls("launch")[0][2]
+        self.assertEqual(self.calls("restart"), [["restart", name, "--timeout", "60"]])
+        self.assertEqual(len(self.calls("started")), 1)
+        self.assertEqual(len(self.calls("booted")), 4)
+
+    def test_reboot_retries_stuck_probe(self) -> None:
+        session = self.create()
+        self.configure(started={"stdout": "100\n"}, booted={"stdout": "200\n", "sleep": 60, "slow": 1})
+        with mock.patch.object(system_container, "PROBE_SECONDS", 1):
+            session.reboot(Deadline(30))
+
+    def test_reboot_not_restarted(self) -> None:
+        session = self.create()
+        self.configure(started={"stdout": "100\n"}, booted={"stdout": "100\n"})
+        with self.assertRaisesRegex(RebootFailed, "沒有改變"):
+            session.reboot(Deadline(30))
+
+    def test_reboot_without_start_time(self) -> None:
+        session = self.create()
+        with self.assertRaises(RebootFailed):
+            session.reboot(Deadline(30))
+        self.assertEqual(self.calls("restart"), [])
+
+    def test_reboot_restart_failure(self) -> None:
+        session = self.create()
+        self.configure(started={"stdout": "100\n"}, restart={"fail": 1, "stderr": "shutdown timed out"})
+        with self.assertRaisesRegex(RebootFailed, "shutdown timed out"):
+            session.reboot(Deadline(30))
+        self.assertEqual(len(self.calls("restart")), 1)
+        self.assertEqual(self.calls("booted"), [])
+
+    def test_reboot_own_limit(self) -> None:
+        session = self.create()
+        self.configure(started={"stdout": "100\n"}, booted={"fail": 100000})
+        with mock.patch.object(system_container, "REBOOT_SECONDS", 1), self.assertRaises(RebootFailed):
+            session.reboot(Deadline(30))
+
+    def test_reboot_deadline(self) -> None:
+        session = self.create()
+        self.configure(started={"stdout": "100\n"}, booted={"fail": 100000})
+        with self.assertRaises(Timeout):
+            session.reboot(Deadline(1))
 
     def test_launch_failure(self) -> None:
         self.configure(launch={"fail": 1, "stderr": "no such image\n"})
