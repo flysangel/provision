@@ -61,10 +61,10 @@
 
 **Purpose**: 三個互不相依的函式檔，以及保護既有紀錄的測試。完成前不開始 User Story。
 
-- [ ] T001 [P] 在 `tests/test_scripts.py` 的 `test_repo_records_are_valid` 加入 003 腳本的紀錄（明列名稱，更新筆數），確認 001 到 003 的紀錄仍是有效的通過紀錄（quickstart.md 第 1 節）
-- [ ] T002 [P] 在新檔 `linux/lib/dev-tools.sh` 實作固定版本的表、讀取目前版本、下載比對、取代單一執行檔或整個目錄（research.md R5、R6、R10、R11；FR-009 到 FR-011）：表的值依 `data-model.md` 固定版本的工具.版本、固定版本的工具.下載網址、固定版本的工具.SHA-256，位置與版本來源依固定版本的工具.安裝位置、固定版本的工具.目前版本的來源，行為依它下方的「狀態」；gemini-cli 比對通過並備妥新目錄後才以 `npm uninstall -g` 移除舊的全域套件，`gemini.js` 設為可執行、`gemini` 是相對連結，查版本用暫時的 `HOME`。測試寫在新檔 `tests/test_dev_tools_lib.py`：表的格式、`linux/alpine/` 與 `linux/ubuntu/` 沒有另寫版本、網址、校驗碼或 Node.js 主版、校驗碼不符時原有的檔案與目錄不變、取代後沒有備份或暫存檔、放入失敗時還原
-- [ ] T003 [P] 在新檔 `linux/lib/nodejs.sh` 實作主版常數、動作判斷、金鑰指紋比對與 npm 全域設定（research.md R3、R4）：動作依 `data-model.md`「Node.js」動作表（每一格），指紋依 `data-model.md` 套件來源.主金鑰指紋，已是兩個 `false` 時不寫入 npm 設定。測試寫在新檔 `tests/test_nodejs_lib.py`，含指紋不符、多一把主金鑰時停止
-- [ ] T004 [P] 在新檔 `linux/lib/java.sh` 實作讀取預設的 `java`、安裝前固定、安裝後確認與印出（research.md R7；`data-model.md`「OpenJDK」主機狀態表）：Ubuntu 用 `update-alternatives --set`，Alpine 建立 `/usr/lib/jvm/forced-jvm` 且既有的有效連結不改；沒有預設時什麼都不固定。測試寫在新檔 `tests/test_java_lib.py`
+- [X] T001 [P] 在 `tests/test_scripts.py` 的 `test_repo_records_are_valid` 加入 003 腳本的紀錄（明列名稱，更新筆數），確認 001 到 003 的紀錄仍是有效的通過紀錄（quickstart.md 第 1 節）
+- [X] T002 [P] 在新檔 `linux/lib/dev-tools.sh` 實作固定版本的表、讀取目前版本、下載比對、取代單一執行檔或整個目錄（research.md R5、R6、R10、R11；FR-009 到 FR-011）：表的值依 `data-model.md` 固定版本的工具.版本、固定版本的工具.下載網址、固定版本的工具.SHA-256，位置與版本來源依固定版本的工具.安裝位置、固定版本的工具.目前版本的來源，行為依它下方的「狀態」；gemini-cli 比對通過並備妥新目錄後才以 `npm uninstall -g` 移除舊的全域套件，`gemini.js` 設為可執行、`gemini` 是相對連結，查版本用暫時的 `HOME`。測試寫在新檔 `tests/test_dev_tools_lib.py`：表的格式、`linux/alpine/` 與 `linux/ubuntu/` 沒有另寫版本、網址、校驗碼或 Node.js 主版、校驗碼不符時原有的檔案與目錄不變、取代後沒有備份或暫存檔、放入失敗時還原
+- [X] T003 [P] 在新檔 `linux/lib/nodejs.sh` 實作主版常數、動作判斷、金鑰指紋比對與 npm 全域設定（research.md R3、R4）：動作依 `data-model.md`「Node.js」動作表（每一格），指紋依 `data-model.md` 套件來源.主金鑰指紋，已是兩個 `false` 時不寫入 npm 設定。測試寫在新檔 `tests/test_nodejs_lib.py`，含指紋不符、多一把主金鑰時停止
+- [X] T004 [P] 在新檔 `linux/lib/java.sh` 實作讀取預設的 `java`、安裝前固定、安裝後確認與印出（research.md R7；`data-model.md`「OpenJDK」主機狀態表）：Ubuntu 用 `update-alternatives --set`，Alpine 建立 `/usr/lib/jvm/forced-jvm` 且既有的有效連結不改；沒有預設時什麼都不固定。測試寫在新檔 `tests/test_java_lib.py`
 
 **Checkpoint**: `uv run python -m unittest discover -s tests -t .` 與 `uv run python -m tools check` 通過。
 
