@@ -1,5 +1,6 @@
 path	summary	environments	image_build
 alpine/apk.sh	只啟用穩定版的 main 與 community 套件來源	container,system-container,vm	no
+alpine/base.sh	基礎系統初始化：登入訊息、常用工具、guest agent、MKS 儀表板與 DNS	container,system-container,vm	yes
 alpine/bigred.sh	建立可使用 sudo 的 bigred 使用者，設定密碼與更改密碼的提醒	container,system-container,vm	yes
 alpine/boot-scripts.sh	啟用開機腳本服務	system-container,vm	no
 alpine/demo-base.sh	示範：寫入一個檔案	container,system-container,vm	no

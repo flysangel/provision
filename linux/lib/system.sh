@@ -87,7 +87,8 @@ _provision_is_installed() {
 provision_apt_get() {
   local timeout=$1
   shift
-  DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 apt-get -q -y \
+  # 有 TERM 但沒有終端機時，26.04 的 adduser 會因 Perl 的 taint 檢查而讓套件設定失敗
+  env -u TERM DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 apt-get -q -y \
     -o DPkg::Lock::Timeout="$timeout" \
     -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
     "$@"

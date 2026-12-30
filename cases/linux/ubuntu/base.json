@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container",
+        "system-container"
+      ],
+      "logins": [
+        {
+          "name": "console",
+          "user": "root",
+          "via": "console",
+          "commands": []
+        }
+      ]
+    },
+    {
+      "name": "dashboard",
+      "environments": [
+        "vm"
+      ],
+      "setup": true,
+      "reboot": true,
+      "logins": [
+        {
+          "name": "console",
+          "user": "root",
+          "via": "console",
+          "commands": []
+        }
+      ]
+    }
+  ]
+}

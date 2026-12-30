@@ -147,7 +147,7 @@
 
 **Independent Test**: 每個支援版本的全新 VM 執行一鍵基準兩次並重開機，逐項讀回。
 
-- [ ] T029 [US1] 依 research.md R6、R8、R9 與 `data-model.md`「常用工具」「MKS 儀表板」建立 `linux/lib/base.sh`、`linux/alpine/base.sh`、`linux/alpine/base.verify.sh`、`linux/ubuntu/base.sh`、`linux/ubuntu/base.verify.sh`、`cases/linux/alpine/base.json`、`cases/linux/alpine/base.setup.sh`、`cases/linux/ubuntu/base.json`、`cases/linux/ubuntu/base.setup.sh`；Alpine 串接 `apk.sh` 並設定 DNS（`data-model.md` 帶入的值.PROVISION_DNS；US4-3、US4-4、US4-9）；案例涵蓋 US1-5、US3-3、US5-5；確認 22.04 的 `7zip` 是否有 `7z` 命令，以及 Alpine 的 guest agent 重開機後執行中
+- [X] T029 [US1] 依 research.md R6、R8、R9 與 `data-model.md`「常用工具」「MKS 儀表板」建立 `linux/lib/base.sh`、`linux/alpine/base.sh`、`linux/alpine/base.verify.sh`、`linux/ubuntu/base.sh`、`linux/ubuntu/base.verify.sh`、`cases/linux/alpine/base.json`、`cases/linux/alpine/base.setup.sh`、`cases/linux/ubuntu/base.json`、`cases/linux/ubuntu/base.setup.sh`；Alpine 串接 `apk.sh` 並設定 DNS（`data-model.md` 帶入的值.PROVISION_DNS；US4-3、US4-4、US4-9）；案例涵蓋 US1-5、US3-3、US5-5；確認 22.04 的 `7zip` 是否有 `7z` 命令，以及 Alpine 的 guest agent 重開機後執行中
 - [ ] T030 [US1] 依 `contracts/scripts.md`「一鍵基準的順序」建立 `linux/alpine/baseline.sh`、`linux/alpine/baseline.verify.sh`、`linux/ubuntu/baseline.sh`、`linux/ubuntu/baseline.verify.sh`、`cases/linux/alpine/baseline.json`、`cases/linux/ubuntu/baseline.json`：改動系統前檢查全部帶入值（含空字串密碼）與 `provision_refuse_in_cloud_init`；密碼從環境移除後只傳給 `bigred.sh`，理由是其他腳本不需要它（`data-model.md` 帶入的值.PROVISION_BIGRED_PASSWORD）；提醒在最後一行只印一次，失敗時也印（US1-1 到 US1-4、FR-003、FR-007、SC-001、SC-002）
 - [ ] T031 [US1] 執行 `uv run python -m tools index` 更新 `linux/alpine/index.tsv`、`linux/ubuntu/index.tsv`、`docs/scripts.md`，並在 `specs/002-linux-system-settings/research.md` 的 R6、R9 與「仍待確認的項目」記下 `7z` 與 guest agent 的實測結果
 
