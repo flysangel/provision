@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "cases": [
+    {"name": "clean", "flow": "roundtrip", "change": true},
+    {"name": "changed", "flow": "roundtrip", "setup": true},
+    {"name": "installed", "flow": "roundtrip", "setup": true},
+    {"name": "record-lost", "flow": "roundtrip", "lose_record": true},
+    {"name": "ssh", "flow": "roundtrip", "setup": true, "via": "ssh"},
+    {"name": "disconnected", "flow": "script", "setup": true},
+    {
+      "name": "wsus",
+      "flow": "script",
+      "setup": true,
+      "platforms": ["windows-server-2022", "windows-10-22h2", "windows-11-24h2"]
+    }
+  ]
+}
