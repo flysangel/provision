@@ -103,6 +103,11 @@
 - **與 Docker 並存**: 實測：主機原本沒有開啟 IPv4 轉送時，Docker 會把 `FORWARD` 的預設改為丟棄，Alpine 與 26.04 的 Podman 容器因此連不到外部。
   先開啟轉送再啟動 Docker 就正常。`podman.sh` 會先執行 `network`，所以先 Podman 後 Docker 沒有問題；
   先 Docker 後 Podman 時，`podman.sh` 偵測到這個狀態就提示重開機，不自行改防火牆。
+  - 實測（T009，2026-12-30）：四個系統的 VM 先關閉轉送並安裝 Docker，再執行 `podman.sh`，都會印出 `注意：`。
+    26.04 在重開機前，Podman 的容器連不到外部；重開機後 `FORWARD` 的預設恢復為接受。四個系統重開機後，容器都能連到外部，也能以名稱互相解析。
+  - 實測（T009，2026-12-30）：26.04 以完整套件加上 Docker，重開機後在名為 `kind` 的網路連續 12 次建立一對容器並互相解析，12 次都成功，
+    清除容器也沒有錯誤訊息；期間也以 Docker 執行容器。
+  - 已有 Docker 時，`podman` 的執行環境相依由 `runc` 滿足而不裝 `crun`。實測四個系統都能以 `runc` 執行容器，所以 `podman` 不另外安裝 `crun`。
 - **Alternatives considered**: 使用建議套件（會多裝不需要的套件，且各版本不同）；安裝 Docker 時直接改防火牆規則（影響主機的安全設定）。
 
 ## R7. Kubernetes 節點
@@ -188,10 +193,10 @@
 
 ## 仍待確認的項目
 
+寫 `podman` 時確認的兩項（26.04 的名稱解析、先 Docker 後 Podman 的重開機）已實測，結果見 R6。
+
 | 項目 | 何時確認 |
 |---|---|
-| 26.04 的 VM 上，Docker 與 Podman 並存時，使用 `kind` 網路的容器曾有一次解析不到名稱，另有清除容器的錯誤訊息；當時沒有裝 `aardvark-dns`，裝了之後單獨使用 Podman 沒有再出現 | 寫 `podman` 時，以完整套件加上 Docker 重測 |
-| 先 Docker 後 Podman 時，重開機後恢復正常的情況：已實測的是先開啟轉送再裝 Docker 的組合 | 寫 `podman` 的提示時 |
 | `cri-o`、`kubelet` 執行中更換版本後，服務是否由套件自動重新啟動；目前只在容器內測過套件的更換 | 寫 `kubernetes` 的更換流程時 |
 
 實體機沒有實測環境，與 VM 走同一條路徑，由維護者確認。

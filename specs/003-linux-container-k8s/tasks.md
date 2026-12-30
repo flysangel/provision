@@ -89,7 +89,7 @@
 
 - [X] T008 [P] [US1] Docker（research.md R5；US1-1、US1-3、US1-4、FR-001、SC-001）：`linux/alpine/docker.sh`、`linux/alpine/docker.verify.sh`、`linux/ubuntu/docker.sh`、`linux/ubuntu/docker.verify.sh`、`cases/linux/alpine/docker.json`、`cases/linux/ubuntu/docker.json`；`image-build yes`；VM 以 `logins` 執行容器（001 釘住的 Alpine 映像）與 Compose
 - [X] T009 [P] [US1] Podman（research.md R6；US1-2、US1-3、US1-4、FR-002、FR-013）：`linux/alpine/podman.sh`、`linux/alpine/podman.verify.sh`、`linux/ubuntu/podman.sh`、`linux/ubuntu/podman.verify.sh`、`cases/linux/alpine/podman.json`、`cases/linux/ubuntu/podman.json`，需要前置時加同名 `.setup.sh`；先串接 `swap-off`、`network`，使用 `linux/lib/container.sh`；`image-build yes`；偵測到先裝 Docker 且轉送被丟棄時印 `contracts/scripts.md`「輸出」的 `注意：`；依 research.md「仍待確認的項目」以完整套件加 Docker 在 26.04 VM 重測名稱解析，並確認重開機後恢復正常，把結果寫在回報中供 T010 記錄
-- [ ] T010 [US1] 執行 `uv run python -m tools index` 更新 `linux/alpine/index.tsv`、`linux/ubuntu/index.tsv`、`docs/scripts.md`，並在 `specs/003-linux-container-k8s/research.md` 的 R6 與「仍待確認的項目」記下 T009 的實測結果
+- [X] T010 [US1] 執行 `uv run python -m tools index` 更新 `linux/alpine/index.tsv`、`linux/ubuntu/index.tsv`、`docs/scripts.md`，並在 `specs/003-linux-container-k8s/research.md` 的 R6 與「仍待確認的項目」記下 T009 的實測結果
 
 **Checkpoint**: `docker.sh`、`podman.sh` 在三層案例全部通過。
 
