@@ -168,7 +168,7 @@ sh run.sh -v 0.1.0 alpine/baseline.sh
 | `PROVISION_BIGRED_PASSWORD` | `bigred`（只在建立帳號時使用） | 不得為空或含換行 |
 | `PROVISION_TIMEZONE` | `Asia/Taipei` | `/usr/share/zoneinfo` 內的檔案，不得含 `..` 或以 `/` 開頭 |
 | `PROVISION_NTP_SERVER` | `tock.stdtime.gov.tw` | 一個主機名稱或 IP |
-| `PROVISION_APT_MIRROR` | `http://free.nchc.org.tw/ubuntu/` | 只用於 Ubuntu；`http://` 或 `https://` 開頭，不含空白 |
+| `PROVISION_APT_MIRROR` | `http://tw.archive.ubuntu.com/ubuntu/` | 只用於 Ubuntu；`http://` 或 `https://` 開頭，不含空白 |
 | `PROVISION_DNS` | `168.95.1.1 8.8.8.8` | 只用於 Alpine；以空白分隔的 IP，或 `dhcp` |
 | `PROVISION_WAIT_TIMEOUT` | `600` | 等待 cloud-init 與套件管理的總秒數，正整數 |
 

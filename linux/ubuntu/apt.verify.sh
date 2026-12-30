@@ -33,7 +33,7 @@ if [[ $PROVISION_TEST_CASE == bad-mirror ]]; then
 fi
 
 case $PROVISION_TEST_CASE in
-default) mirror=http://free.nchc.org.tw/ubuntu/ ;;
+default) mirror=http://tw.archive.ubuntu.com/ubuntu/ ;;
 mirror) mirror=http://archive.ubuntu.com/ubuntu/ ;;
 *) fail "不認得的案例：$PROVISION_TEST_CASE" ;;
 esac

@@ -77,7 +77,7 @@ if $alpine; then
   files+=(/etc/apk/repositories)
   [[ $(grep -Ec '^[^#]' /etc/apk/repositories) == 2 ]] || fail "套件來源不符"
 else
-  mirror=${PROVISION_APT_MIRROR:-http://free.nchc.org.tw/ubuntu/}
+  mirror=${PROVISION_APT_MIRROR:-http://tw.archive.ubuntu.com/ubuntu/}
   uris=$(apt-get --print-uris update)
   [[ $(sed -n "s|^'\(.*/\)dists/.*|\1|p" <<<"$uris" | sort -u) == "$mirror" ]] || fail "apt 鏡射站不符"
   settings=$(apt-config dump)

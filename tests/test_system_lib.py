@@ -79,7 +79,7 @@ class SystemLibraryTest(unittest.TestCase):
         for name, expected in {
             "PROVISION_TIMEZONE": "Asia/Taipei",
             "PROVISION_NTP_SERVER": "tock.stdtime.gov.tw",
-            "PROVISION_APT_MIRROR": "http://free.nchc.org.tw/ubuntu/",
+            "PROVISION_APT_MIRROR": "http://tw.archive.ubuntu.com/ubuntu/",
             "PROVISION_DNS": "168.95.1.1 8.8.8.8",
             "PROVISION_WAIT_TIMEOUT": "600",
         }.items():

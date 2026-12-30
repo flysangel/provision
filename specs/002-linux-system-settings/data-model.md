@@ -33,7 +33,7 @@
 | `PROVISION_BIGRED_PASSWORD` | `bigred`（公開預設值，只在建立帳號時使用） | 不得為空或含換行；只由 `bigred` 讀取，讀取後就從環境移除 |
 | `PROVISION_TIMEZONE` | `Asia/Taipei` | MUST 是 `/usr/share/zoneinfo` 內的檔案，不得含 `..` 或以 `/` 開頭 |
 | `PROVISION_NTP_SERVER` | `tock.stdtime.gov.tw` | 一個主機名稱或 IP |
-| `PROVISION_APT_MIRROR` | `http://free.nchc.org.tw/ubuntu/` | `http://` 或 `https://` 開頭，不含空白；只用於 Ubuntu |
+| `PROVISION_APT_MIRROR` | `http://tw.archive.ubuntu.com/ubuntu/` | `http://` 或 `https://` 開頭，不含空白；只用於 Ubuntu |
 | `PROVISION_DNS` | `168.95.1.1 8.8.8.8` | 以空白分隔的 IP，或 `dhcp`；只用於 Alpine |
 | `PROVISION_WAIT_TIMEOUT` | `600` | 正整數秒數；等待 cloud-init 與套件管理的總時限 |
 

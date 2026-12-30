@@ -224,7 +224,8 @@
 
 - **apt Decision**: 22.04 寫 `/etc/apt/sources.list`，24.04 起寫 `/etc/apt/sources.list.d/ubuntu.sources`，另一種格式中的 Ubuntu 來源清空；其他第三方檔案不動。
   更新失敗時還原原本的檔案。以 `apt-get --print-uris update` 確認四個來源的元件都啟用且沒有 proposed，以 `apt-config dump` 確認自動更新停用。
-  - 理由：兩種格式分別是各版本的預設（實測）。實測 NCHC 有抽查的 22.04、24.04、26.04 套件組，包含 security 與 backports。鏡射站用 HTTP，內容由套件庫簽章保證（原則 IX）。
+  - 理由：兩種格式分別是各版本的預設（實測）。預設鏡射站是 `tw.archive.ubuntu.com`，2026-12-30 確認有 jammy、noble、resolute 的正式版、updates、security 與 backports；
+    原本使用 NCHC，更換原因見「仍待確認的項目」。鏡射站用 HTTP，內容由套件庫簽章保證（原則 IX）。
   - 不用 `apt-get indextargets` 讀回：實測 26.04 的 backports 還沒有 main 的套件時，它不列出該元件；`--print-uris` 不連網且全部列出。
   - 不採用舊腳本從 keyserver 自動補金鑰：會信任沒有釘住的金鑰。
 - **語系 Decision**: 安裝 `locales`、`language-pack-zh-hant` 與 `keyboard-configuration`，系統預設 `en_US.UTF-8`、鍵盤 `us`；
@@ -272,15 +273,14 @@
 ## 仍待確認的項目
 
 plan 列出的六項都已在實作時以實測確認，結果寫在 R6、R7、R9、R10、R14 與 R15。
-T037 尚未完成：`ubuntu/apt.sh` 與 `ubuntu/baseline.sh` 還沒有實測紀錄。2026-12-30 從開發主機一直連不上預設鏡像 `free.nchc.org.tw`（TCP 逾時），原因不明；其他腳本都已通過並有紀錄。
-`baseline` 把鏡像改成 `archive.ubuntu.com` 的暫時複本在三層、三個版本都通過，但不能代替紀錄。鏡像恢復後執行：
+T037 尚未完成，全部受影響的腳本要重新實測：
 
-```sh
-uv run python -m tools test container --script ubuntu/apt.sh --script ubuntu/baseline.sh
-uv run python -m tools test system-container --script ubuntu/apt.sh --script ubuntu/baseline.sh
-uv run python -m tools test vm --script ubuntu/apt.sh --script ubuntu/baseline.sh
-```
+- **原因**：2026-12-30 從開發主機一直連不上原本的預設鏡射站 `free.nchc.org.tw`（TCP 逾時，原因不明），所以 `ubuntu/apt.sh` 與 `ubuntu/baseline.sh`
+  沒有實測紀錄。把鏡射站改成 `archive.ubuntu.com` 的 `baseline` 暫時複本在三層、三個版本都通過，但不能代替紀錄。
+- **決定**：管理者於 2026-12-30 決定把預設鏡射站改為 `http://tw.archive.ubuntu.com/ubuntu/`，spec 的 FR-023 已同步修改。
+- **影響**：預設值寫在 `linux/lib/system.sh`。它的內容改變後，載入它的 25 支腳本（Alpine 11 支、Ubuntu 14 支）先前的紀錄全部失效，
+  不是只有 `ubuntu/apt.sh` 與 `ubuntu/baseline.sh`。`demo-base` 與 `demo-chain` 沒有載入它，紀錄不受影響。
 
-不改預設鏡像：它由 spec 指定。
+T037 要依 `quickstart.md` 第 5 節完整重測受影響的腳本，以 `affected` 列出範圍，再以 `release <版本> --dry-run` 核對紀錄都有效。
 
 實體機沒有實測環境，由維護者確認（見 plan「風險與實作時要確認的事」）。

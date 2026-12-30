@@ -183,7 +183,7 @@
   Ubuntu 啟用 main、restricted、universe、multiverse 的正式版、updates、security 與 backports。
   穩定版沒有的軟體由需要它的腳本自己從 edge 取得，MUST NOT 影響整台主機的套件來源。
 - **FR-023**: 預設值 MUST 為：時區 Asia/Taipei、國家時間標準伺服器 `tock.stdtime.gov.tw`、
-  Ubuntu 使用 NCHC 鏡射站 `http://free.nchc.org.tw/ubuntu/`、
+  Ubuntu 使用 Ubuntu 的台灣鏡射站 `http://tw.archive.ubuntu.com/ubuntu/`、
   Alpine 的 DNS 為 168.95.1.1 與 8.8.8.8。
 - **FR-024**: 呼叫端 MUST 能覆寫時區、校時伺服器、鏡射站與 DNS；DNS MUST 也可改為採用 DHCP 給的值。
   DNS 設定只適用於 Alpine，屬於基礎系統初始化；Ubuntu 沿用 DHCP 或 netplan 的設定。

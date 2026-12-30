@@ -50,7 +50,7 @@ provision_value() {
       provision_die "$name 必須是一個主機名稱或 IP"
     ;;
   PROVISION_APT_MIRROR)
-    value=${value:-http://free.nchc.org.tw/ubuntu/}
+    value=${value:-http://tw.archive.ubuntu.com/ubuntu/}
     [[ $value =~ ^https?://[A-Za-z0-9[][]A-Za-z0-9._~:/%@+-]*$ ]] ||
       provision_die "$name 必須是 http:// 或 https:// 開頭的網址，且不含空白"
     ;;
