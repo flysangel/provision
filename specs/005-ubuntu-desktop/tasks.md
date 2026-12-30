@@ -85,7 +85,7 @@
 - [X] T004 [P] 在 `tools/judge.py` 把 `keys` 傳給 `rdp` 登入，只在適用的案例有 `rdp` 時檢查用戶端，缺少時該環境與系統版本是「缺少實測工具」；測試寫在 `tests/test_judge.py`（依賴 T002、T003）
 - [X] T005 [P] 在 `tools/environments/__init__.py` 更新 `Session.login` 的介面，在 `tools/environments/system_container.py`（目標內以 Bash 的 `/dev/tcp` 連到 3389）與 `tools/environments/vm.py`（`ssh -W`）接上 `rdp.py`；測試寫在 `tests/test_env_system_container.py`、`tests/test_env_vm.py`（依賴 T003）
 - [X] T006 [P] 在 `tools/doctor.py` 缺少 `xfreerdp3`、`Xvfb`、`xdotool` 時只提示；測試寫在 `tests/test_doctor.py`（依賴 T003）
-- [ ] T007 以用完即丟的系統容器與 VM（直接用套件管理安裝 xrdp 與 XFCE、fcitx5 注音）實際跑一次 `tools/environments/rdp.py` 的登入與輸入「你好」，修正 `tools/environments/rdp.py`、`tools/environments/system_container.py`、`tools/environments/vm.py`，把結果記在 `specs/005-ubuntu-desktop/research.md`「仍待確認的項目」（依賴 T002 到 T005）
+- [X] T007 以用完即丟的系統容器與 VM（直接用套件管理安裝 xrdp 與 XFCE、fcitx5 注音）實際跑一次 `tools/environments/rdp.py` 的登入與輸入「你好」，修正 `tools/environments/rdp.py`、`tools/environments/system_container.py`、`tools/environments/vm.py`，把結果記在 `specs/005-ubuntu-desktop/research.md`「仍待確認的項目」（依賴 T002 到 T005）
 - [X] T008 [P] 新檔 `linux/lib/apt-source.sh`：第三方套件庫的表、指紋比對、重複來源的檢查、寫入與失敗還原（research.md R7；`data-model.md`「第三方套件庫」的表與兩項規則）。測試寫在新檔 `tests/test_apt_source_lib.py`：四把金鑰指紋不符、多一把主金鑰、其他檔案已有同一套件庫（含 `chrome-stable` 網址）時停止且沒有改動
 - [X] T009 [P] 新檔 `linux/lib/user-settings.sh`：找出 `/home` 的使用者，放入、略過或重設預設設定（`data-model.md`「使用者的預設設定」的對象、狀態圖與 帶入的值.PROVISION_RESET_SETTINGS；FR-016）。測試寫在新檔 `tests/test_user_settings_lib.py`：已有設定不變、重設前警告、軟體執行中時停止、未完成標記存在時繼續
 - [X] T010 [P] 新檔 `linux/lib/desktop-apps.sh`：固定版本的表、下載比對、同一檔案系統內取代與失敗還原、選單項目（research.md R9、R10；`data-model.md`「固定版本的軟體」的表與狀態圖；FR-017、FR-019）。自行量測 `lxgw-wenkai-tc` 的校驗碼確認表內的值。測試寫在新檔 `tests/test_desktop_apps_lib.py`：表的格式、校驗碼不符時原有的不變、取代後沒有備份或暫存檔
