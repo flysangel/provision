@@ -263,20 +263,31 @@ class ScriptsTest(unittest.TestCase):
         cases = ["cases/linux/ubuntu/a.json", "cases/linux/ubuntu/a.setup.sh"]
         self.assertEqual(self.fingerprint("ubuntu/a.sh"), expected(*cases, *files))
 
-    def test_repo_demo_records_are_valid(self):
+    def test_repo_records_are_valid(self):
         root = Path(__file__).parents[1]
         loaded, problems = scripts.scan(root)
         self.assertEqual([p for p in problems if p.code == "library"], [])
+        # 001 與 002 的腳本。明列名稱而不掃描 records/，刪除紀錄也要失敗
+        common = "demo-base demo-chain base baseline bigred boot-scripts network ssh sudo swap-off swap-on time"
+        names = {
+            "alpine": [*common.split(), "apk"],
+            "ubuntu": [*common.split(), "apt", "cloud-init-remove", "locale", "netplan"],
+        }
+        paths = [f"{distro}/{name}.sh" for distro in names for name in names[distro]]
+        self.assertEqual([path for path in paths if path not in loaded], [])
+        fingerprints = {path: scripts.fingerprint(root, loaded, path) for path in paths}
         checked = 0
         for platform in scripts.load_platforms(root):
             distro = platform.split("-")[0]
-            for path in (f"{distro}/demo-base.sh", f"{distro}/demo-chain.sh"):
-                fingerprint = scripts.fingerprint(root, loaded, path)
-                for environment in scripts.ENVIRONMENTS:
+            for name in names[distro]:
+                path = f"{distro}/{name}.sh"
+                for environment in loaded[path].environments:
                     with self.subTest(path=path, environment=environment, platform=platform):
-                        self.assertIsNone(records.missing_reason(root, path, environment, platform, fingerprint))
+                        reason = records.missing_reason(root, path, environment, platform, fingerprints[path])
+                        self.assertIsNone(reason)
                     checked += 1
-        self.assertEqual(checked, 24)
+        # 宣告的環境 × 系統版本：Alpine 34 筆，Ubuntu 三個版本各 41 筆
+        self.assertEqual(checked, 157)
 
     def test_manifests(self):
         self.script("ubuntu/a.sh")
