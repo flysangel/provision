@@ -116,6 +116,8 @@
   Alpine 為 `kubeadm`、`kubelet`、`kubectl`、`cri-o`、`cri-tools`、`crun`、`etcd-ctl`、`conntrack-tools`。
   - Ubuntu 以完整版本字串安裝，前五個套件設為 hold；更換時用 `--allow-change-held-packages --allow-downgrades`，完成後重新 hold。
   - Alpine 以 `kubeadm~1.37` 這種寫法安裝，`/etc/apk/world` 會記下次版本，一般升級不會跨次版本。
+  - Alpine 的套件庫清單含有 edge，且 edge 有目標次版本的另一個版本時，在改動前停止（T013）。
+    理由：`~1.37` 的寫法不能限定來源，`apk` 會選較新的 edge 版本，違反 FR-004 只用穩定版套件庫。
   - 理由：沒有 hold 時，一般的套件更新就會更動運作中節點的版本。實測：1.36 升到 1.37 再降回 1.36 都成功；
     Alpine 指定 `~1.36` 時安裝失敗、不更動系統，而可用版本可由 `apk policy` 取得。
   - 實測：Alpine 已有 Docker 時，`cri-o` 的執行環境相依由 `runc` 滿足，不會裝 `crun`，CRI-O 因此無法啟動；所以明確安裝 `crun`。
@@ -162,6 +164,9 @@
   - 版本不同時，只刪除 krew 自己的收據、程式目錄與連結再安裝，保留使用者的其他外掛。
   - 理由：舊腳本的 `krew install krew` 會從線上索引取得當時的最新版，不是固定版本。實測：這個方式不需要索引就能安裝與重裝，
     其他外掛保留，之後 `kubectl krew install ctx` 會自動取得索引。索引是 git repo，所以要有 `git`。
+  - 執行路徑加在 `PATH` 的後面。理由：外掛在任何位置都找得到，而家目錄內的檔案不會蓋過系統的命令。
+- **整組工具 Decision**（T025）：`k8s-tools.sh` 的結尾只寫「都已就緒」，不寫 `成功：`。
+  理由：每支腳本都自己讀回狀態並印出結果，而全部略過時沒有做事，不能回報成功。
 - **kind Decision**: 有服務管理程式與 podman 時執行 `podman network create kind`；已存在就略過。
   - 不串接 `podman`：spec 要求沒有 podman 時照裝 kind 並略過這一步。舊腳本會一併安裝。
   - 22.04 建立後把設定檔的 `cniVersion` 由 `1.0.0` 改為 `0.4.0`。實測：該版的 podman 寫出的版本，它自己的網路外掛不支援，
