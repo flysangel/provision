@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container"
+      ]
+    },
+    {
+      "name": "nested",
+      "environments": [
+        "system-container"
+      ],
+      "nesting": true
+    },
+    {
+      "name": "default-vm",
+      "environments": [
+        "vm"
+      ],
+      "reboot": true,
+      "logins": [
+        {
+          "name": "console",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "echo which-$(command -v kubectl)-$((40+2))",
+            "{ _completion_loader kubectl || _comp_load kubectl; } 2>/dev/null",
+            "complete -p kubectl && echo completion-$((40+2))"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "minor",
+      "environments": [
+        "vm"
+      ],
+      "env": {
+        "PROVISION_KUBERNETES_VERSION": "1.36"
+      }
+    },
+    {
+      "name": "missing-version",
+      "environments": [
+        "vm"
+      ],
+      "env": {
+        "PROVISION_KUBERNETES_VERSION": "1.99"
+      },
+      "expect": "failure"
+    },
+    {
+      "name": "missing-cri-o",
+      "environments": [
+        "vm"
+      ],
+      "env": {
+        "PROVISION_KUBERNETES_VERSION": "1.38"
+      },
+      "expect": "failure"
+    },
+    {
+      "name": "other-minor",
+      "environments": [
+        "vm"
+      ],
+      "setup": true,
+      "expect": "failure"
+    },
+    {
+      "name": "replace",
+      "environments": [
+        "vm"
+      ],
+      "setup": true,
+      "env": {
+        "PROVISION_KUBERNETES_VERSION": "1.37"
+      }
+    },
+    {
+      "name": "old-patch",
+      "environments": [
+        "vm"
+      ],
+      "setup": true
+    },
+    {
+      "name": "standalone-kubectl",
+      "environments": [
+        "vm"
+      ],
+      "setup": true
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": [
+        "container"
+      ]
+    },
+    {
+      "name": "nested",
+      "environments": [
+        "system-container"
+      ],
+      "nesting": true
+    },
+    {
+      "name": "default-vm",
+      "environments": [
+        "vm"
+      ],
+      "reboot": true,
+      "logins": [
+        {
+          "name": "console",
+          "user": "root",
+          "via": "console",
+          "commands": [
+            "echo kubectl-$((40+2))-$(command -v kubectl)",
+            "bash -lic '{ _comp_load kubectl || _completion_loader kubectl; }; complete -p kubectl && echo completion-$((40+2))'"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "missing-version",
+      "environments": [
+        "vm"
+      ],
+      "setup": true,
+      "env": {
+        "PROVISION_KUBERNETES_VERSION": "1.36"
+      },
+      "expect": "failure"
+    },
+    {
+      "name": "other-minor",
+      "environments": [
+        "vm"
+      ],
+      "setup": true,
+      "expect": "failure"
+    },
+    {
+      "name": "standalone-kubectl",
+      "environments": [
+        "vm"
+      ],
+      "setup": true
+    }
+  ]
+}
