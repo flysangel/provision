@@ -103,9 +103,18 @@ class Session(ABC):
         raise NotImplementedError
 
     def login(
-        self, user: str, via: str, password: str | None, commands: list[str], deadline: Deadline
+        self,
+        user: str,
+        via: str,
+        password: str | None,
+        commands: list[str],
+        deadline: Deadline,
+        keys: list[str] | None = None,
     ) -> subprocess.CompletedProcess:
-        """以 console 或 ssh 登入並逐行輸入 commands；輸出在 stdout，登入失敗時結束碼不是 0。"""
+        """以 console、ssh 或 rdp 登入並逐行輸入 commands；輸出在 stdout，登入失敗時結束碼不是 0。
+
+        keys 只用於 rdp：在桌面的文字輸入視窗送出的按鍵。
+        """
         raise NotImplementedError
 
     def clones(self, deadline: Deadline) -> AbstractContextManager[tuple["Session", "Session"]]:
