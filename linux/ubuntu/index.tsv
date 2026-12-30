@@ -8,7 +8,15 @@ ubuntu/cloud-init-remove.sh	等待 cloud-init 與套件管理結束後移除 clo
 ubuntu/demo-base.sh	示範：寫入一個檔案	container,system-container,vm	no
 ubuntu/demo-chain.sh	示範：串接 demo-base 並寫入一個檔案	container,system-container,vm	yes
 ubuntu/docker.sh	安裝 Docker、Compose 與 buildx，並啟動服務	container,system-container,vm	yes
+ubuntu/hadolint.sh	安裝 hadolint	container,system-container,vm	no
+ubuntu/helm.sh	安裝 helm	container,system-container,vm	no
+ubuntu/k8s-tools.sh	一次安裝 kind、kubectl、krew、kustomize、kube-linter、helm 與 hadolint	container,system-container,vm	yes
+ubuntu/kind.sh	安裝 kind；已有 Podman 時另建立名為 kind 的容器網路	container,system-container,vm	no
+ubuntu/krew.sh	為 root 與每個 /home 使用者安裝 krew，並設定執行路徑	container,system-container,vm	no
+ubuntu/kube-linter.sh	安裝 kube-linter	container,system-container,vm	no
+ubuntu/kubectl.sh	安裝固定版本的 kubectl 與 bash 補全；已有節點套件的 kubectl 時略過	container,system-container,vm	yes
 ubuntu/kubernetes.sh	安裝 CRI-O、kubeadm、kubelet、kubectl 與 etcd 客戶端，準備 Kubernetes 節點	container,system-container,vm	no
+ubuntu/kustomize.sh	安裝 kustomize	container,system-container,vm	no
 ubuntu/locale.sh	設定語系與鍵盤	container,system-container,vm	yes
 ubuntu/netplan.sh	DHCP 改以網卡位址識別，並附上靜態 IP 範本	vm	no
 ubuntu/network.sh	啟用 IPv4 轉送、關閉 ICMP redirect、停用 IPv6	container,system-container,vm	no
@@ -18,3 +26,5 @@ ubuntu/sudo.sh	鎖定 root 密碼，管理群組使用 sudo 不需密碼	contain
 ubuntu/swap-off.sh	停用 swap，並刪除實際當作 swap 使用的檔案	vm	no
 ubuntu/swap-on.sh	啟用 swap，大小為記憶體加 2 GiB	vm	no
 ubuntu/time.sh	設定時區，並以 chrony 向指定的伺服器校時	container,system-container,vm	yes
+ubuntu/vcluster.sh	安裝 vcluster	container,system-container,vm	no
+ubuntu/virtctl.sh	安裝 virtctl	container,system-container,vm	no
