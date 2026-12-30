@@ -2,24 +2,24 @@
   "schema": 1,
   "platforms": {
     "windows-server-2022": {
-      "image": "Windows Server 2022 Standard Evaluation (Desktop Experience)",
+      "image": "Windows Server 2022 SERVERSTANDARD",
       "edition": "Standard（桌面體驗）",
       "edition_id": "ServerStandardEval",
       "installation_type": "Server",
       "build": 20348,
-      "sha256": null,
-      "size": null,
+      "sha256": "3e4fa6d8507b554856fc9ca6079cc402df11a8b79344871669f0251535255325",
+      "size": 5044094976,
       "firmware": "bios",
       "evaluation_days": 180
     },
     "windows-server-2025": {
-      "image": "Windows Server 2025 Standard Evaluation (Desktop Experience)",
+      "image": "Windows Server 2025 SERVERSTANDARD",
       "edition": "Standard（桌面體驗）",
       "edition_id": "ServerStandardEval",
       "installation_type": "Server",
       "build": 26100,
-      "sha256": null,
-      "size": null,
+      "sha256": "d0ef4502e350e3c6c53c15b1b3020d38a5ded011bf04998e950720ac8579b23d",
+      "size": 6014152704,
       "firmware": "bios",
       "evaluation_days": 180
     },
@@ -29,8 +29,8 @@
       "edition_id": "EnterpriseEval",
       "installation_type": "Client",
       "build": 19045,
-      "sha256": null,
-      "size": null,
+      "sha256": "ef7312733a9f5d7d51cfa04ac497671995674ca5e1058d5164d6028f0938d668",
+      "size": 5550497792,
       "firmware": "bios",
       "evaluation_days": 90
     },
@@ -40,8 +40,8 @@
       "edition_id": "EnterpriseEval",
       "installation_type": "Client",
       "build": 26100,
-      "sha256": null,
-      "size": null,
+      "sha256": "755a90d43e826a74b9e1932a34788b898e028272439b777e5593dee8d53622ae",
+      "size": 5387960320,
       "firmware": "uefi-tpm",
       "evaluation_days": 90
     }
