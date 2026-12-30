@@ -73,10 +73,10 @@
 
 **Purpose**: 實測工具的擴充與 `lib/system.sh`。plan「實作順序的依據」要求先有工具才寫腳本。完成前不開始 User Story。
 
-- [ ] T001 [P] 在 `tools/records.py` 增加 `data-model.md` 實測紀錄.reason 的六個固定原因常數（`實測紀錄.schema` 維持 1、欄位不變）；測試寫在 `tests/test_records.py`，含舊紀錄仍可讀取
-- [ ] T002 [P] 在 `tools/scripts.py` 解析函式檔的載入關係（`data-model.md` 腳本：載入的函式檔.載入的函式檔），並依 `data-model.md`「內容指紋」把函式檔與該腳本的兩個案例檔納入指紋；測試寫在 `tests/test_scripts.py`，含其他腳本新增案例時指紋不變（US5-4）、修改案例後指紋改變（US5-3），以及 repo 內 `records/` 的 24 筆紀錄仍是有效的通過紀錄
-- [ ] T003 [P] 依 `contracts/test-cases.md`「欄位」在新檔 `tools/cases.py` 實作讀取與檢查（含每個宣告環境與系統版本至少一個案例、`env` 名稱與隨機值、`reboot` 與 `compare_image` 的環境限制、`password` 只用於 `console`、不認得的欄位）；測試寫在新檔 `tests/test_cases.py`
-- [ ] T004 [P] 在 `tools/environments/__init__.py` 增加「共同約定」的 `Session` 方法與 `RebootFailed`，在新檔 `tools/environments/terminal.py` 實作 pty 互動（無密碼的 console 用 `login -f`；無密碼的 SSH 由工具放入一次性金鑰），在 `tools/environments/local.py` 支援 `put`（`reboot` 在本機為不做事，`login` 與 `clones` 不支援）；測試寫在新檔 `tests/test_env_terminal.py`
+- [X] T001 [P] 在 `tools/records.py` 增加 `data-model.md` 實測紀錄.reason 的六個固定原因常數（`實測紀錄.schema` 維持 1、欄位不變）；測試寫在 `tests/test_records.py`，含舊紀錄仍可讀取
+- [X] T002 [P] 在 `tools/scripts.py` 解析函式檔的載入關係（`data-model.md` 腳本：載入的函式檔.載入的函式檔），並依 `data-model.md`「內容指紋」把函式檔與該腳本的兩個案例檔納入指紋；測試寫在 `tests/test_scripts.py`，含其他腳本新增案例時指紋不變（US5-4）、修改案例後指紋改變（US5-3），以及 repo 內 `records/` 的 24 筆紀錄仍是有效的通過紀錄
+- [X] T003 [P] 依 `contracts/test-cases.md`「欄位」在新檔 `tools/cases.py` 實作讀取與檢查（含每個宣告環境與系統版本至少一個案例、`env` 名稱與隨機值、`reboot` 與 `compare_image` 的環境限制、`password` 只用於 `console`、不認得的欄位）；測試寫在新檔 `tests/test_cases.py`
+- [X] T004 [P] 在 `tools/environments/__init__.py` 增加「共同約定」的 `Session` 方法與 `RebootFailed`，在新檔 `tools/environments/terminal.py` 實作 pty 互動（無密碼的 console 用 `login -f`；無密碼的 SSH 由工具放入一次性金鑰），在 `tools/environments/local.py` 支援 `put`（`reboot` 在本機為不做事，`login` 與 `clones` 不支援）；測試寫在新檔 `tests/test_env_terminal.py`
 - [ ] T005 [P] 在 `tools/environments/container.py` 實作 `put`、`login` 與 `clones`（暫時映像與兩個容器，失敗時也刪除；research.md R19）；以指令替身測試，寫在 `tests/test_env_container.py`
 - [ ] T006 [P] 在 `tools/environments/system_container.py` 實作 `put`、`login` 與 `reboot`（`incus restart` 後等網路就緒；research.md R19）；以指令替身測試，寫在 `tests/test_env_system_container.py`
 - [ ] T007 [P] 在 `tools/environments/vm.py` 實作 `put`、背景執行的 `run_script`（連線中斷不算失敗）、以開機識別碼改變確認的 `reboot`、`login`（Ubuntu 以 `script` 包住 `login`），以及 guest agent 的 virtio-serial 通道（research.md R9、R19）；以指令替身測試，寫在 `tests/test_env_vm.py`

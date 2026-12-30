@@ -5,7 +5,7 @@ import json
 import socket
 import tempfile
 import unittest
-from dataclasses import replace
+from dataclasses import fields, replace
 from pathlib import Path
 
 from tools import records
@@ -97,7 +97,33 @@ class RecordsTest(unittest.TestCase):
     def test_accepts_every_reason_and_empty_image(self):
         for reason in records.REASONS:
             replace(PASSED, result=records.FAIL, reason=reason, image="")
-        self.assertEqual(len(records.REASONS), 11)
+        self.assertEqual(len(records.REASONS), 17)
+
+    def test_accepts_linux_system_settings_reasons(self):
+        for reason in (
+            records.SETUP_FAILED,
+            records.UNEXPECTED_SUCCESS,
+            records.REBOOT_FAILED,
+            records.REBOOT_VERIFY_FAILED,
+            records.LOGIN_FAILED,
+            records.IMAGE_COMPARE_FAILED,
+        ):
+            with self.subTest(reason):
+                record = replace(PASSED, result=records.FAIL, reason=reason)
+                self.assertEqual(record.reason, reason)
+                records.write(self.root, record)
+                self.assertEqual(records.read(self.root, *KEY), record)
+
+    def test_schema_and_fields_are_unchanged(self):
+        self.assertEqual(records.SCHEMA, 1)
+        self.assertEqual(
+            [field.name for field in fields(records.Record)],
+            ["script", "environment", "platform", "result", "reason", "fingerprint", "image", "finished_at"],
+        )
+
+    def test_old_format_record_still_reads(self):
+        self.put(json.dumps(EXPECTED).encode())
+        self.assertEqual(records.read(self.root, *KEY), PASSED)
 
     def test_missing_reason(self):
         self.assertEqual(self.reason(), records.NO_RECORD)

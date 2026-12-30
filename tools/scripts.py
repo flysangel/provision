@@ -16,6 +16,16 @@ _NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 _HEADER = re.compile(r"# provision:([a-z-]+)(?: (.*))?")
 _CALL = re.compile(r"\bprovision_run\b(.*)")
 _LITERAL = re.compile(r"""\s+(["']?)([a-z0-9-]+/[a-z0-9-]+\.sh)\1(?=$|[\s;&|)])""")
+# 只在命令的位置辨認 . 與 source；路徑可含引號與最多兩層的 $(...)
+_SUBSTITUTION = r"\$\((?:[^()]|\([^()]*\))*\)"
+_SOURCE = re.compile(
+    r"(?:^|[;&|(){`!]|\b(?:then|do|else|elif|if|while|until|command|builtin)\b)\s*(?:\w+=\S*\s+)*(?:\.|source)\s+"
+    rf"""((?:"(?:{_SUBSTITUTION}|[^"])*"|'[^']*'|{_SUBSTITUTION}|[^\s;&|()<>"'])+)"""
+)
+_LIBRARY = re.compile(r'"\$PROVISION_RUN_DIR/(lib/[a-z0-9][a-z0-9-]*\.sh)"')
+_FETCH = re.compile(r'\bsh\s+"\$PROVISION_RUN_DIR/run\.sh"\s+--fetch\s([^;&|()<>#]*)')
+# 位於 provision 目錄的路徑；不含 /etc、/lib 與 /usr/lib 這類系統目錄
+_PROVISION_PATH = re.compile(r"PROVISION_RUN_DIR|BASH_SOURCE|^lib/|^[^/].*(?<!/usr)/lib/")
 _SUPPORTED = re.compile(r'^SUPPORTED_PLATFORMS="([^"]*)"$', re.MULTILINE)
 
 
@@ -45,6 +55,7 @@ class Script:
     environments: tuple[str, ...]
     image_build: bool
     calls: tuple[str, ...]
+    libraries: tuple[str, ...] = ()  # 相對於 linux/，例如 lib/system.sh；不含 lib/common.sh
 
     @property
     def distro(self) -> str:
@@ -125,6 +136,54 @@ def _calls(file: str, text: str) -> tuple[tuple[str, ...], list[Problem]]:
     return tuple(dict.fromkeys(calls)), problems
 
 
+def _code_lines(text: str) -> list[str]:
+    """去掉整行註解，並接合以反斜線續行的內容。"""
+    lines = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
+    return "\n".join(lines).replace("\\\n", " ").splitlines()
+
+
+def _library_loads(line: str) -> list[str]:
+    """這一行以 . 或 source 載入的 provision 函式檔，保留原本的寫法；系統檔案不算。"""
+    return [word for word in _SOURCE.findall(line) if _PROVISION_PATH.search(re.sub("[\"']", "", word))]
+
+
+def _libraries(root: Path, file: str, text: str) -> tuple[tuple[str, ...], list[Problem]]:
+    """腳本載入的函式檔；lib/common.sh 由 strict-mode 檢查，這裡不列出。"""
+    libraries: list[str] = []
+    problems: list[Problem] = []
+    fetched: set[str] = set()
+
+    def bad(reason: str) -> None:
+        problems.append(Problem(file, "library", reason))
+
+    for line in _code_lines(text):
+        for word in _library_loads(line):
+            if word.replace('"', "").endswith("/lib/common.sh"):
+                continue
+            literal = _LIBRARY.fullmatch(word)
+            if not literal:
+                bad('函式檔必須以 . "$PROVISION_RUN_DIR/lib/<名稱>.sh" 載入，路徑是字面值')
+                continue
+            library = literal[1]
+            libraries.append(library)
+            if not (root / "linux" / library).is_file():
+                bad(f"載入的函式檔不存在：{library}")
+            if library not in fetched:
+                bad(f"載入前沒有先以 run.sh --fetch 取得：{library}")
+        # 載入之後才記下這一行取得的檔案，所以取得必須在更早的一行
+        for arguments in _FETCH.findall(line):
+            fetched |= {argument.strip("\"'") for argument in arguments.split()}
+    return tuple(dict.fromkeys(libraries)), problems
+
+
+def _nested_libraries(root: Path) -> list[Problem]:
+    return [
+        Problem(f"linux/lib/{file.name}", "library", "函式檔不能再載入其他函式檔")
+        for file in sorted((root / "linux" / "lib").glob("*.sh"))
+        if any(map(_library_loads, _code_lines(file.read_text(encoding="utf-8", errors="replace"))))
+    ]
+
+
 def _cycles(scripts: dict[str, Script]) -> list[Problem]:
     return [
         Problem(f"linux/{path}", "call", "串接關係有循環")
@@ -134,7 +193,7 @@ def _cycles(scripts: dict[str, Script]) -> list[Problem]:
 
 
 def scan(root: Path) -> tuple[dict[str, Script], list[Problem]]:
-    """讀取全部腳本；回傳可解析的內容與 declaration、image-build、call 的問題。"""
+    """讀取全部腳本；回傳可解析的內容與 declaration、image-build、call、library 的問題。"""
     scripts: dict[str, Script] = {}
     problems: list[Problem] = []
     for path in script_paths(root):
@@ -144,13 +203,15 @@ def scan(root: Path) -> tuple[dict[str, Script], list[Problem]]:
             problems.append(Problem(file, "declaration", "檔名必須符合 [a-z0-9][a-z0-9-]*"))
         values, found = _declaration(file, text.splitlines())
         calls, call_problems = _calls(file, text)
-        problems += found + call_problems
+        libraries, library_problems = _libraries(root, file, text)
+        problems += found + call_problems + library_problems
         scripts[path] = Script(
             path,
             values.get("summary", ""),
             tuple(values.get("environments", "").split()),
             values.get("image-build") == "yes",
             calls,
+            libraries,
         )
     for path, script in scripts.items():
         for call in script.calls:
@@ -158,7 +219,7 @@ def scan(root: Path) -> tuple[dict[str, Script], list[Problem]]:
                 problems.append(Problem(f"linux/{path}", "call", f"只能串接同一發行版的腳本：{call}"))
             elif call not in scripts:
                 problems.append(Problem(f"linux/{path}", "call", f"串接的腳本不存在：{call}"))
-    return scripts, problems + _cycles(scripts)
+    return scripts, problems + _cycles(scripts) + _nested_libraries(root)
 
 
 def load(root: Path) -> dict[str, Script]:
@@ -185,10 +246,19 @@ def _sha256(file: Path) -> str:
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
+def _case_files(root: Path, path: str) -> set[str]:
+    """這支腳本自己的案例定義與前置腳本中存在的檔案，路徑相對於 repo。"""
+    base = f"cases/linux/{path.removesuffix('.sh')}"
+    return {file for file in (f"{base}.json", f"{base}.setup.sh") if (root / file).is_file()}
+
+
 def fingerprint(root: Path, scripts: dict[str, Script], path: str) -> str:
     """內容指紋；scripts 是 load(root) 的結果。"""
-    files = closure(scripts, path) | {verify_path(path), "run.sh", "lib/common.sh"}
-    lines = [f"{_sha256(root / 'linux' / f)}  linux/{f}\n" for f in sorted(files)]
+    called = closure(scripts, path)
+    files = called | {verify_path(path), "run.sh", "lib/common.sh"}
+    files |= {library for name in called for library in scripts[name].libraries}
+    paths = {f"linux/{file}" for file in files} | _case_files(root, path)
+    lines = [f"{_sha256(root / file)}  {file}\n" for file in sorted(paths)]
     return hashlib.sha256("".join(lines).encode()).hexdigest()
 
 
