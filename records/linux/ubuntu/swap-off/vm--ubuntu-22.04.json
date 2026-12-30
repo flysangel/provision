@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/swap-off.sh",
+  "environment": "vm",
+  "platform": "ubuntu-22.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "b8c0ddb7376c77812c15ebf2ff0613d5607c054bf215ed568038ea1c9bf32d6a",
+  "image": "sha256:3b788f8261b332ecda073aae2d3eed458b54a824479c045a4902bc4861932143",
+  "finished_at": "2026-12-30T04:05:45Z"
+}

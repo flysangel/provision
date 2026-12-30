@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/cloud-init-remove.sh",
+  "environment": "container",
+  "platform": "ubuntu-22.04",
+  "result": "skip",
+  "reason": "腳本沒有宣告支援這個環境",
+  "fingerprint": "feabb3c043fc44153c8a920d649353b04033dd49e6d9813f4ae088276d513af6",
+  "image": "",
+  "finished_at": "2026-12-30T03:53:50Z"
+}

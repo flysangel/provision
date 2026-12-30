@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/locale.sh",
+  "environment": "system-container",
+  "platform": "ubuntu-22.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "181046f0932692e666dcc816c39b61261382366824c2b3f2ef4163ff9952eabb",
+  "image": "4077e266e9ea3af0c28fe7ba0996c90fcdfa0575fb0763114bafba98a04fa73d",
+  "finished_at": "2026-12-30T03:57:14Z"
+}

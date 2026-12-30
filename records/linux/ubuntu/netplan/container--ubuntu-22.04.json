@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/netplan.sh",
+  "environment": "container",
+  "platform": "ubuntu-22.04",
+  "result": "skip",
+  "reason": "腳本沒有宣告支援這個環境",
+  "fingerprint": "5d21885ea3ea16baa31a48c4273d1cf1e33a288ac423476b05cdb4b646622325",
+  "image": "",
+  "finished_at": "2026-12-30T03:54:56Z"
+}

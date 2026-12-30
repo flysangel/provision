@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/base.sh",
+  "environment": "container",
+  "platform": "ubuntu-24.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "e03e12994491f3a45c4db61c160d1050d1d31680c6d3a07025d9c15fbaf559f7",
+  "image": "sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
+  "finished_at": "2026-12-30T03:54:33Z"
+}

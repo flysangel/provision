@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/time.sh",
+  "environment": "system-container",
+  "platform": "ubuntu-26.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "cbb473ed4cc6e76b2daf3697a9b6ef7be59cbdb12296d15da35f111af2b74ee5",
+  "image": "3049c97690ce0efda82ddfa9a26fd3301a8c067e84865d997e53eee8ff1b1eb0",
+  "finished_at": "2026-12-30T04:01:14Z"
+}

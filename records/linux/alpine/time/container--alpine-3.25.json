@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/time.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "c283e6a584b7bf4ca9c61fcfffc4d1ef1a1461b63f5bc11b5bc8f03b105d8573",
+  "image": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+  "finished_at": "2026-12-30T03:56:32Z"
+}

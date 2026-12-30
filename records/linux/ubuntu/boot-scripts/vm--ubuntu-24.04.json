@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/boot-scripts.sh",
+  "environment": "vm",
+  "platform": "ubuntu-24.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "33a3a8d0c23cc7d1db1c710ac92ba6088b6fdd7e19456ff5e283e363c1f4016a",
+  "image": "sha256:ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2",
+  "finished_at": "2026-12-30T03:58:51Z"
+}

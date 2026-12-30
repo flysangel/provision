@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/swap-on.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "skip",
+  "reason": "腳本沒有宣告支援這個環境",
+  "fingerprint": "3f2c8417a4b35cfd554e93a4790bd97d1052a5954e67587064ae6c4daec3acb7",
+  "image": "",
+  "finished_at": "2026-12-30T03:53:20Z"
+}

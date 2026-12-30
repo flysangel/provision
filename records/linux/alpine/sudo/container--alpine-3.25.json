@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/sudo.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "3e43f8782792a9b14af8cf8fc2456753b8e30f09508e25c9da8370354321e96f",
+  "image": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+  "finished_at": "2026-12-30T03:56:21Z"
+}

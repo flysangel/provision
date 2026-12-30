@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/boot-scripts.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "skip",
+  "reason": "腳本沒有宣告支援這個環境",
+  "fingerprint": "b8f63908b2e37565d0c9632ab54830a2ed884c29c6b607cd17abb876a9c1c2c4",
+  "image": "",
+  "finished_at": "2026-12-30T03:52:55Z"
+}

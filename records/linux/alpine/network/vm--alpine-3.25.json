@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/network.sh",
+  "environment": "vm",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "62c96eeb2788232c1bfd1305e3df29a6ad174dcae3aa20c94bc89f22b1075b4f",
+  "image": "sha512:4d63904efaf98fa2ac46b15a5ba5260e961e8638c328705ff410aa7246211d4c68c91b736d2a442b562cf3521ea7428b107a08d97b7de60db2610db8fd5bf641",
+  "finished_at": "2026-12-30T03:54:54Z"
+}

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/swap-on.sh",
+  "environment": "system-container",
+  "platform": "ubuntu-26.04",
+  "result": "skip",
+  "reason": "腳本沒有宣告支援這個環境",
+  "fingerprint": "cf7c23433b40292567351bd2196fc622ff94c7c1c5b027a9aff4669239f455b7",
+  "image": "",
+  "finished_at": "2026-12-30T03:59:35Z"
+}

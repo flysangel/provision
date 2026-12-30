@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/swap-off.sh",
+  "environment": "container",
+  "platform": "ubuntu-24.04",
+  "result": "skip",
+  "reason": "腳本沒有宣告支援這個環境",
+  "fingerprint": "b8c0ddb7376c77812c15ebf2ff0613d5607c054bf215ed568038ea1c9bf32d6a",
+  "image": "",
+  "finished_at": "2026-12-30T03:56:13Z"
+}
