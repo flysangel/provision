@@ -12,7 +12,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests import support
 from tools import windows_image, windows_scripts
 from tools.environments import CreateFailed, Timeout, windows_vm
 from tools.scripts import ROOT
@@ -66,7 +65,7 @@ class FakeMachine:
         self.test.events.append("close")
 
 
-@support.posix_only
+@unittest.skipUnless(os.name == "posix", "需要 POSIX 的檔案權限、st_blocks 與符號連結")
 class WindowsImageTest(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()

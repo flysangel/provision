@@ -151,8 +151,8 @@
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T033 [P] 在 `README.md` 加上 Windows 腳本的取用、整批、選單、還原、限制（research.md R5、R7、R8、R9）與「實機驗證尚未完成，還不能發佈」
-- [ ] T034 [P] 檢查 `tests/` 的既有測試，依賴 POSIX 的部分在 Windows 以寫明原因的 skip 標示，不改變在 Linux 執行的內容（research.md R12「測試的分工」；`tests/test_*.py`）
+- [X] T033 [P] 在 `README.md` 加上 Windows 腳本的取用、整批、選單、還原、限制（research.md R5、R7、R8、R9）與「實機驗證尚未完成，還不能發佈」
+- [X] T034 [P] 檢查 `tests/` 的既有測試，依賴 POSIX 的部分在 Windows 以寫明原因的 skip 標示，不改變在 Linux 執行的內容（research.md R12「測試的分工」；`tests/test_*.py`）
 - [ ] T035 依 `quickstart.md` 第 1 節執行單元測試、`check`、`selftest`，修正 `windows/`、`cases/windows/`、`tools/`、`tests/` 未通過的項目；確認 `linux/` 沒有改動、Linux 紀錄仍有效；把 FR-018 的違規案例結果與仍待確認的事寫回 `specs/006-windows-system-settings/research.md`
 
 ---
