@@ -23,7 +23,10 @@
 1. **Given** 全新的 Alpine 與 Ubuntu，**When** 用同一版 provision 安裝 Node.js，**Then** 兩邊是同一個長期支援主版，
    npm 可用，且不顯示 fund 與 audit 訊息。
 2. **Given** 沒有 Node.js 的機器，**When** 安裝 Gemini CLI，**Then** 自動補齊 Node.js，並安裝這一版 provision 固定的 Gemini CLI 版本。
-3. **Given** 全新的機器，**When** 安裝 OpenJDK 11、OpenJDK 8、MinIO Client 或 go-task，**Then** 該工具可執行；go-task 另有 bash 補全。
+3. **Given** 全新的機器，**When** 安裝 OpenJDK 11、OpenJDK 8 或 go-task，**Then** 該工具可執行；go-task 另有 bash 補全。
+4. **Given** 已安裝其中一版 OpenJDK 的機器，**When** 安裝另一版，**Then** 兩版都可執行，預設的 `java` 不變，輸出說明目前的預設。
+5. **Given** 正在建置 Alpine 映像，**When** 安裝 go-task，**Then** 工具與補全已就位，整體回報成功。
+6. **Given** 全新的 Alpine 與 Ubuntu，**When** 用同一版 provision 安裝 go-task 與 Gemini CLI，**Then** 兩邊的版本相同。
 
 ---
 
@@ -38,8 +41,10 @@
 **Acceptance Scenarios**:
 
 1. **Given** 全新的 Ubuntu，**When** 安裝 Go，**Then** 任何使用者重新登入後都能直接執行 Go。
-2. **Given** 全新的 Ubuntu，**When** 安裝 Python 3，**Then** `python` 與 `pip` 可用，並具備編譯 C 擴充所需的套件與全系統 pip 設定。
-3. **Given** 全新的 Ubuntu，**When** 安裝 Hadoop 建置工具，**Then** 編譯所需的工具與開發函式庫（含 maven、ant）都已安裝。
+2. **Given** 全新的 Ubuntu，**When** 安裝 Python 3，**Then** `python` 與 `pip` 在任何 shell 都能執行，全系統 pip 設定已就位，
+   且在虛擬環境中可安裝含 C 擴充的套件。
+3. **Given** 全新的 Ubuntu，**When** 安裝 Hadoop 建置工具，**Then** 編譯所需的工具與開發函式庫（含 maven、ant）都已依清單安裝。
+4. **Given** 已安裝 Python 3 的 Ubuntu，**When** 在虛擬環境以外以 pip 安裝套件，**Then** 被拒絕，系統的 Python 套件不變。
 
 ---
 
@@ -55,13 +60,15 @@
 
 1. **Given** 已有別的版本，**When** 執行，**Then** 換成目標版本，輸出寫明原本的版本，且不留下備份。
 2. **Given** 已是目標版本，**When** 執行，**Then** 標明「略過」，不更動任何檔案。
+3. **Given** 下載的檔案與校驗碼不符，**When** 安裝，**Then** 停止並回報失敗，原有的安裝不變。
 
 ### Edge Cases
 
 - 下載的檔案與校驗碼不符：停止並回報失敗，原有的安裝不變。
 - 呼叫端嘗試指定工具版本：不支援；要換版本就換 provision 的版本。
 - 在 Alpine 執行只有 Ubuntu 提供的項目：在改動系統之前就拒絕。
-- 重跑 Python 3 或 Go 的設定：別名與路徑不重複加入。
+- 重跑 Python 3 或 Go 的設定：命令與路徑不重複加入。
+- 已有別的主版的 Node.js：換成目標主版並寫明原本的版本。
 
 ## Requirements *(mandatory)*
 
@@ -72,21 +79,30 @@
 - **FR-001**: 系統 MUST 能在 Alpine 與 Ubuntu 上安裝 Node.js 與 npm，並關閉 npm 的 fund 與 audit 訊息。
 - **FR-002**: Alpine 與 Ubuntu MUST 使用同一個 Node.js 長期支援主版；小版本可以跟隨套件庫。
 - **FR-003**: 系統 MUST 能在 Alpine 與 Ubuntu 上安裝 Gemini CLI，版本固定在這一版 provision 驗證過的版本，並自動補齊 Node.js。
-- **FR-004**: 系統 MUST 能在 Alpine 與 Ubuntu 上安裝 OpenJDK 11 與 OpenJDK 8。
-- **FR-005**: 系統 MUST 能在 Alpine 與 Ubuntu 上安裝 MinIO Client。
-- **FR-006**: 系統 MUST 能在 Alpine 與 Ubuntu 上安裝 go-task 與它的 bash 補全。
+  MUST 比對校驗碼；以 npm 安裝時，相依套件的版本也 MUST 固定。
+- **FR-004**: 系統 MUST 能在 Alpine 與 Ubuntu 上安裝 OpenJDK 11 與 OpenJDK 8，兩版 MUST 可並存。
+  主機沒有預設的 `java` 時使用這次安裝的版本；已有預設時 MUST NOT 更動，並說明目前的預設。
+- **FR-005**: 系統 MUST 能在 Alpine 與 Ubuntu 上安裝 go-task 與它的 bash 補全。
 
 **只有 Ubuntu**
 
-- **FR-007**: 系統 MUST 能安裝 Go，並讓所有使用者登入後都能直接使用。
-- **FR-008**: 系統 MUST 能安裝 Python 3、pip 與編譯 C 擴充所需的套件，並提供 `python`、`pip` 別名與全系統 pip 設定。
-- **FR-009**: 系統 MUST 能安裝編譯 Hadoop 原生程式碼所需的建置工具與開發函式庫，包含 maven 與 ant。
+- **FR-006**: 系統 MUST 能安裝 Go，並讓所有使用者登入後都能直接使用。
+- **FR-007**: 系統 MUST 能安裝 Python 3、pip 與編譯 C 擴充所需的套件，並提供 `python`、`pip` 命令與全系統 pip 設定。
+  - `python` 與 `pip` MUST 在任何 shell 都能執行，不只是互動 shell 的別名。
+  - 全系統 pip 設定指連線逾時與套件索引網址。
+  - MUST 保留系統 Python 的套件保護，不允許直接安裝到系統；MUST 提供建立虛擬環境所需的套件。
+- **FR-008**: 系統 MUST 能安裝編譯 Hadoop 原生程式碼所需的建置工具與開發函式庫，包含 maven 與 ant。
+  套件清單由 plan 列出，驗證時逐項確認。
 
 **版本**
 
-- **FR-010**: 固定版本的工具 MUST 只在一處定版本，Alpine 與 Ubuntu MUST 安裝同一版，呼叫端 MUST NOT 覆寫。
-- **FR-011**: 已是目標版本時 MUST 標明「略過」；是別的版本時 MUST 換成目標版本並寫明原本的版本，不留備份。
-- **FR-012**: 直接下載的檔案 MUST 固定版本並比對校驗碼，比對通過前 MUST NOT 更動原有的安裝。
+- **FR-009**: 固定版本的工具 MUST 只在一處定版本，Alpine 與 Ubuntu MUST 安裝同一版，呼叫端 MUST NOT 覆寫。
+- **FR-010**: 已是目標版本時 MUST 標明「略過」；是別的版本時 MUST 換成目標版本並寫明原本的版本，不留備份。
+- **FR-011**: 直接下載的檔案 MUST 固定版本並比對校驗碼，比對通過前 MUST NOT 更動原有的安裝。
+
+**不包含**
+
+- MinIO Client：上游已封存，不再有安全更新。
 
 ## Success Criteria *(mandatory)*
 
@@ -101,6 +117,7 @@
 
 - 依賴 `specs/001-access-release-verify`（取用、版本、實測方式）與 `specs/002-linux-system-settings`（基礎系統與套件來源）；
   與 `specs/003-linux-container-k8s` 互不依賴。
-- Node.js 的主版在實作時決定，選當時仍在主要支援期內的長期支援版本。
+- Node.js 的主版 MUST 是 Alpine 穩定版套件庫提供的主版，且仍在主要支援期內的長期支援版本。
 - OpenJDK、Python 3 與 Hadoop 建置工具由套件庫安裝，版本跟隨套件庫。
-- 沒有延後決定的項目，也沒有專屬於這個功能、要留給 plan 的項目。
+- 留給 plan 的項目：Node.js 主版、Hadoop 建置套件清單、第三方套件庫的簽章金鑰。
+- 沒有延後決定的項目。
