@@ -213,3 +213,8 @@ US5：T032 + T033
 - push 後在 GitHub Actions 確認離線檢查、自我檢查與單元測試通過。
 - 合併到 `main` 後執行 `release <版本> --dry-run` 核對，再決定是否發佈。
 - 下游 `images`、`infra` 改用新的腳本名稱與 `infra` 的首次開機寫法（research.md R3、R14）。
+
+## Phase 9: Convergence
+
+- [ ] T038 CRITICAL：沒有做事時改為回報「略過」，不回報「成功」：`linux/alpine/ssh.sh`、`linux/ubuntu/ssh.sh`（需要時含 `linux/lib/ssh.sh`）、`linux/ubuntu/boot-scripts.sh`，以及 `linux/alpine/network.sh`、`linux/ubuntu/network.sh` 沒有服務管理程式時的路徑，目前重跑且沒有任何改動仍固定印出「成功：」；依設定檔、金鑰、帳號與服務是否有改動決定結果，並在對應的 `.verify.sh` 確認第二次執行標明「略過」且沒有「成功：」 per Constitution VIII (contradicts)
+- [ ] T039 在 `linux/alpine/base.sh`、`linux/ubuntu/base.sh` 沒有服務管理程式時標明「略過」產生 SSH 金鑰，並在 `linux/alpine/base.verify.sh`、`linux/ubuntu/base.verify.sh` 的容器環境確認這一行，且沒有主機金鑰與使用者金鑰（T029 列出的 US3-3 目前沒有被 `base` 的案例驗證）；完成 T038 與本項後，重測內容指紋改變的腳本（含串接它們的 `baseline.sh`）並 commit 工具產生的 `records/linux/` per US3/AC3 (partial)
