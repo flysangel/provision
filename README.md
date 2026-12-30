@@ -313,6 +313,39 @@ sh run.sh -v 0.1.0 ubuntu/kubectl.sh
 | 系統容器中已有 Podman 時的 `kind.sh` | 同上 |
 | `podman.sh`、`kubernetes.sh` | 串接 `swap-off.sh` 與 `network.sh`，會停用 swap 與 IPv6（swap 只在 VM 與實體機停用） |
 
+## 開發工具
+
+下列腳本以 root 執行，不接受參數；Alpine 把路徑的 `ubuntu/` 改為 `alpine/`。
+
+```sh
+sh run.sh -v 0.1.0 ubuntu/nodejs.sh
+```
+
+| 名稱 | 發行版 | 內容 |
+|---|---|---|
+| `nodejs.sh` | Ubuntu、Alpine | Node.js 與 npm，並關閉 npm 的 fund 與 audit 訊息 |
+| `gemini-cli.sh` | Ubuntu、Alpine | Gemini CLI；串接 `nodejs.sh` |
+| `openjdk-11.sh` | Ubuntu、Alpine | OpenJDK 11，不更動既有的預設 `java` |
+| `openjdk-8.sh` | Ubuntu、Alpine | OpenJDK 8，不更動既有的預設 `java` |
+| `go-task.sh` | Ubuntu、Alpine | go-task（命令是 `task`）與 bash 補全；可供映像建置使用 |
+| `go.sh` | Ubuntu | Go，並設定所有使用者的 `PATH` |
+| `python3.sh` | Ubuntu | Python 3、pip、虛擬環境與編譯 C 擴充所需的套件 |
+| `hadoop-build.sh` | Ubuntu | 編譯 Hadoop 原生程式碼的工具與函式庫；串接 `openjdk-8.sh` |
+
+- 版本不能指定；要換版本就換 provision 的版本。
+- go-task、Gemini CLI 與 Go 的版本固定，見 [`linux/lib/dev-tools.sh`](linux/lib/dev-tools.sh)。重跑時已是同一版就略過，是別的版本就換掉，不留備份。
+- Node.js 是別的主版時會更換。`PATH` 中先找到別處的 `node`，或其他來源檔已有同一個 NodeSource 套件來源時，`nodejs.sh` 在改動系統前停止。
+- `go.sh` 寫入的 `PATH` 設定在重新登入後生效。
+
+### 使用上的限制
+
+- **預設的 java**：保留既有預設時會把它固定。要改用另一版時，Ubuntu 用 `update-alternatives --config java`；
+  Alpine 修改 `/usr/lib/jvm/forced-jvm` 的連結後執行 `apk fix --reinstall java-common`。
+- **Hadoop**：預設的 `java` 不是 8 時，編譯前設定 `JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64`。
+  22.04 的 Protocol Buffers 比 Hadoop 3.4.2 要求的舊，見 [research.md](specs/004-linux-dev-tools/research.md) R9。
+- **pip**：在虛擬環境以外安裝套件會被拒絕。22.04 的 `pip download` 也需要虛擬環境。
+- **Gemini CLI**：不會自動更新；登入與金鑰由使用者自己處理，腳本不寫入任何憑證。
+
 ## 腳本
 
 現有腳本見[腳本清單](docs/scripts.md)。
