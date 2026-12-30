@@ -175,7 +175,7 @@
 
 **不包含**
 
-- 以修改 `termsrv.dll` 開放多人同時遠端桌面的功能（`RDPMultiSession`）及其還原；旗標、選單與離線結構檢查 MUST NOT 列出它。
+- 改寫磁碟上的 `termsrv.dll` 以開放多人同時遠端桌面的功能（`RDPMultiSession`）及其還原；旗標、選單與離線結構檢查 MUST NOT 列出它。
 - 禁用網址形狀的檢查。
 - Server Core；沒有圖形介面的情境以 SSH 工作階段驗證。
 - 帳號、遠端桌面與登入時的使用者設定（屬於 Windows 帳號、遠端桌面與登入設定）。
