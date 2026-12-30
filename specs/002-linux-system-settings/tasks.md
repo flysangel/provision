@@ -83,8 +83,8 @@
 - [X] T008 [P] 在 `tools/judge.py` 依 `contracts/test-cases.md`「流程」「提供給前置與驗證腳本的變數」「比較映像」實作案例判定：每個案例全新環境與自己的時限、`platforms` 過濾、隨機值、全部案例都執行、每案一行結果與總結；沒有案例時流程與 001 相同。更新 `tools/__main__.py` 的 `--timeout` 說明；測試寫在 `tests/test_judge.py`（US5-1、US5-2）
 - [X] T009 [P] 在 `tools/check.py` 增加 `library` 與 `cases` 規則，並讓 `syntax`、`lint`、`format` 檢查 `cases/` 的前置腳本（`contracts/scripts.md`「共用函式檔」）；測試寫在 `tests/test_check.py`
 - [X] T010 執行單元測試、`check`、`selftest`，修正 `tools/` 與 `tests/` 的整合問題；沒有案例時的行為 MUST 與 001 相同
-- [ ] T011 在 repo 之外的暫時複本為 `demo-base.sh` 加上含帶入值、重開機、console 與 SSH 登入、比較映像的暫時案例，在三個實測層實際執行，修正 `tools/environments/`、`tools/judge.py` 與對應的 `tests/test_env_*.py`；暫時案例與紀錄不進 repo
-- [ ] T012 在新檔 `linux/lib/system.sh` 實作「共同約定」列出的函式：環境判斷依 `data-model.md`「執行環境」與 research.md R1，值的規則依 `data-model.md` 帶入的值.PROVISION_TIMEZONE、帶入的值.PROVISION_NTP_SERVER、帶入的值.PROVISION_APT_MIRROR、帶入的值.PROVISION_DNS、帶入的值.PROVISION_WAIT_TIMEOUT，套件安裝依 R5；測試寫在新檔 `tests/test_system_lib.py`（含四種環境的判斷）
+- [X] T011 在 repo 之外的暫時複本為 `demo-base.sh` 加上含帶入值、重開機、console 與 SSH 登入、比較映像的暫時案例，在三個實測層實際執行，修正 `tools/environments/`、`tools/judge.py` 與對應的 `tests/test_env_*.py`；暫時案例與紀錄不進 repo
+- [X] T012 在新檔 `linux/lib/system.sh` 實作「共同約定」列出的函式：環境判斷依 `data-model.md`「執行環境」與 research.md R1，值的規則依 `data-model.md` 帶入的值.PROVISION_TIMEZONE、帶入的值.PROVISION_NTP_SERVER、帶入的值.PROVISION_APT_MIRROR、帶入的值.PROVISION_DNS、帶入的值.PROVISION_WAIT_TIMEOUT，套件安裝依 R5；測試寫在新檔 `tests/test_system_lib.py`（含四種環境的判斷）
 
 **Checkpoint**: 單元測試、`check`、`selftest` 通過；001 的紀錄仍有效。
 
