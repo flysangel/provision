@@ -226,7 +226,20 @@
 - **推送時**: `check.yml` 增加 `windows` 工作，在 GitHub 的 Windows 執行環境（固定為 `windows-2025`）跑 `windows-syntax` 與 `plan.md` 的測試指令。
 - **Rationale**: 對應 FR-018 的四項要求。結構與語法分開，維護者在 Linux 仍能檢查大部分內容。
 - **測試的分工**: 需要 PowerShell 5.1 的單元測試在 Linux 標為 skip，在 Windows 一定執行。其他測試若在 Windows 失敗，要修正或標明原因，不從指令排除。
-- **待確認**: FR-018 本身標為待確認，要在實作後以違規案例驗證。既有測試沒有在 Windows 執行環境跑過。
+- **FR-018 的驗證結果**（2026-12-31，在 Linux 執行）: 正確的 repo 沒有問題；下列違規案例都被回報，並指出檔案或項目。
+  案例在 `tests/test_windows_check.py`，另由 `tests/test_check.py` 確認已接到 `tools check`。
+
+  | 規則 | 已驗證會被回報的違規 |
+  |---|---|
+  | `windows-items` | 旗標、選單、腳本、驗證腳本、案例檔各缺一項；項目只出現在旗標；入口出現在旗標或選單；旗標不是 `true`；檔案損壞；`openssh` 排在 `windows-update` 之後 |
+  | `windows-encoding` | 沒有 BOM、多個 BOM、不是 UTF-8、含 CR |
+  | `windows-header`、`windows-common` | 缺少嚴格模式；共用區段不同、缺少，或原稿不正確 |
+  | `windows-forbidden` | 等待輸入、開啟視窗、重開機的寫法；檔名或內容含 `RDPMultiSession` |
+  | `windows-platforms`、`binary`、`cases` | 兩份支援清單不同；執行檔的副檔名與開頭；案例檔的問題 |
+
+  所以在這個 repo，離線結構檢查可以當成事實。它不檢查 PowerShell 語法，也不證明設定有效；spec 的標記由維護者決定是否更新。
+- **`docs/scripts.md`**: Windows 的資料有問題而算不出清單時，不回報 `index`，由其他規則回報原因，避免同一件事出現兩次。
+- **待確認**: `windows-syntax`、需要 5.1 的單元測試與既有測試都沒有在 Windows 執行環境跑過，推送後才會第一次執行。
 - **Alternatives considered**: 在 Linux 安裝 PowerShell 7 檢查語法（版本不同，FR-018 指定 5.1）；PSScriptAnalyzer（spec 沒有要求，且是第三方模組）。
 
 ## R13. 指紋、紀錄與實測判定
@@ -256,12 +269,21 @@
 - **Decision**: `provision.ps1 download` 在目前目錄建立 `provision-windows/`，內容是 `windows/` 的發佈檔案、`SHA256SUMS` 與 `VERSION`。
   舊複本的規則、暫存後替換與結束碼與 Linux 相同。
 - **旗標**: `flags.json`。使用者修改旗標後會視為有修改，再次下載時停止並列出，這正是 US3-9 要求的行為。不想改檔案時可用 `-Only`。
-- **直接執行單支 `provision.ps1`**: 沒有整包時，先把該版的整包取到暫存目錄再執行，結束後刪除。
+- **直接執行單支 `provision.ps1`**: 沒有整包時，只把該版的 `flags.json`、`menu.json` 與要執行的項目腳本取到暫存目錄再執行，結束後刪除。
 - **在整包內執行 `download`**: 沒有 `-Version` 時沿用該包的版本，與 Linux 相同；要換成最新版時在整包外執行。
 - **Rationale**: 只用 JSON，PowerShell 5.1 與 Python 標準函式庫都能直接讀取。
 - **Alternatives considered**: 壓縮檔（要另外產生附件與校驗）；`.psd1`（Python 無法直接讀）。
 
 ## 仍要實機確認的事
+
+到 2026-12-31 為止，沒有執行過任何 Windows 上的驗證：PowerShell 5.1 的語法與單元測試、無人安裝、代理程式、每項設定與還原都是。
+
+另外要確認的事：
+
+- 應答檔使用的語系（`en-US`）與映像名稱是否與 ISO 相符，以及評估版不填金鑰能否全自動完成安裝與第一次登入。
+- `tls`、`system-tweaks`、`power`、`openssh` 記錄遺失時的預設值。量測前，這四項會在改動前以失敗停止，`record-lost` 案例因此預期失敗。
+- 重開機使用的 `shutdown /r` 沒有加 `/f`；有程式不肯結束時，會不會等不到重開機。
+- `tools/windows_image.py` 的 40 GiB 與 4 小時、`test windows-vm` 的 7200 秒是否足夠。
 
 上面標「待確認」的項目都要在管理者同意並備妥映像後確認，結果寫回本檔。在那之前可以完成腳本、工具、離線檢查與單元測試，
 但沒有通過紀錄就不能發佈（FR-020），也不能宣稱設定有效。

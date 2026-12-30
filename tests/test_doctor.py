@@ -11,7 +11,7 @@ from unittest import mock
 
 from tests import support
 from tools import doctor
-from tools.environments import vm
+from tools.environments import vm, windows_vm
 
 VERSIONS = {
     "git": "git version 2.43.0",
@@ -48,7 +48,7 @@ class DoctorTest(unittest.TestCase):
         for patcher in (
             mock.patch.dict(os.environ, {"PATH": str(self.bin)}),
             mock.patch.object(vm, "KVM", str(kvm)),
-            *(mock.patch.object(doctor, name, str(path)) for name, path in self.firmware.items()),
+            mock.patch.object(windows_vm, "OVMF", [tuple(self.firmware.values())]),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
