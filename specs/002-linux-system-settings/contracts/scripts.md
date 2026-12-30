@@ -69,7 +69,8 @@ sudo --preserve-env=PROVISION_BIGRED_PASSWORD sh run.sh -v <版本> ubuntu/basel
 
 ## `infra` 首次開機
 
-`baseline.sh` 與 `cloud-init-remove.sh` 會等 cloud-init 結束，所以 MUST NOT 直接在 `runcmd` 內執行；直接執行時會立即失敗並說明。
+Ubuntu 的 `baseline.sh` 與 `cloud-init-remove.sh` 會等 cloud-init 結束，所以 MUST NOT 直接在 `runcmd` 內執行；直接執行時會立即失敗並說明。
+Alpine 的 `baseline.sh` 不處理 cloud-init，也不等它結束，所以可直接在 `runcmd` 內執行。
 改為另開服務，密碼以只有 root 可讀的檔案傳入：
 
 ```yaml

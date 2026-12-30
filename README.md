@@ -139,6 +139,110 @@ sh run.sh -v 0.1.0 download ubuntu --force
 
 下載或替換失敗時，原有的目錄維持原狀。
 
+## 系統設定
+
+### 一鍵基準
+
+以 root 執行，把主機一次設定到可用的狀態：常用工具、`bigred` 使用者、網路、校時、SSH 與 sudo 等。
+
+```sh
+sh run.sh -v 0.1.0 ubuntu/baseline.sh
+sh run.sh -v 0.1.0 alpine/baseline.sh
+```
+
+- 可重複執行；中途失敗時，排除原因後重跑即可。
+- 會停用 swap。需要 swap 時，完成後另外執行 `swap-on.sh`。
+- 會鎖定 root 密碼並禁止 root 以 SSH 登入，之後以 `bigred` 或其他可使用 sudo 的帳號管理。
+- Ubuntu 會移除 cloud-init，首次開機時的寫法見[下文](#首次開機infra)。
+
+每個項目也可單獨執行，例如 `ubuntu/time.sh`，見[腳本清單](docs/scripts.md)。
+
+腳本會判斷執行環境（沒有服務管理程式的容器、系統容器、VM、實體機），不適用的步驟印出 `略過：` 與原因後繼續。
+
+### 帶入值
+
+只接受環境變數；有任何命令列參數時會停止。值不合規則時，會在改動系統前停止。
+
+| 環境變數 | 預設值 | 規則 |
+|---|---|---|
+| `PROVISION_BIGRED_PASSWORD` | `bigred`（只在建立帳號時使用） | 不得為空或含換行 |
+| `PROVISION_TIMEZONE` | `Asia/Taipei` | `/usr/share/zoneinfo` 內的檔案，不得含 `..` 或以 `/` 開頭 |
+| `PROVISION_NTP_SERVER` | `tock.stdtime.gov.tw` | 一個主機名稱或 IP |
+| `PROVISION_APT_MIRROR` | `http://free.nchc.org.tw/ubuntu/` | 只用於 Ubuntu；`http://` 或 `https://` 開頭，不含空白 |
+| `PROVISION_DNS` | `168.95.1.1 8.8.8.8` | 只用於 Alpine；以空白分隔的 IP，或 `dhcp` |
+| `PROVISION_WAIT_TIMEOUT` | `600` | 等待 cloud-init 與套件管理的總秒數，正整數 |
+
+密碼以外的變數為空字串時，視為沒有指定。
+
+### `bigred` 的密碼
+
+> **預設密碼 `bigred` 是公開的。** 建立帳號時 SHOULD 帶入自己的密碼，否則 MUST 儘快更改。
+
+仍是預設密碼時，腳本輸出的最後一行與每次互動登入 `bigred` 都會提醒。以 `bigred` 登入後執行 `passwd` 更改，提醒就會消失。
+帳號已存在時，沒有帶入密碼就不會改動密碼。
+
+以一般使用者執行時，先 `export` 再用 `--preserve-env` 傳入：
+
+```sh
+read -rs PROVISION_BIGRED_PASSWORD && export PROVISION_BIGRED_PASSWORD
+sudo --preserve-env=PROVISION_BIGRED_PASSWORD sh run.sh -v 0.1.0 ubuntu/baseline.sh
+```
+
+已在 root shell 時，第一行相同，第二行不需要 `sudo`。MUST NOT 寫成 `sudo 變數=值 ...`，密碼會出現在行程清單。
+
+### 建置映像（`images`）
+
+`baseline.sh` 不供映像建置使用，改為逐支執行。Alpine 沒有 `locale`：
+
+```dockerfile
+ADD https://github.com/flysangel/provision/releases/download/v0.1.0/run.sh /tmp/run.sh
+RUN for name in base bigred time locale ssh sudo; do \
+      sh /tmp/run.sh -v 0.1.0 "ubuntu/$name.sh" || exit 1; \
+    done && rm /tmp/run.sh
+```
+
+映像內不含 SSH 金鑰。使用 SSH 的映像 MUST 在容器第一次啟動時、sshd 啟動之前，以 root 執行下列指令；它不需網路，也不覆寫既有金鑰：
+
+```sh
+/usr/local/sbin/provision-ssh-keys
+```
+
+密碼 MUST NOT 以 `ENV` 或 `ARG` 帶入，因為會留在映像的歷史紀錄。改用 secret，並在同一個 `RUN` 內讀入變數；上例的 `RUN` 改為：
+
+```dockerfile
+RUN --mount=type=secret,id=bigred_password,required=true \
+    export PROVISION_BIGRED_PASSWORD="$(cat /run/secrets/bigred_password)" && \
+    for name in base bigred time locale ssh sudo; do \
+      sh /tmp/run.sh -v 0.1.0 "ubuntu/$name.sh" || exit 1; \
+    done && rm /tmp/run.sh
+```
+
+建置時以 `--secret id=bigred_password,src=<密碼檔>` 提供。
+
+### 首次開機（`infra`）
+
+先由 `infra` 建立 `/root/provision.env`，內容是 `PROVISION_BIGRED_PASSWORD=<值>`，權限 MUST 為 0600，用完由 `infra` 刪除。
+
+Ubuntu 的 `baseline.sh` 與 `cloud-init-remove.sh` 會等 cloud-init 結束，而 `runcmd` 本身就是 cloud-init 的一部分，
+所以直接在 `runcmd` 內執行會立即失敗。改以 `systemd-run` 另開服務：
+
+```yaml
+runcmd:
+  - curl -fsSL -o /root/run.sh https://github.com/flysangel/provision/releases/download/v0.1.0/run.sh
+  - [systemd-run, --no-block, --unit=provision-baseline,
+     --property=EnvironmentFile=/root/provision.env, sh, /root/run.sh, -v, "0.1.0", ubuntu/baseline.sh]
+```
+
+`runcmd` 不會等它完成；結果以 `systemctl status provision-baseline` 或 `journalctl -u provision-baseline` 查看。
+
+Alpine 的 `baseline.sh` 不等 cloud-init，可直接在 `runcmd` 內執行：
+
+```yaml
+runcmd:
+  - wget -O /root/run.sh https://github.com/flysangel/provision/releases/download/v0.1.0/run.sh
+  - export PROVISION_BIGRED_PASSWORD="$(cut -d= -f2- /root/provision.env)" && sh /root/run.sh -v 0.1.0 alpine/baseline.sh
+```
+
 ## 腳本
 
 現有腳本見[腳本清單](docs/scripts.md)。
@@ -174,7 +278,8 @@ uv run python -m tools check
 
 - `<環境>` 是 `container`、`system-container` 或 `vm`。
 - `--script` 的路徑例如 `ubuntu/demo-base.sh`；沒有指定時測全部腳本。
-- `--timeout` 是每支腳本在每個系統版本的總時限（含建立環境），預設容器 600 秒、系統容器 900 秒、VM 1800 秒。
+- `--timeout` 是每支腳本在每個系統版本的總時限（含建立環境），預設容器 600 秒、系統容器 900 秒、VM 1800 秒；有案例定義的腳本則是每個案例的時限。
+- 案例定義放在 `cases/linux/<發行版>/`：`<名稱>.json` 與選用的前置腳本 `<名稱>.setup.sh`，格式見[實測案例](specs/002-linux-system-settings/contracts/test-cases.md)。不會發佈。
 - 實測結果寫入 `records/`。紀錄只由 `test`（含 `verify`）產生，MUST NOT 手動建立或修改。
 
 單元測試：
@@ -192,7 +297,11 @@ uv run python -m unittest discover -s tests -t .
    uv run python -m tools check
    ```
 
-3. 實測受影響的腳本（有改動的腳本，以及直接或間接串接它的腳本；改到 `run.sh` 或 `lib/common.sh` 時是全部腳本）。
+3. 實測受影響的腳本：
+   - 有改動的腳本，以及直接或間接串接它的腳本。
+   - 改到 `run.sh` 或 `lib/common.sh` 時是全部腳本；改到其他 `lib/` 檔案時，是載入它的腳本，以及直接或間接串接那些腳本的腳本。
+   - 改到案例定義或前置腳本時，是該案例的腳本。
+
    執行 `verify` 測全部，或用 `test` 逐層測指定腳本；腳本宣告的每種環境都要通過：
 
    ```sh
