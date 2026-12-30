@@ -141,7 +141,7 @@ US3-1、US3-3 到 US3-5、SC-004、SC-005）。
 
 - [X] T027 [P] 在 `README.md` 加上容器與 Kubernetes 腳本的用法、指定節點次版本的方式，以及 `contracts/scripts.md`「環境的限制」
 - [X] T028 依 `quickstart.md` 第 4 節在 Ubuntu 與 Alpine 容器接續執行供映像建置的四支腳本，修正 `linux/` 內未通過的腳本或函式檔
-- [ ] T029 依 `quickstart.md` 第 1 節執行單元測試、`check`、`selftest`，修正 `linux/`、`cases/`、`tools/`、`tests/` 未通過的項目；索引過期時重新產生 `linux/alpine/index.tsv`、`linux/ubuntu/index.tsv`、`docs/scripts.md`
+- [X] T029 依 `quickstart.md` 第 1 節執行單元測試、`check`、`selftest`，修正 `linux/`、`cases/`、`tools/`、`tests/` 未通過的項目；索引過期時重新產生 `linux/alpine/index.tsv`、`linux/ubuntu/index.tsv`、`docs/scripts.md`
 - [ ] T030 依 `quickstart.md` 第 6 節執行 `uv run python -m tools verify`（可用 `test --script` 分批）與 `affected`，修正失敗的項目後重測，確認 001 與 002 的腳本沒有失效，commit `records/linux/` 中由工具產生的紀錄（MUST NOT 手動修改）
 
 ---
