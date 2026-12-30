@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/alpine/go-task.sh",
+  "environment": "container",
+  "platform": "alpine-3.25",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "ac00e31308b641d047519329a83e5df9c1fe2a8750513e2beae8a4eb11f500cf",
+  "image": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+  "finished_at": "2026-12-30T11:03:02Z"
+}

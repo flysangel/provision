@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/go-task.sh",
+  "environment": "system-container",
+  "platform": "ubuntu-24.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "221c98af46a551398444fae53bb2c14813b5d24d2ee7a6bb67c2e90757fb4eb0",
+  "image": "4040e0b4c1f5ed81fb964de657ca27f153efe5e6d62c7e044da360cd190f7a27",
+  "finished_at": "2026-12-30T11:10:06Z"
+}

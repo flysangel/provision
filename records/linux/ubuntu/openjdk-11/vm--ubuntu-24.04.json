@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/openjdk-11.sh",
+  "environment": "vm",
+  "platform": "ubuntu-24.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "f2d30c7dc796e62c782ab02fe26bb389f4d86fa75b223e8ab073727a35a21bad",
+  "image": "sha256:ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2",
+  "finished_at": "2026-12-30T10:34:06Z"
+}

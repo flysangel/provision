@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/nodejs.sh",
+  "environment": "system-container",
+  "platform": "ubuntu-24.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "6f17fed01280b85b46d79c16e3d75c57472c06bc2e95b400dac39e337a7c8d7f",
+  "image": "4040e0b4c1f5ed81fb964de657ca27f153efe5e6d62c7e044da360cd190f7a27",
+  "finished_at": "2026-12-30T10:27:42Z"
+}

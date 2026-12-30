@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "linux/ubuntu/gemini-cli.sh",
+  "environment": "container",
+  "platform": "ubuntu-24.04",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "0234508366fa4cc950b5eca258d62fcd0653e4366292563a6b8ae6c30c36bba5",
+  "image": "sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
+  "finished_at": "2026-12-30T11:06:33Z"
+}
