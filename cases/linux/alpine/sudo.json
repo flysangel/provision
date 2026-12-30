@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "admin",
+      "environments": ["container", "system-container", "vm"],
+      "setup": true
+    },
+    {
+      "name": "no-admin",
+      "environments": ["container"],
+      "setup": true,
+      "expect": "failure"
+    }
+  ]
+}

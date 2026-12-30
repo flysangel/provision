@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "dhcp",
+      "environments": ["vm"],
+      "setup": true,
+      "reboot": true
+    },
+    {
+      "name": "static",
+      "environments": ["vm"],
+      "setup": true
+    }
+  ]
+}

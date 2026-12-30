@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "wait",
+      "environments": ["vm"],
+      "setup": true,
+      "reboot": true,
+      "logins": [{"name": "ssh", "user": "ubuntu", "via": "ssh", "commands": []}]
+    },
+    {
+      "name": "installed",
+      "environments": ["system-container"],
+      "setup": true,
+      "reboot": true
+    },
+    {
+      "name": "lock-held",
+      "environments": ["system-container"],
+      "setup": true,
+      "env": {"PROVISION_WAIT_TIMEOUT": "10"},
+      "expect": "failure"
+    }
+  ]
+}

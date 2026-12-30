@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "active",
+      "environments": ["vm"],
+      "setup": true,
+      "reboot": true
+    }
+  ]
+}

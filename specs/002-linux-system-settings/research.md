@@ -127,7 +127,10 @@
     同名檔案存在但不是 swap 時停止，不覆寫。啟用時解除遮罩，Alpine 另外確認 `swap` 服務在開機流程中。
 - **Rationale**: 舊腳本的 `rm -rf /swap*` 會刪掉只是名稱像 swap 的檔案；`free -g` 無條件捨去，2 GB 的 VM 會算成 1（實測 MemTotal 約 1.93 GiB）。
   遮罩 `swap.target` 是為了擋下不經 fstab 自動啟用的 swap 分割區。
-- **待確認**: 遮罩後重開機的效果，以及 Alpine 重開機後由 fstab 啟用。
+- **實測**: 三個 Ubuntu 版本遮罩 `swap.target` 並重開機後，設為開機啟動的 swap 單元沒有啟用；
+  三個 Ubuntu 版本與 Alpine 重開機後，`/swapfile` 都由 fstab 啟用。
+- **實作時的決定**: 停用時先刪除檔案才註解 fstab，中斷後重跑仍能從 fstab 找到檔案。`/swapfile` 有 swap 簽章但沒有啟用時，
+  視為先前留下的 swap 檔而換成新的。
 - **Alternatives considered**: 只改 fstab（擋不住自動偵測的分割區）。
 
 ## R11. 網路參數
@@ -172,7 +175,9 @@
   - 實測：26.04 只移除 `cloud-init` 會留下 `cloud-init-base`。
   - 在 `runcmd` 內等待 cloud-init 結束永遠等不到。實測：`runcmd` 的 cgroup 是 `cloud-final.service`（22.04、24.04）或 `cloud-init-main.service`（26.04）；
     在 `runcmd` 以 `systemd-run --no-block` 另開服務時，等待能正常結束。`infra` 的用法見 [contracts/scripts.md](./contracts/scripts.md#infra-首次開機)。
-  - 600 秒是初始值，沒有量測依據（待確認）；實測映像的 cloud-init 在 24 秒內結束。
+  - 600 秒足夠：實測映像的 cloud-init 在 24 秒內結束；前置讓 cloud-init 約 20 秒、套件鎖約 45 秒後才結束時，
+    三個版本合計等待並移除 47 到 48 秒。慢速網路或大量更新仍可能更久，可用 `PROVISION_WAIT_TIMEOUT` 覆寫。
+  - 剛安裝 cloud-init 而還沒重開機時，`status --wait` 會一直等它開始；所以這次開機沒有執行、也沒有排隊中的工作時標明「略過」等待。
 - **Alternatives considered**: 在 `runcmd` 內略過等待（違反 FR-019）；只停用不移除（違反 FR-019）。
 
 ## R15. SSH
@@ -211,8 +216,9 @@
 ## R17. apt、語系與 netplan
 
 - **apt Decision**: 22.04 寫 `/etc/apt/sources.list`，24.04 起寫 `/etc/apt/sources.list.d/ubuntu.sources`，另一種格式中的 Ubuntu 來源清空；其他第三方檔案不動。
-  更新失敗時還原原本的檔案。以 `apt-get indextargets` 確認沒有 proposed，以 `apt-config dump` 確認自動更新停用。
+  更新失敗時還原原本的檔案。以 `apt-get --print-uris update` 確認四個來源的元件都啟用且沒有 proposed，以 `apt-config dump` 確認自動更新停用。
   - 理由：兩種格式分別是各版本的預設（實測）。實測 NCHC 有抽查的 22.04、24.04、26.04 套件組，包含 security 與 backports。鏡射站用 HTTP，內容由套件庫簽章保證（原則 IX）。
+  - 不用 `apt-get indextargets` 讀回：實測 26.04 的 backports 還沒有 main 的套件時，它不列出該元件；`--print-uris` 不連網且全部列出。
   - 不採用舊腳本從 keyserver 自動補金鑰：會信任沒有釘住的金鑰。
 - **語系 Decision**: 安裝 `locales`、`language-pack-zh-hant` 與 `keyboard-configuration`，系統預設 `en_US.UTF-8`、鍵盤 `us`；
   `/etc/profile.d/` 依 `SSH_CONNECTION` 設定 `LANG` 與 `LC_ALL`。
@@ -257,5 +263,3 @@
 |---|---|
 | 22.04 的 `7zip` 沒有 `7z` 命令 | R6 |
 | Alpine 的 guest agent 在重開機後執行中 | R9 |
-| 遮罩 `swap.target` 的效果；Alpine 重開機後啟用 swap | R10 |
-| 等待時限 600 秒是否足夠 | R14 |

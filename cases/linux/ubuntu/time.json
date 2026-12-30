@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "default",
+      "environments": ["container"]
+    },
+    {
+      "name": "reboot",
+      "environments": ["system-container", "vm"],
+      "reboot": true
+    },
+    {
+      "name": "custom",
+      "environments": ["container", "system-container"],
+      "env": {"PROVISION_TIMEZONE": "Europe/London", "PROVISION_NTP_SERVER": "time.cloudflare.com"}
+    },
+    {
+      "name": "bad-timezone",
+      "environments": ["container"],
+      "env": {"PROVISION_TIMEZONE": "No/Where"},
+      "expect": "failure"
+    }
+  ]
+}
