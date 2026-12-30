@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "cases": [
+    {"name": "desktop", "flow": "script", "setup": true, "via": "desktop"},
+    {"name": "no-desktop", "flow": "script", "setup": true, "via": "ssh"}
+  ]
+}

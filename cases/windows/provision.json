@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "cases": [
+    {"name": "versions", "flow": "script", "setup": true},
+    {"name": "download", "flow": "script", "setup": true},
+    {"name": "flags", "flow": "script", "setup": true},
+    {"name": "all", "flow": "script", "setup": true},
+    {"name": "refused", "flow": "script", "setup": true}
+  ]
+}

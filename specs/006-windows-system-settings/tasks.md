@@ -118,11 +118,11 @@
 
 **Independent Test**: 關閉一項旗標並讓另一項必定失敗，執行整批套用與還原，核對結果清單。
 
-- [ ] T018 [P] [US3] 新檔 `windows/flags.json` 與 `windows/menu.json`（格式見「選單與旗標的格式」；`data-model.md` 設定項目.旗標、設定項目.選單項目；FR-003、FR-006）
-- [ ] T019 [P] [US3] 整批入口與下載整包（research.md R15；US3-1、US3-2、US3-5 到 US3-12；FR-002、FR-003、FR-005、FR-006）：`windows/provision.ps1`、`windows/provision.verify.ps1`、`cases/windows/provision.json`、`cases/windows/provision.*.setup.ps1`；新檔 `tests/test_windows_provision.py` 以替身項目腳本驗證順序、旗標、`-Only`、結果清單與結束碼
-- [ ] T020 [P] [US3] 勾選選單（research.md R7；US3-3、US3-4；FR-004）：`windows/menu.ps1`、`windows/menu.verify.ps1`、`cases/windows/menu.json`、`cases/windows/menu.*.setup.ps1`
-- [ ] T021 [P] [US3] 新檔 `tests/test_windows_set_refresh.py`：逐案讀取 `tests/cases/set-refresh.json`，對 `provision.ps1 download` 全部執行，不複製、不略過（US3-8 到 US3-10；FR-002）；需要的假發佈內容寫在本檔
-- [ ] T022 [US3] 執行 `uv run python -m tools embed` 寫入 `windows/provision.ps1`、`windows/menu.ps1`，確認兩者與 `windows/flags.json`、`windows/menu.json` 一致（依賴 T018 到 T021）
+- [X] T018 [P] [US3] 新檔 `windows/flags.json` 與 `windows/menu.json`（格式見「選單與旗標的格式」；`data-model.md` 設定項目.旗標、設定項目.選單項目；FR-003、FR-006）
+- [X] T019 [P] [US3] 整批入口與下載整包（research.md R15；US3-1、US3-2、US3-5 到 US3-12；FR-002、FR-003、FR-005、FR-006）：`windows/provision.ps1`、`windows/provision.verify.ps1`、`cases/windows/provision.json`、`cases/windows/provision.*.setup.ps1`；新檔 `tests/test_windows_provision.py` 以替身項目腳本驗證順序、旗標、`-Only`、結果清單與結束碼
+- [X] T020 [P] [US3] 勾選選單（research.md R7；US3-3、US3-4；FR-004）：`windows/menu.ps1`、`windows/menu.verify.ps1`、`cases/windows/menu.json`、`cases/windows/menu.*.setup.ps1`
+- [X] T021 [P] [US3] 新檔 `tests/test_windows_set_refresh.py`：逐案讀取 `tests/cases/set-refresh.json`，對 `provision.ps1 download` 全部執行，不複製、不略過（US3-8 到 US3-10；FR-002）；需要的假發佈內容寫在本檔
+- [X] T022 [US3] 執行 `uv run python -m tools embed` 寫入 `windows/provision.ps1`、`windows/menu.ps1`，確認兩者與 `windows/flags.json`、`windows/menu.json` 一致（依賴 T018 到 T021）
 
 **Checkpoint**: `windows/` 的發佈檔案齊全。
 

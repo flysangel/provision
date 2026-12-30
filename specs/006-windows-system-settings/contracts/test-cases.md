@@ -25,7 +25,7 @@
 | `change` | 選填，只用於 `roundtrip`；`true` 時在流程最後執行 `cases/windows/<名稱>.<案例>.change.ps1`，再套用並還原一次 |
 | `lose_record` | 選填，只用於 `roundtrip`；還原前刪除記錄檔 |
 | `platforms` | 選填；省略為全部系統 |
-| `via` | 選填：`serial`（預設，SYSTEM）、`ssh` 或 `desktop`（已登入的互動工作階段）；只決定受測腳本由誰啟動 |
+| `via` | 選填：`serial`（預設，SYSTEM）、`ssh` 或 `desktop`（已登入的互動工作階段）；只決定受測腳本由誰啟動；`script` 流程是由誰啟動前置腳本。使用 `ssh` 時，工具先經序列埠確認 `sshd` 可以登入，沒有時以 Windows 內建的能力安裝並啟動，所以不能用來驗證 `openssh` 的安裝 |
 
 每個設定項目在每個系統 MUST 至少有一個適用的 `roundtrip` 案例。不認得的欄位是錯誤。
 
@@ -48,7 +48,9 @@
 
 由前置腳本的同名檔案 `cases/windows/<名稱>.<案例>.setup.ps1` 完成整個情境並自行判斷，以結束碼 0 表示通過。
 用於整批、選單、版本、拒絕條件等不符合固定流程的情境；`setup` MUST 為 `true`。需要重開機的情境 MUST 使用 `roundtrip`。
-情境需要假的發佈站台時，由維護者機器上的工具提供，VM 以 `PROVISION_RELEASE_URL` 與 `PROVISION_RAW_URL` 取用。
+假的發佈站台由維護者機器上的工具提供，VM 以 `PROVISION_RELEASE_URL` 與 `PROVISION_RAW_URL` 取用。站台有兩個已發佈版本：最新的 `0.0.2` 與送進 VM 的內容相同；
+`0.0.1` 的每支 `.ps1` 結尾多一行註解 `# 0.0.1`。`PROVISION_TEST_NO_LATEST_URL` 是同一個站台，但無法得知最新版。
+理由：能分辨執行的是哪一版，又不需要真正的發佈版。
 
 ## 結果
 
