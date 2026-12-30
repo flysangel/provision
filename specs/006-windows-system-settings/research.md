@@ -1,0 +1,229 @@
+# Research: Windows 系統設定
+
+**Date**: 2026-12-31 | **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md)
+
+標「查證」的內容是 2026-12-31 讀取上游檔案、網頁或本 repo 得到的結果；標「待確認」的內容沒有依據，實作時 MUST 先確認。
+本階段沒有 Windows 環境，也沒有安裝工具或下載映像，所以沒有任何 Windows 行為是實測過的。
+
+## plan-input 逐項對照
+
+執行 plan 前已逐項與 constitution v1.1.0、spec 及其他 [constraint] 項目比對。沒有不能同時成立的項目；第 8 項與 FR-004 需要特別的作法，見 R7。
+
+| # | 項目 | 比對結果 | 如何遵守或考量 |
+|---|---|---|---|
+| 1 | [constraint] 版本規則與舊複本處理讀取 001 的兩個案例檔並通過全部案例，不複製、不略過 | 與 FR-001、FR-002 及 001 的 FR-005、FR-007 一致 | 測試直接讀 `tests/cases/` 的兩個檔案，逐案呼叫 PowerShell 5.1 的實作。Linux 沒有 PowerShell 5.1，由 GitHub 的 Windows 執行環境執行全部案例；在 Windows 上找不到 `powershell.exe` 是失敗，不是略過。發佈步驟核對該工作已通過（R13、R14） |
+| 2 | [constraint] 維護工具只用 Python 標準函式庫 | 與原則 X 一致 | 序列埠通道用 `socket`，QMP 用 `json`，雜湊用 `hashlib`。QEMU、`genisoimage`、`swtpm` 是外部命令（R10） |
+| 3 | [constraint] 目標機器只用內建的 Windows PowerShell 5.1 | 與原則 X 一致 | 腳本、驗證腳本、前置腳本與 VM 內的代理程式都是 PowerShell 5.1；送進 VM 的內容沒有 Python（R10） |
+| 4 | [constraint] `.ps1` 一律 UTF-8 with BOM | 與 FR-018 的編碼檢查一致 | 離線檢查對 repo 內全部 `.ps1` 檢查 BOM 與 LF；`.gitattributes` 固定 `*.ps1 text eol=lf`，雜湊在兩種系統上才會相同（R12） |
+| 5 | [constraint] 單支腳本不依賴同目錄的其他檔案；範本與設定內嵌 | 與 FR-001 一致 | 共用程式碼內嵌在每支腳本，由工具同步並檢查一致（R2）。TLS 的範本由上游程式內建，不需範本檔（R6） |
+| 6 | [constraint] Linux 的紀錄格式與判定維持相容 | 與 FR-020 一致 | 不修改 `linux/`；紀錄的 `schema` 與欄位不變；Linux 的指紋算法不變。單元測試核對既有 Linux 紀錄仍有效（R13） |
+| 7 | [constraint] 讀回的管道不可依賴被測的設定；OpenSSH 不能只靠 SSH | 與 FR-019 一致 | 以虛擬序列埠讀回，不使用網路、SSH、遠端桌面或 WinRM（R10） |
+| 8 | [constraint] 任何腳本不等待按鍵或視窗，也不自行重開機 | 與 FR-001 一致；與 FR-004 的勾選選單可同時成立 | 選單腳本產生本機網頁、開啟後立即結束，勾選在瀏覽器進行（R7）。需要重開機時只在結尾說明；實測的重開機由維護者機器上的工具下令（R10）。離線檢查禁止相關指令（R12） |
+| 9 | [constraint] 完成磁碟擴充與評估版登記並同意之後，才安裝 swtpm、FreeRDP 或下載映像 | 與 spec 的 Assumptions 一致 | 本階段都沒有安裝或下載。工具只接受維護者放好的 ISO，沒有下載功能（R11）。tasks MUST 把實機驗證排在管理者同意之後；repo 內目前沒有同意的紀錄。本功能不需要 FreeRDP |
+| 10 | [not-a-constraint] 四個評估版 ISO 的版本與大小 | 與 FR-021 一致 | 採納為驗證映像，Windows 11 因此定為 24H2（R3）。本次讀取評估中心頁面得到 403，沒有重新查證 |
+| 11 | [not-a-constraint] 估計需要 100 GB 以上；不足時一次只保留一個版本 | 沒有牴觸 | 採納。查證：目前可用 112 GB，但用量仍未量測；工具可逐一版本準備與刪除（R11） |
+| 12 | [not-a-constraint] 評估期限、10 天內啟用、沒有校驗碼 | 與原則 IX 一致 | 採納。校驗碼由維護者量測後寫入 `tools/windows-platforms.json`，沒有值時拒絕使用；底層記錄建立日期，過期時拒絕（R11） |
+| 13 | [not-a-constraint] 發佈工具要擴充 | 與 FR-020 一致 | 採納（R13） |
+| 14 | [not-a-constraint] 舊的 infra 由 cloudbase-init 以 SYSTEM 取用單支腳本 | 與 FR-001 一致 | 採納。腳本 MUST 能以 SYSTEM 執行，所以只寫機器層級的設定（R5）；實測以 SYSTEM 執行。本功能只提供取用指令，不改 infra |
+| 15 | [not-a-constraint] 舊專案的還原不能沿用 | 與 FR-016、FR-017 一致 | 採納。還原依原值記錄逐項設回（R4、R8、R9） |
+| 16 | [not-a-constraint] Server 2025 的 SATA 與 e1000 不需另外的驅動程式 | 沒有牴觸 | 採納，四個版本使用相同的虛擬硬體；其他三個版本在建立底層時確認（R10） |
+| 17 | [not-a-constraint] IIS Crypto CLI 的網址不含版本 | 與 FR-010、原則 IX 一致 | 採納。以校驗碼固定版本；不符就停止，也不改用其他來源（R6） |
+
+## R1. 腳本的切分
+
+- **Decision**: 七個設定項目各一支腳本，套用與還原在同一支：`7zip`、`system-tweaks`、`tls`、`ipv6`、`power`、`openssh`、`windows-update`。
+  另有整批入口 `provision.ps1` 與選單 `menu.ps1`。
+- **Rationale**: 一個項目對應一條設定需求（FR-007 到 FR-009、FR-011 到 FR-014）。FR-008 的五項在同一支，因為 spec 把其中的休眠稱為「該步驟」。
+  套用與還原共用原值記錄的格式，放在一起才不會不一致。
+- **整批的順序**: 上列順序就是套用順序，`openssh` 在 `windows-update` 之前（FR-006）；還原使用相反的順序。
+- **Alternatives considered**: 套用與還原分成兩支（記錄的程式碼要維護兩份）；FR-008 拆成五支（實測次數增加，spec 沒有要求）。
+
+## R2. 取用方式與內嵌的共用程式碼
+
+- **Decision**:
+  - 每支腳本都是 GitHub Release 的附件，單一檔案即可執行，參數是 `apply` 或 `restore`，以及可省略的 `-Version`。
+  - 腳本決定版本後，取得該版的 `SHA256SUMS`。自己的內容與該版相同就繼續；不同就下載該版的同一支腳本，比對後改由它執行。
+  - 共用程式碼的原稿是 `windows/lib/common.ps1`，由 `tools embed` 寫入每支腳本的固定區段；離線檢查確認逐位元組相同。
+- **Rationale**:
+  - 只取得一個檔案就能執行，且指定版本時內容一定來自該版（FR-001、US1-5 到 US1-7）。
+  - 版本以已發佈的 Release 為準，最新版由 `releases/latest` 的轉址得知，與 Linux 相同（原則 V）。查證：該網址目前轉到 `releases/tag/v0.1.1`。
+- **已知代價**: 修改共用程式碼會要求重測全部 Windows 腳本。
+- **Alternatives considered**: 仿照 Linux 的共用入口 `run.ps1`（單支取用要兩個檔案，腳本也會依賴入口）；執行時下載函式檔（腳本依賴其他檔案）。
+
+## R3. 支援的系統
+
+- **Decision**: 依登錄檔 `CurrentBuildNumber`、`InstallationType` 與 `EditionID` 判斷，三者都符合才執行。清單見 [data-model.md](./data-model.md#支援的系統)。
+  Windows 11 支援 24H2。處理器只支援 x64；32 位元的 PowerShell 拒絕執行。
+- **Rationale**:
+  - 驗證映像是 Windows 11 Enterprise 24H2，spec 要求依驗證映像寫明。Server 2025 與 Windows 11 24H2 的組建編號都是 26100，所以要看安裝類型。
+  - 評估版的 `EditionID` 帶有 `Eval`，不接受它就無法用驗證映像實測。
+- **注意（查證）**: 微軟對 Windows 11 24H2 Pro 的更新已經結束，Enterprise 與 Education 到 2027-10-12。改支援較新的版本要先更換驗證映像。
+- **已知限制**: 每個版本以一種版次實測：Server 用 Standard 桌面體驗，用戶端用 Enterprise。Pro、Education 與 Datacenter 沒有逐一實測；
+  spec 的 FR-019 以四個「版本」為驗證單位。Release 說明 MUST 寫明實測的版次。
+- **待確認**: 四個映像實際的 `EditionID` 與 `InstallationType`，在建立底層時讀出。
+- **Alternatives considered**: 用 `Caption` 判斷（隨語言改變）；Windows 11 選 25H2 或 26H2（沒有查證過的評估映像）。
+
+## R4. 原值記錄
+
+- **Decision**: 原值存成 `%ProgramData%\provision\state\<項目>.json`；另在 `HKLM\SOFTWARE\provision\<項目>` 存狀態、記錄檔的 SHA-256，
+  以及由本專案安裝的軟體。兩處都只允許 SYSTEM 與 Administrators 寫入。
+- **寫入順序**: 先讀原值、寫暫存檔並改名，再把登錄狀態設為 `applying`，之後才改動系統，讀回確認後設為 `applied`。
+- **Rationale**:
+  - 改動前就有記錄，套用中途失敗也能還原；已有 `applying` 或 `applied` 時不重寫原值（FR-015）。
+  - 兩處分開，才能區分「從未套用」與「套用過但記錄遺失」（FR-016）。
+  - 由本專案安裝的軟體記在登錄，記錄檔遺失時仍能判斷可否移除。
+- **FR-016 與 FR-017 的交界**: 記錄遺失且無法證明軟體由本專案安裝時，保留軟體，只把設定、服務與防火牆設為預設值並說明。
+  理由：FR-017 禁止移除原有的軟體，誤刪比多留嚴重。
+- **預設值的來源**: 每個版本的預設值在建立底層後由乾淨的 VM 讀出，內嵌在腳本。實測用「記錄遺失後還原」的案例，與同一台 VM 套用前的狀態比對。
+  量測之前，預設值都是待確認。
+- **Alternatives considered**: 只存一處（遺失後無法判斷是否套用過）；使用系統還原點（會影響其他設定，Server 也沒有）。
+
+## R5. `system-tweaks`：檔案總管、休眠與 pagefile
+
+- **Decision**: 只寫機器層級的設定，值見 [data-model.md](./data-model.md#設定項目的預期狀態)。使用者各自的設定屬於 007。
+- **Rationale**:
+  - 腳本以 SYSTEM 執行時，寫入目前使用者的設定只會影響 SYSTEM（plan-input 第 14 項）。
+  - 查證（Policy CSP「Start」）：`HideRecentlyAddedApps` 與 `HideRecentJumplists` 都適用於裝置層級，Windows 10 1703 起支援。
+  - pagefile 直接讀寫 `PagingFiles`，才能把多個磁碟或自動管理的原值完整設回。
+  - 是否支援休眠以 Windows API `GetPwrCapabilities` 判斷；`powercfg` 的文字隨語言改變。
+- **待確認**:
+  - `NoRecentDocsHistory` 在微軟文件中只列為使用者層級；寫在 HKLM 是否有效沒有依據（舊專案只讀回登錄值）。
+    因此同時設定有文件依據的 `HideRecentJumplists`，並在互動工作階段確認最近使用的文件沒有出現。
+  - OneDrive 為使用者安裝時可能寫入該使用者自己的設定，蓋過機器層級的值。無效時記為限制，由 007 的登入設定處理。
+- **Alternatives considered**: 以政策停用整個 OneDrive（超出「隱藏側邊欄」）；載入每個使用者的登錄檔（與 007 重疊）。
+
+## R6. `tls`：IIS Crypto
+
+- **Decision**: 下載 IIS Crypto CLI 4.0，比對 SHA-256 後執行 `/template best`，不使用 `/reboot`。之後讀回登錄值確認，不只看結束碼。
+- **固定的值（查證，自行下載量測，上游沒有公布校驗碼）**:
+  - 網址：`https://www.nartac.com/Downloads/IISCrypto/IISCryptoCli.exe`，會轉址到 `download.nartacsoftware.com`。
+  - 大小 1,084,416 位元組；SHA-256 `013cc959714f52edd087ee8976abf2f645d354a8e76055b0040913a80889b39c`。
+- **範本的內容（查證，由執行檔內讀出，沒有執行它）**: 範本日期 2025-01-15。停用 SSL 2.0、SSL 3.0、TLS 1.0、TLS 1.1，啟用 TLS 1.2；
+  TLS 1.3 只在 Windows 2022 以上啟用；另設定加密套件順序與 DHE 最短 2048 位元。符合 FR-009。
+- **原值的範圍（查證，由執行檔內的登錄項目表讀出）**: 五處登錄位置，見 [data-model.md](./data-model.md#設定項目的預期狀態)。
+  還原時整個 `SCHANNEL` 子樹設回記錄的內容，套用時新增的鍵會移除。
+- **待確認**: 程式把 Windows 10 22H2 當成哪個版本，也就是會套用哪一組加密套件；四個版本是否都能以 SYSTEM 且無視窗執行。
+- **Alternatives considered**: 自行寫入相同的登錄值（不符合 FR-010 指定的方式）；內嵌舊專案的範本檔（FR-009 指定使用內建範本）。
+
+## R7. `menu.ps1`：勾選選單
+
+- **Decision**: `menu.ps1` 先檢查系統與圖形介面，再產生一個本機網頁，用預設瀏覽器開啟後立即結束。
+  網頁列出這個 Windows 版本可用的項目供勾選，並組出一行整批指令；使用者複製到系統管理員的 PowerShell 執行。
+  指令固定使用選單這趟決定的版本，並以 `-Only` 帶入勾選的項目。
+- **Rationale**: FR-004 要求勾選選單，plan-input 要求任何腳本都不等待視窗。內建的 `Out-GridView` 與視窗表單都會讓腳本停下來等待，
+  不符合限制；改由瀏覽器處理勾選，兩者都能滿足。勾選後使用同一個整批入口，失敗處理與結果清單只有一份實作（FR-005）。
+- **沒有圖形介面的判斷**: 工作階段編號是 0（服務、SYSTEM、SSH），或找不到該工作階段的 `explorer.exe`。此時說明原因、印出整批指令並以 1 結束。
+- **已知代價**: 使用者多一次複製與貼上。若維護者願意放寬限制，讓選單例外地等待視窗，可以改用 `Out-GridView`；這要由維護者修改 plan-input。
+- **安全**: 網頁不連網、不執行指令；項目來自比對過校驗碼的 `menu.json`，文字在輸出前跳脫。
+- **Alternatives considered**: 網頁直接啟動腳本（需要註冊自訂網址或開本機服務，也要等待）；GitHub Pages（不知道使用者的 Windows 版本，也多一套部署）。
+
+## R8. `7zip`、`ipv6`、`power` 與 `windows-update`
+
+- **7-Zip**:
+  - **Decision**: 固定 26.07 的 x64 MSI，以 `msiexec /qn /norestart` 安裝。
+    網址 `https://github.com/ip7z/7zip/releases/download/26.07/7z2607-x64.msi`；
+    SHA-256 `0b3eed0aafd44d1a22052d84f487ab563fc05ba46260c3181436f2b9f4c3b82b`（查證：自行下載量測，與 GitHub 顯示的值相同）。
+  - 以登錄狀態記下的產品代碼判斷是否由本專案安裝。換版時先下載並比對新版，再移除舊版、安裝新版，下載失敗時舊版不受影響。
+  - 還原時若目前的版本不是本專案裝的那一個，保留它並說明（FR-017）。
+  - **Alternatives**: EXE 安裝檔（移除時沒有產品代碼可核對）；winget（Server 2022 不一定有）。
+- **IPv6**:
+  - **Decision**: 以 `Disable-NetAdapterBinding` 停用 `ms_tcpip6`，用網卡的 GUID 記錄原本是否啟用。還原只啟用原本啟用的網卡；已不存在的網卡列出並略過。
+  - **Alternatives**: `DisabledComponents` 登錄值（影響之後新增的介面，不符合 FR-011）。
+- **電源**:
+  - **Decision**: 啟用平衡計劃並設定六個逾時值（顯示、睡眠、休眠，各有插電與電池）。原值是原本啟用的計劃與平衡計劃的六個值。
+    數值取 `powercfg /query` 輸出的十六進位數字，不依賴語言。不重置、不刪除任何計劃。
+  - **待確認**: 休眠已關閉時能否設定休眠逾時；平衡計劃不存在時停止並回報失敗。
+- **自動更新**:
+  - **Decision**: 刪除 `WUServer`、`WUStatusServer`、`UpdateServiceUrlAlternate`、`UseWUServer`，並設定 `NoAutoUpdate` 為 1。
+    原值包含每個值是否存在、型別與內容。驗證只看政策值（FR-014）。
+  - 查證：微軟文件寫明 `NoAutoUpdate` 為 1 表示停用自動更新，位置是 `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU`。
+  - **已知限制**: 網域的群組原則可能重新寫入這些值，本功能不處理。
+
+## R9. `openssh`
+
+- **Decision**:
+  - 以 `Add-WindowsCapability` 安裝缺少的 Client 與 Server，把 `sshd` 設為自動啟動並啟動，另建自己的防火牆規則 `provision-openssh-22`（所有設定檔、TCP 22）。
+    既有的 `OpenSSH-Server-In-TCP` 規則不修改。
+  - 還原時移除自己的規則、設回 `sshd` 的啟動類型與執行狀態，只移除登錄記為由本專案安裝的能力。
+  - 還原一律交給一次性的 SYSTEM 排程工作執行，前景只轉印結果。工作不隨連線中斷而停止，完成後刪除自己，結果寫在狀態目錄。
+- **Rationale**:
+  - 查證：Server 2025 內建 OpenSSH；其他版本要另外安裝，安裝時會建立 `OpenSSH-Server-In-TCP`。
+  - 用自己的規則，還原時不必猜測原有規則的內容。
+  - 移除或停止 `sshd` 會中斷目前的連線；一律用排程工作，只有一條路徑要驗證。
+- **WSUS**: 安裝失敗且有設定 `UseWUServer` 時，說明機器指向 WSUS、可能沒有提供 OpenSSH。不繞過 WSUS。
+- **保留的檔案**: `%ProgramData%\ssh` 內可能有使用者放入的金鑰，還原不刪除並在結尾說明。
+- **待確認**: 每個版本預設的安裝狀態；安裝或移除是否要求重開機；評估版 VM 能否從 Windows Update 取得。
+- **Alternatives considered**: GitHub 上的 Win32-OpenSSH（多一個要維護的來源）；只在偵測到 SSH 時用排程工作（要驗證兩條路徑）。
+
+## R10. 實機驗證的環境與讀回管道
+
+- **Decision**: QEMU 加 KVM，四個版本使用相同的 q35、SATA 磁碟與 e1000 網卡。每個案例使用全新的 overlay。
+  - **讀回與下令**: 虛擬序列埠。VM 內有一個開機時以 SYSTEM 啟動的 PowerShell 代理程式，讀取 COM1 的命令並回傳結束碼與輸出。
+  - **送入檔案**: 以 `genisoimage` 產生的唯讀光碟，內含整組腳本、驗證腳本與前置腳本。
+  - **重開機**: 由維護者機器上的工具經序列埠下 `shutdown /r /t 0`，以開機時間改變且代理程式回應確認。
+  - **連線 22 埠**: 由維護者的機器經 QEMU 轉送的埠連線，以一次性金鑰登入並執行一個指令（FR-012）。
+- **Rationale**:
+  - 序列埠不依賴七個設定中的任何一個，並使用 Windows 內建的驅動程式。
+  - 完整重開機才會套用 pagefile；用戶端的 ACPI 關機可能是快速啟動，不能取代重開機。
+- **韌體**: Windows 11 使用帶 Secure Boot 的 OVMF 與 `swtpm`；其他三個使用傳統 BIOS，舊專案已用它裝過 Server 2025。
+  查證：OVMF 已在機器上，`swtpm` 還沒有安裝。
+- **待確認**: 序列埠大量輸出是否可靠（協定以長度與雜湊檢查）；三個其他版本能否辨識磁碟與網卡；VM 是否支援休眠，不支援時休眠只驗證「略過」。
+- **Alternatives considered**: SSH（被 `openssh` 影響）；WinRM（依賴網路與防火牆，標準函式庫也沒有用戶端）；QEMU guest agent（要另外安裝驅動程式與程式）；
+  離線讀取磁碟（看不到執行中的服務與網路）。
+
+## R11. 映像與底層
+
+- **Decision**: 維護者自行登記並下載 ISO。`tools windows-image` 有兩個動作：`measure` 印出 ISO 的大小與 SHA-256；`build` 比對
+  `tools/windows-platforms.json` 的值後無人安裝，產生唯讀底層並寫下建立日期。工具沒有下載 ISO 的功能。
+- **Rationale**:
+  - 下載需要登記與同意條款，由人處理；工具沒有下載功能，就不會在同意之前下載。
+  - `sha256` 初始為空值，為空時 `build` 拒絕執行，不會使用沒有量測過的映像。
+- **期限**: 底層超過該版本的評估天數時拒絕使用，要重新建立。Server 建立時 MUST 連網完成啟用；無法確認啟用時 `build` 失敗。
+- **帳號**: 無人安裝的管理員密碼每次隨機產生，只存在維護者快取目錄、權限 0600 的檔案，不寫入 repo、紀錄或輸出。
+- **待確認**: 完整的評估授權條款、實際磁碟用量、安裝時間、應答檔中的映像名稱，以及 Windows 10 評估版的期限與能否繼續取得。
+- **Alternatives considered**: 工具自動下載（違反 plan-input 第 9 項的順序）；每次實測都重新安裝（時間過長）。
+
+## R12. 離線檢查
+
+- **Decision**: `tools check` 增加 Windows 的規則，不需要 Windows 就能執行；規則見 [contracts/tools-cli.md](./contracts/tools-cli.md#check)。
+  語法由新的 `tools windows-syntax` 以 PowerShell 5.1 的剖析器檢查，只能在 Windows 執行；在其他系統上執行是失敗。
+- **推送時**: `check.yml` 增加 `windows` 工作，在 GitHub 的 Windows 執行環境跑 `windows-syntax` 與 `plan.md` 的測試指令。
+- **Rationale**: 對應 FR-018 的四項要求。結構與語法分開，維護者在 Linux 仍能檢查大部分內容。
+- **測試的分工**: 需要 PowerShell 5.1 的單元測試在 Linux 標為 skip，在 Windows 一定執行。其他測試若在 Windows 失敗，要修正或標明原因，不從指令排除。
+- **待確認**: FR-018 本身標為待確認，要在實作後以違規案例驗證。既有測試沒有在 Windows 執行環境跑過。
+- **Alternatives considered**: 在 Linux 安裝 PowerShell 7 檢查語法（版本不同，FR-018 指定 5.1）；PSScriptAnalyzer（spec 沒有要求，且是第三方模組）。
+
+## R13. 指紋、紀錄與實測判定
+
+- **Decision**: Windows 的程式另放模組，與 Linux 共用 `records.py` 的格式。紀錄在 `records/windows/<名稱>/vm--<系統版本>.json`，
+  `script` 為 `windows/<名稱>.ps1`，`environment` 為 `vm`，`schema` 仍為 1。
+- **指紋**: 腳本、驗證腳本、案例檔與案例的腳本；`provision.ps1` 另含全部項目、`flags.json` 與 `menu.json`，因為它會執行它們。
+  `menu.ps1` 另含 `menu.json` 與 `provision.ps1` 的指紋來源。支援清單在共用區段內，修改後全部重測，符合原則 VII。
+- **判定**: 順序與規則見 [contracts/test-cases.md](./contracts/test-cases.md)。還原後的狀態與套用前逐行比對。
+- **命令**: 使用獨立的 `tools test windows-vm`。理由：既有的 `test vm` 範圍與結果不變，沒有 Windows 映像的維護者不受影響。`verify` 在最後加上這一步。
+- **自我檢查**: 以假的工作階段加入「正確」「還原不完整」「第二次套用後改變」「從未套用卻沒有略過」四個案例，不需要 VM。
+- **Alternatives considered**: 修改 `judge.py` 同時支援兩者（流程不同，會增加 Linux 判定改變的風險）；提高 `schema`（會讓 Linux 紀錄失效）。
+
+## R14. 發佈
+
+- **Decision**:
+  - `SHA256SUMS` 加入 `windows/` 的檔案；Release 附件加入 `windows/` 的全部 `.ps1`（驗證腳本除外）。
+  - 發佈前以 GitHub 的 check runs 確認該 commit 的 `check` 與 `windows` 兩個工作都由 GitHub Actions 完成且成功。沒有、執行中或失敗都拒絕，所有發佈都適用。
+  - 說明加入支援的 Windows 版本與實測的版次。
+- **Rationale**: FR-018、FR-020 與原則 VI。發佈要求 HEAD 等於 `origin/main`，而每次推送都會執行該工作，所以一定查得到。
+- **相容**: 查證：`linux/run.sh` 與 `lib/download.sh` 只讀清單中 `linux/` 開頭的行，加入 `windows/` 不影響它們。
+- **待確認**: 第一次含 Windows 的發佈前，用 `--dry-run` 確認 check runs 的回應格式。查證：`check` 工作由 `github-actions` 回報。
+
+## R15. 下載整包
+
+- **Decision**: `provision.ps1 download` 在目前目錄建立 `provision-windows/`，內容是 `windows/` 的發佈檔案、`SHA256SUMS` 與 `VERSION`。
+  舊複本的規則、暫存後替換與結束碼與 Linux 相同。
+- **旗標**: `flags.json`。使用者修改旗標後會視為有修改，再次下載時停止並列出，這正是 US3-9 要求的行為。不想改檔案時可用 `-Only`。
+- **直接執行單支 `provision.ps1`**: 沒有整包時，先把該版的整包取到暫存目錄再執行，結束後刪除。
+- **Rationale**: 只用 JSON，PowerShell 5.1 與 Python 標準函式庫都能直接讀取。
+- **Alternatives considered**: 壓縮檔（要另外產生附件與校驗）；`.psd1`（Python 無法直接讀）。
+
+## 仍要實機確認的事
+
+上面標「待確認」的項目都要在管理者同意並備妥映像後確認，結果寫回本檔。在那之前可以完成腳本、工具、離線檢查與單元測試，
+但沒有通過紀錄就不能發佈（FR-020），也不能宣稱設定有效。
