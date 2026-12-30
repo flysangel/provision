@@ -28,15 +28,27 @@ run_task() {
   (cd / && HOME=$home "$target" "$@" </dev/null)
 }
 
+# 沒有備份，也沒有暫存檔
+found=$(find /usr/local/bin -mindepth 1 -maxdepth 1 \( -name '.provision*' -o -name 'task?*' \))
+[[ -z $found ]] || fail "留下備份或暫存檔：$found"
+
+if [[ $PROVISION_TEST_CASE == bad-checksum ]]; then
+  for log in "$out"/run-*.txt; do
+    grep -q '^錯誤：go-task .*校驗碼不符' "$log" || fail "$log 沒有說明校驗碼不符"
+    ! grep '^成功：' "$log" >&2 || fail "$log 回報了成功"
+  done
+  cmp "$target" /var/tmp/provision-case/binary >&2 || fail "原有的 $target 被更動"
+  cmp "$completion" /var/tmp/provision-case/completion >&2 || fail "原有的 $completion 被更動"
+  [[ $(stat -c '%U %a' "$target") == 'root 755' ]] || fail "$target 的擁有者或權限不符"
+  echo "state: go-task=unchanged"
+  exit
+fi
+
 [[ -f $target && ! -L $target ]] || fail "沒有 $target"
 [[ $(stat -c '%U %a' "$target") == 'root 755' ]] || fail "$target 的擁有者或權限不符"
 [[ $(command -v task) == "$target" ]] || fail "PATH 中的 task 不是 $target"
 version=$(run_task --version) || fail "無法執行 $target"
 [[ $version == "$expected" ]] || fail "task 是 $version，應為 $expected"
-
-# 沒有備份，也沒有暫存檔
-found=$(find /usr/local/bin -mindepth 1 -maxdepth 1 \( -name '.provision*' -o -name 'task?*' \))
-[[ -z $found ]] || fail "留下備份或暫存檔：$found"
 
 content=$(run_task --completion bash) || fail "無法以 task 產生 bash 補全"
 [[ -n $content ]] || fail "task 產生的 bash 補全是空的"
@@ -49,7 +61,9 @@ echo "state: completion=$(sha256sum <"$completion")"
 
 first=$out/run-1.txt
 second=$out/run-2.txt
-grep -q "^成功：已安裝 go-task $pattern\$" "$first" || fail "第一次執行沒有回報成功"
+message="已安裝 go-task $expected"
+[[ $PROVISION_TEST_CASE != replace ]] || message="go-task 已由 0.0.1 換成 $expected"
+grep -qxF "成功：$message" "$first" || fail "第一次執行沒有回報：$message"
 grep -q '^成功：已設定 go-task 的 bash 補全$' "$first" || fail "第一次執行沒有回報補全"
 if [[ -e $second ]]; then
   grep -q "^略過：go-task 已是 $pattern\$" "$second" || fail "重跑時沒有標明略過"

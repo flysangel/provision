@@ -35,12 +35,12 @@ curl() {
 npm() {
   case $* in
   "root -g") echo "$NPM_ROOT" ;;
-  "uninstall -g @google/gemini-cli")
+  "uninstall -g --prefix "*" @google/gemini-cli")
     echo uninstall >>"$LOG"
     echo "removed 1 package"
     [[ -z $NPM_FAIL ]] || return 1
-    rm -rf "$NPM_ROOT/@google/gemini-cli"
-    [[ $(readlink "$NPM_LINK") != *node_modules* ]] || rm "$NPM_LINK"
+    rm -rf "$4/lib/node_modules/@google/gemini-cli"
+    [[ $(readlink "$4/bin/gemini") != *node_modules* ]] || rm "$4/bin/gemini"
     ;;
   *) return 1 ;;
   esac
@@ -221,7 +221,6 @@ class DevToolsInstallTest(unittest.TestCase):
             "DOWNLOAD": str(self.directory / "download"),
             "CURL_CODE": "0",
             "NPM_ROOT": str(self.npm_root),
-            "NPM_LINK": str(self.gemini),
             "NPM_FAIL": "",
             "NO_NPM": "",
             "MV_FAIL": "",
@@ -348,6 +347,19 @@ class DevToolsInstallTest(unittest.TestCase):
                 )
                 self.assertEqual(self.log.read_text(), "curl\nuninstall\n")
                 self.assertEqual(self.tree(), self.installed("gemini-cli"))
+
+    def test_npm_packages_of_both_prefixes_are_replaced(self) -> None:
+        # 換過 npm 的來源後，目前的 npm 使用別的目錄，兩份都要移除
+        other = self.directory / "other"
+        self.npm_package("1.9.0")
+        self.write(other / "lib/node_modules/@google/gemini-cli/package.json", b'{"version": "1.8.0"}\n')
+        (other / "bin").mkdir()
+        (other / "bin/gemini").symlink_to("../lib/node_modules/@google/gemini-cli/gemini.js")
+        result = self.install("gemini-cli", NPM_ROOT=str(other / "lib/node_modules"))
+        self.assertEqual(result.stdout, "成功：gemini-cli 已由 1.8.0 換成 2.0.0\n1\n", result.stderr)
+        self.assertEqual(self.log.read_text(), "curl\nuninstall\nuninstall\n")
+        self.assertEqual(self.tree(), self.installed("gemini-cli"))
+        self.assertEqual([path for path in other.rglob("*") if not path.is_dir()], [])
 
     def test_npm_package_is_kept_when_download_is_refused(self) -> None:
         self.npm_package("1.9.0")

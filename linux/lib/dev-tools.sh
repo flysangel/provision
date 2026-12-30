@@ -72,13 +72,15 @@ _provision_dev_tool_npm() {
   return "$status"
 }
 
-# 印出以 npm 全域安裝的 gemini-cli 目錄；沒有 npm 或沒有安裝時沒有輸出
-_provision_gemini_package() {
-  local package
+# 每行印出一個以 npm 全域安裝的 gemini-cli 目錄；沒有 npm 或沒有安裝時沒有輸出。
+# Ubuntu 的 npm 裝在 /usr/local，NodeSource 的裝在 /usr，換過 npm 後目前的 npm 只看得到自己的那一份
+_provision_gemini_packages() {
+  local current root
   command -v npm >/dev/null || return 0
-  package=$(_provision_dev_tool_npm root -g 2>/dev/null) || return 0
-  package=$package/@google/gemini-cli
-  ! _provision_dev_tool_exists "$package" || printf '%s\n' "$package"
+  current=$(_provision_dev_tool_npm root -g 2>/dev/null) || return 0
+  for root in "$current" "$_provision_dev_tool_prefix/lib/node_modules"; do
+    ! _provision_dev_tool_exists "$root/@google/gemini-cli" || printf '%s\n' "$root/@google/gemini-cli"
+  done | awk '!seen[$0]++'
 }
 
 # provision_dev_tool_version <工具>：印出目前的版本；沒有安裝時沒有輸出
@@ -88,7 +90,8 @@ provision_dev_tool_version() {
   if _provision_dev_tool_exists "$target"; then
     _provision_dev_tool_probe "$1" "$target"
   elif [[ $1 == gemini-cli ]]; then
-    package=$(_provision_gemini_package)
+    package=$(_provision_gemini_packages)
+    package=${package%%$'\n'*}
     if [[ -n $package ]]; then
       text=$(cat "$package/package.json" 2>/dev/null) || text=
       [[ $text =~ $pattern ]] || text=
@@ -145,15 +148,15 @@ _provision_dev_tool_restore() {
   rm -rf "$1" && mv "$2" "$1"
 }
 
-# _provision_dev_tool_replace <工具> <full 或 link> <npm 的套件目錄，可為空>
+# _provision_dev_tool_replace <工具> <full 或 link> <npm 的套件目錄，每行一個，可為空>
 # link 只處理 gemini-cli 的連結與 npm 的那一份。在子 shell 執行，失敗或中斷時還原舊的並刪除暫存檔。
 # 呼叫端以 || 接續，set -e 在這裡無效，所以每一步都自己檢查
 _provision_dev_tool_replace() (
-  tool=$1 mode=$2 package=$3
+  tool=$1 mode=$2 packages=$3
   _provision_dev_tool_read "$tool"
   target=$(_provision_dev_tool_path "$tool") || exit 1
   link=$_provision_dev_tool_prefix/bin/gemini
-  work='' link_work='' placing='' target_count=0 target_moved='' link_count=0 link_moved='' finished=''
+  work='' link_work='' placing='' target_count=0 target_moved='' link_count=0 link_moved='' finished='' uninstalled=''
 
   # shellcheck disable=SC2329 # 由 trap 呼叫
   cleanup() {
@@ -167,7 +170,7 @@ _provision_dev_tool_replace() (
         _provision_dev_tool_restore "$link" "$link_work/old" "$link_count" "$link_moved" || failed=1
       fi
     fi
-    if [[ -z $finished && -n $package ]] && ! _provision_dev_tool_exists "$package"; then
+    if [[ -z $finished && -n $uninstalled ]]; then
       printf '錯誤：%s\n' "以 npm 全域安裝的 $tool 已移除，但沒有放入新的；請重新執行" >&2
     fi
     if [[ -n $failed ]]; then
@@ -213,9 +216,13 @@ _provision_dev_tool_replace() (
   if [[ $tool == gemini-cli ]]; then
     link_count=$(_provision_dev_tool_count "$link")
   fi
-  if [[ -n $package ]]; then
-    _provision_dev_tool_npm uninstall -g @google/gemini-cli >/dev/null || provision_die "以 npm 移除舊的 $tool 失敗"
-    ! _provision_dev_tool_exists "$package" || provision_die "npm 沒有移除 $package"
+  if [[ -n $packages ]]; then
+    while IFS= read -r package; do
+      _provision_dev_tool_npm uninstall -g --prefix "${package%/lib/node_modules/*}" @google/gemini-cli >/dev/null ||
+        provision_die "以 npm 移除舊的 $tool 失敗：$package"
+      ! _provision_dev_tool_exists "$package" || provision_die "npm 沒有移除 $package"
+      uninstalled=1
+    done <<<"$packages"
     # npm 可能一併移除了它自己的連結；那個連結不必還原
     link_count=$(_provision_dev_tool_count "$link")
   fi
@@ -245,18 +252,18 @@ _provision_dev_tool_replace() (
 
 # provision_dev_tool_install <工具>：安裝並印出結果；PROVISION_CHANGED 為 1 或 0
 provision_dev_tool_install() {
-  local tool_version tool_sum tool_url current installed package='' mode=full target link
+  local tool_version tool_sum tool_url current installed packages='' mode=full target link
   _provision_dev_tool_read "$1"
   target=$(_provision_dev_tool_path "$1")
   link=$_provision_dev_tool_prefix/bin/gemini
   current=$(provision_dev_tool_version "$1")
   if [[ $1 == gemini-cli ]]; then
-    package=$(_provision_gemini_package)
+    packages=$(_provision_gemini_packages)
   fi
 
   if [[ $current == "$tool_version" ]]; then
     if [[ $1 != gemini-cli ]] ||
-      [[ -d $target && -z $package && -L $link && $(readlink "$link") == "$_provision_gemini_link" ]]; then
+      [[ -d $target && -z $packages && -L $link && $(readlink "$link") == "$_provision_gemini_link" ]]; then
       provision_skip "$1 已是 $tool_version"
       PROVISION_CHANGED=0
       return
@@ -265,11 +272,11 @@ provision_dev_tool_install() {
     [[ ! -d $target ]] || mode='link'
   fi
 
-  _provision_dev_tool_replace "$1" "$mode" "$package" || exit 1
+  _provision_dev_tool_replace "$1" "$mode" "$packages" || exit 1
   installed=$(provision_dev_tool_version "$1")
   [[ $installed == "$tool_version" ]] ||
     provision_die "安裝後的 $1 版本是 ${installed:-沒有安裝}，不是 $tool_version"
-  if [[ $mode == link && -n $package ]]; then
+  if [[ $mode == link && -n $packages ]]; then
     provision_ok "已移除以 npm 全域安裝的 $1，保留 $target 的 $tool_version"
   elif [[ $mode == link ]]; then
     provision_ok "$1 已是 $tool_version，已修復連結 $link"

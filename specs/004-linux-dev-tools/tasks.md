@@ -113,9 +113,9 @@
 下列案例都只在容器執行：別的版本換成目標版本、寫明原本的版本、沒有備份、第二次略過；校驗碼不符（預期失敗）時原有的安裝不變
 （US3-1 到 US3-3、SC-003、SC-004）。
 
-- [ ] T015 [P] [US3] go-task 的更新案例（依賴 T008）：`cases/linux/alpine/go-task.json`、`cases/linux/alpine/go-task.setup.sh`、`cases/linux/ubuntu/go-task.json`、`cases/linux/ubuntu/go-task.setup.sh`、`linux/alpine/go-task.verify.sh`、`linux/ubuntu/go-task.verify.sh`，未通過時修正 `linux/alpine/go-task.sh`、`linux/ubuntu/go-task.sh`
-- [ ] T016 [P] [US3] Gemini CLI 的更新案例（依賴 T009）：`cases/linux/alpine/gemini-cli.json`、`cases/linux/alpine/gemini-cli.setup.sh`、`cases/linux/ubuntu/gemini-cli.json`、`cases/linux/ubuntu/gemini-cli.setup.sh`、`linux/alpine/gemini-cli.verify.sh`、`linux/ubuntu/gemini-cli.verify.sh`，未通過時修正 `linux/alpine/gemini-cli.sh`、`linux/ubuntu/gemini-cli.sh`；另含已用 npm 全域安裝別的版本，只留下新的一份
-- [ ] T017 [P] [US3] Go 的更新案例（依賴 T011）：`cases/linux/ubuntu/go.json`、`cases/linux/ubuntu/go.setup.sh`、`linux/ubuntu/go.verify.sh`，未通過時修正 `linux/ubuntu/go.sh`
+- [X] T015 [P] [US3] go-task 的更新案例（依賴 T008）：`cases/linux/alpine/go-task.json`、`cases/linux/alpine/go-task.setup.sh`、`cases/linux/ubuntu/go-task.json`、`cases/linux/ubuntu/go-task.setup.sh`、`linux/alpine/go-task.verify.sh`、`linux/ubuntu/go-task.verify.sh`，未通過時修正 `linux/alpine/go-task.sh`、`linux/ubuntu/go-task.sh`
+- [X] T016 [P] [US3] Gemini CLI 的更新案例（依賴 T009）：`cases/linux/alpine/gemini-cli.json`、`cases/linux/alpine/gemini-cli.setup.sh`、`cases/linux/ubuntu/gemini-cli.json`、`cases/linux/ubuntu/gemini-cli.setup.sh`、`linux/alpine/gemini-cli.verify.sh`、`linux/ubuntu/gemini-cli.verify.sh`，未通過時修正 `linux/alpine/gemini-cli.sh`、`linux/ubuntu/gemini-cli.sh`；另含已用 npm 全域安裝別的版本，只留下新的一份
+- [X] T017 [P] [US3] Go 的更新案例（依賴 T011）：`cases/linux/ubuntu/go.json`、`cases/linux/ubuntu/go.setup.sh`、`linux/ubuntu/go.verify.sh`，未通過時修正 `linux/ubuntu/go.sh`
 
 **Checkpoint**: `go-task`、`gemini-cli`、`go` 的全部案例通過。
 

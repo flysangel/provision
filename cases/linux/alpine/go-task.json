@@ -27,6 +27,17 @@
           ]
         }
       ]
+    },
+    {
+      "name": "replace",
+      "environments": ["container"],
+      "setup": true
+    },
+    {
+      "name": "bad-checksum",
+      "environments": ["container"],
+      "setup": true,
+      "expect": "failure"
     }
   ]
 }

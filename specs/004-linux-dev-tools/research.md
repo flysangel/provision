@@ -85,6 +85,8 @@
   升級版本時 MUST 重新確認這一點，由安裝後的驗證檢查該檔案不存在。
 - **已用 npm 全域安裝的舊版**: 新的目錄準備好並比對通過後，以 `npm uninstall -g @google/gemini-cli` 移除，再放入新的，否則會留下兩份。
   實測：Alpine 上移除後，連結與套件目錄都不存在。輸出寫明原本的版本。
+- 實作實測：Ubuntu 自己的 npm 以 `/usr/local` 為全域目錄，NodeSource 的以 `/usr` 為全域目錄。換過 npm 後，目前的 npm 看不到舊的那一份，
+  所以兩個目錄都檢查，並以 `--prefix` 逐一移除。
 - 查版本時使用暫時的 `HOME`，因為實測 `gemini --version` 會在家目錄建立 `.gemini`。
 - **Alternatives considered**: 以 npm 安裝並附上鎖定檔（要在 repo 維護鎖定檔，且發佈範圍只有 `.sh`）。
 
