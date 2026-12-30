@@ -12,8 +12,9 @@ from unittest import mock
 from tools.__main__ import main
 
 根目錄 = Path(__file__).resolve().parent.parent
-模組名稱 = ("doctor", "check", "selftest", "judge", "index", "release")
-全部步驟 = ["check", "selftest", "test container", "test system-container", "test vm"]
+LINUX_模組 = ("doctor", "check", "selftest", "judge", "index", "release")
+模組名稱 = (*LINUX_模組, "windows_scripts", "windows_image", "windows_judge")
+全部步驟 = ["check", "selftest", "test container", "test system-container", "test vm", "test windows-vm"]
 
 
 class CliTest(unittest.TestCase):
@@ -26,13 +27,15 @@ class CliTest(unittest.TestCase):
             模組.main = self._假命令(名)
             假模組[模組.__name__] = 模組
         假模組["tools.release"].affected_main = self._假命令("affected")
+        假模組["tools.windows_scripts"].embed_main = self._假命令("embed")
+        假模組["tools.windows_scripts"].syntax_main = self._假命令("windows-syntax")
         patcher = mock.patch.dict(sys.modules, 假模組)
         patcher.start()
         self.addCleanup(patcher.stop)
 
     def _假命令(self, 名):
         def 執行(args):
-            步驟 = f"test {args.environment}" if 名 == "judge" else 名
+            步驟 = f"test {args.environment}" if 名 in ("judge", "windows_judge") else 名
             self.呼叫.append((步驟, args))
             return self.結束碼.get(步驟, 0)
 
@@ -68,6 +71,53 @@ class CliTest(unittest.TestCase):
             ("system-container", ["a/x.sh", "b/y.sh"], 30),
         )
 
+    def test_Linux_實測不帶_platform(self):
+        self.執行("test", "vm")
+        self.assertEqual(
+            vars(self.呼叫[-1][1]),
+            {"command": "test", "environment": "vm", "script": [], "timeout": None},
+        )
+
+    def test_windows_vm_的參數(self):
+        self.assertEqual(self.執行("test", "windows-vm")[0], 0)
+        args = self.呼叫[-1][1]
+        self.assertEqual((args.script, args.platform, args.timeout), ([], [], None))
+        參數 = ["--script", "windows/openssh.ps1", "--platform", "甲", "--platform", "乙", "--timeout", "60"]
+        self.執行("test", "windows-vm", *參數)
+        args = self.呼叫[-1][1]
+        self.assertEqual(
+            (args.script, args.platform, args.timeout),
+            (["windows/openssh.ps1"], ["甲", "乙"], 60),
+        )
+        self.assertEqual(self.名稱(), ["test windows-vm"] * 2)
+
+    def test_platform_只限_windows_vm(self):
+        for 環境 in ("container", "system-container", "vm"):
+            with self.subTest(環境):
+                碼, _, err = self.執行("test", 環境, "--platform", "甲")
+                self.assertEqual(碼, 2)
+                self.assertIn("--platform", err)
+        self.assertEqual(self.呼叫, [])
+
+    def test_windows_腳本命令分派(self):
+        for 名 in ("embed", "windows-syntax"):
+            with self.subTest(名):
+                self.呼叫.clear()
+                self.assertEqual(self.執行(名)[0], 0)
+                self.assertEqual(self.名稱(), [名])
+
+    def test_windows_image_的參數(self):
+        self.執行("windows-image", "measure", "a.iso")
+        args = self.呼叫[-1][1]
+        self.assertEqual((args.action, args.iso), ("measure", "a.iso"))
+        self.執行("windows-image", "build", "甲", "--iso", "b.iso")
+        args = self.呼叫[-1][1]
+        self.assertEqual((args.action, args.platform, args.iso), ("build", "甲", "b.iso"))
+        self.執行("windows-image", "remove", "乙")
+        args = self.呼叫[-1][1]
+        self.assertEqual((args.action, args.platform), ("remove", "乙"))
+        self.assertEqual(self.名稱(), ["windows_image"] * 3)
+
     def test_release_的參數(self):
         self.執行("release", "1.2.3")
         args = self.呼叫[-1][1]
@@ -94,6 +144,13 @@ class CliTest(unittest.TestCase):
             ("test", "vm", "--timeout", "1.5"),
             ("verify", "--timeout", "abc"),
             ("release",),
+            ("windows-image",),
+            ("windows-image", "download"),
+            ("windows-image", "measure"),
+            ("windows-image", "build", "甲"),
+            ("windows-image", "build", "--iso", "a.iso"),
+            ("windows-image", "remove"),
+            ("test", "windows-vm", "--timeout", "0"),
         ):
             with self.subTest(argv=argv):
                 self.assertEqual(self.執行(*argv)[0], 2)
@@ -106,10 +163,11 @@ class CliTest(unittest.TestCase):
         self.assertEqual(out.splitlines(), [f"== {s}" for s in 全部步驟])
         for _, args in self.呼叫[2:]:
             self.assertEqual((args.script, args.timeout), ([], 45))
+        self.assertEqual(self.呼叫[-1][1].platform, [])
 
     def test_verify_未指定時限(self):
         self.執行("verify")
-        self.assertEqual([args.timeout for _, args in self.呼叫[2:]], [None] * 3)
+        self.assertEqual([args.timeout for _, args in self.呼叫[2:]], [None] * 4)
 
     def test_verify_任一步失敗就中止(self):
         for i, 步驟 in enumerate(全部步驟):

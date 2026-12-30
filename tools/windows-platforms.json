@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "platforms": {
+    "windows-server-2022": {
+      "image": "Windows Server 2022 Standard Evaluation (Desktop Experience)",
+      "edition": "Standard（桌面體驗）",
+      "edition_id": "ServerStandardEval",
+      "installation_type": "Server",
+      "build": 20348,
+      "sha256": null,
+      "size": null,
+      "firmware": "bios",
+      "evaluation_days": 180
+    },
+    "windows-server-2025": {
+      "image": "Windows Server 2025 Standard Evaluation (Desktop Experience)",
+      "edition": "Standard（桌面體驗）",
+      "edition_id": "ServerStandardEval",
+      "installation_type": "Server",
+      "build": 26100,
+      "sha256": null,
+      "size": null,
+      "firmware": "bios",
+      "evaluation_days": 180
+    },
+    "windows-10-22h2": {
+      "image": "Windows 10 Enterprise Evaluation",
+      "edition": "Enterprise",
+      "edition_id": "EnterpriseEval",
+      "installation_type": "Client",
+      "build": 19045,
+      "sha256": null,
+      "size": null,
+      "firmware": "bios",
+      "evaluation_days": 90
+    },
+    "windows-11-24h2": {
+      "image": "Windows 11 Enterprise Evaluation",
+      "edition": "Enterprise",
+      "edition_id": "EnterpriseEval",
+      "installation_type": "Client",
+      "build": 26100,
+      "sha256": null,
+      "size": null,
+      "firmware": "uefi-tpm",
+      "evaluation_days": 90
+    }
+  }
+}
