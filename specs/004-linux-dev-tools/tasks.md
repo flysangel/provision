@@ -124,9 +124,9 @@
 ## Phase 6: Polish & Cross-Cutting Concerns
 
 - [X] T018 [P] 在 `README.md` 加上開發工具腳本的用法與 `contracts/scripts.md`「使用上的限制」
-- [ ] T019 依 `quickstart.md` 第 4 節在 Alpine 容器確認 go-task 的映像建置，以及 Alpine 拒絕只屬於 Ubuntu 的腳本，修正 `linux/` 內未通過的腳本或函式檔
-- [ ] T020 依 `quickstart.md` 第 1 節執行單元測試、`check`、`selftest`，修正 `linux/`、`cases/`、`tests/` 未通過的項目；索引過期時重新產生 `linux/alpine/index.tsv`、`linux/ubuntu/index.tsv`、`docs/scripts.md`
-- [ ] T021 依 `quickstart.md` 第 5 節執行 `uv run python -m tools verify`（可用 `test --script` 分批）與 `affected`，修正失敗的項目後重測，確認 001 到 003 的紀錄沒有失效，commit `records/linux/` 中由工具產生的紀錄（MUST NOT 手動修改）
+- [X] T019 依 `quickstart.md` 第 4 節在 Alpine 容器確認 go-task 的映像建置，以及 Alpine 拒絕只屬於 Ubuntu 的腳本，修正 `linux/` 內未通過的腳本或函式檔
+- [X] T020 依 `quickstart.md` 第 1 節執行單元測試、`check`、`selftest`，修正 `linux/`、`cases/`、`tests/` 未通過的項目；索引過期時重新產生 `linux/alpine/index.tsv`、`linux/ubuntu/index.tsv`、`docs/scripts.md`
+- [X] T021 依 `quickstart.md` 第 5 節執行 `uv run python -m tools verify`（可用 `test --script` 分批）與 `affected`，修正失敗的項目後重測，確認 001 到 003 的紀錄沒有失效，commit `records/linux/` 中由工具產生的紀錄（MUST NOT 手動修改）
 
 ---
 
