@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "windows/system-tweaks.ps1",
+  "environment": "vm",
+  "platform": "windows-server-2025",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "fad19c6f7d6eb73f5fa2aee45db6e8922a0193fe472e83b941e445ca40bda49c",
+  "image": "d0ef4502e350e3c6c53c15b1b3020d38a5ded011bf04998e950720ac8579b23d",
+  "finished_at": "2026-12-31T00:34:54Z"
+}

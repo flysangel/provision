@@ -76,6 +76,7 @@ SOCKET_SECONDS = 0.5
 SEND_SECONDS = 10
 ANSWER_SECONDS = 20  # 沒有收到回應時重送的間隔
 POLL_SECONDS = 1
+POLL_ERRORS = 5
 START_SECONDS = 120  # 受測腳本從下令到開始執行的上限
 DESKTOP_SECONDS = 600  # 等自動登入完成的上限
 NETWORK_SECONDS = 60  # 開機後等網路的上限；受測設定可能讓網路無法使用，所以逾時仍繼續
@@ -240,6 +241,10 @@ def _reply(payload: bytes) -> tuple[dict, bytes] | None:
     return (value, body) if isinstance(value, dict) else None
 
 
+class AgentError(CreateFailed):
+    """代理程式收到請求，但回報錯誤。"""
+
+
 class Agent:
     """與 VM 內的代理程式連線。alive 在 QEMU 結束時 MUST 丟出 CreateFailed。"""
 
@@ -362,7 +367,7 @@ class Agent:
                 assert self._answer
                 head, body = self._answer
                 if head.get("ok") is not True:
-                    raise CreateFailed(f"代理程式回報錯誤：{str(head.get('error', ''))[:500]}")
+                    raise AgentError(f"代理程式回報錯誤：{str(head.get('error', ''))[:500]}")
                 return head, body
 
     def ping(self, deadline: Deadline) -> dict:
@@ -428,13 +433,22 @@ class Agent:
             return status["code"], output
         return 1, f"{output}\n腳本沒有留下結束碼就消失：被終止，或系統意外重開機\n"
 
+    def _poll(self, key: str, deadline: Deadline) -> dict:
+        """執行的狀態。檔案剛改名時代理程式可能讀不到，查詢可以重複執行，所以連續幾次錯誤才算失敗。"""
+        for _ in range(POLL_ERRORS - 1):
+            try:
+                return self.request({"op": "poll", "key": key}, deadline)[0]
+            except AgentError:
+                time.sleep(min(POLL_SECONDS, deadline.remaining()))
+        return self.request({"op": "poll", "key": key}, deadline)[0]
+
     def _finish(self, key: str, process: subprocess.Popen | None, deadline: Deadline) -> dict:
         """等到執行結束，或確定沒有開始。"""
         end = time.monotonic() + START_SECONDS
         while True:
             # 先看啟動它的行程是否已結束，再問狀態，才不會漏掉剛完成的執行
             ended = process is not None and process.poll() is not None
-            status = self.request({"op": "poll", "key": key}, deadline)[0]
+            status = self._poll(key, deadline)
             if status["state"] in ("done", "vanished", "unknown"):
                 return status
             if status["state"] == "waiting" and (ended or time.monotonic() >= end):

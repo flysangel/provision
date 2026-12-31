@@ -43,6 +43,7 @@ class FakeGuest:
         self.quiet = False  # 不送任何資料
         self.desktop = True
         self.network = True
+        self.poll_errors = 0  # 接下來幾次查詢狀態時回報錯誤
         self.starts = True  # False 表示啟動後一直沒有開始執行
         self.on_shutdown: Callable[[list[str]], None] = self._reboot
         self._ssh_log = ssh_log
@@ -125,6 +126,9 @@ class FakeGuest:
         output = item["output"]
         if request["op"] == "read":
             return {}, output[request["offset"] :][: request["count"]]
+        if self.poll_errors:
+            self.poll_errors -= 1
+            return {"ok": False, "error": "being used by another process"}, b""
         if not self.starts or item["via"] == "ssh" and key not in self._ssh_log.read_text(encoding="utf-8"):
             return {"state": "waiting"}, b""
         return {
@@ -447,6 +451,15 @@ class WindowsMachineTest(unittest.TestCase):
         self.guest.handler = handler
         with self.open() as session, self.assertRaisesRegex(CreateFailed, "disk full"):
             session.run("power.ps1", [])
+
+    def test_poll_error_is_retried(self) -> None:
+        with mock.patch.object(windows_vm, "POLL_SECONDS", 0.01), self.open() as session:
+            self.guest.poll_errors = windows_vm.POLL_ERRORS - 1
+            self.assertEqual(session.run("power.ps1", []), (0, ""))
+            self.assertEqual(len(self.guest.items), 1)  # 重試的是查詢，沒有再執行一次
+            self.guest.poll_errors = windows_vm.POLL_ERRORS
+            with self.assertRaisesRegex(CreateFailed, "being used by another process"):
+                session.run("power.ps1", [])
 
     def test_network_is_optional(self) -> None:
         self.guest.network = False

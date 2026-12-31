@@ -49,7 +49,8 @@ Assert-Unchanged
 
 # 2. 一般使用者。SYSTEM 不能直接以其他帳號啟動程式，所以使用排程工作。
 #    一般使用者預設沒有「以批次工作登入」的權限；Performance Log Users（S-1-5-32-559）有，且不是管理員（待確認）
-$user = 'provision-test'
+# 不能與電腦名稱 provision-test 相同，否則 Windows 把它解析成電腦而找不到帳號
+$user = 'provision-case'
 $password = "aA1!$([Guid]::NewGuid().ToString('N'))"
 $directory = Join-Path $env:SystemDrive "provision-case-$([Guid]::NewGuid().ToString('N'))"
 $null = New-Item -ItemType Directory -Path $directory

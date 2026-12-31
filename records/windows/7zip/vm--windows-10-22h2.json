@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "windows/7zip.ps1",
+  "environment": "vm",
+  "platform": "windows-10-22h2",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "b8978d259171fbac3578eb70daa6df2aac434c8f88c03471f7b5071b4b412a80",
+  "image": "ef7312733a9f5d7d51cfa04ac497671995674ca5e1058d5164d6028f0938d668",
+  "finished_at": "2026-12-30T20:42:41Z"
+}

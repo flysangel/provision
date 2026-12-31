@@ -13,7 +13,7 @@
 | `windows-10-22h2` | 19045 | `Client` | `Professional`、`Enterprise`、`Education`、`EnterpriseEval` |
 | `windows-11-24h2` | 26100 | `Client` | 同上 |
 
-`Eval` 版次只為驗證映像而接受。實際的值在建立底層時核對（待確認）。
+`Eval` 版次只為驗證映像而接受。2026-12-31 建立底層時核對過四個評估版的實際值，都與上表相符。
 
 ## 設定項目
 
@@ -50,7 +50,7 @@
 | 步驟 | 位置與值 |
 |---|---|
 | 最近新增的應用程式 | `HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer`：`HideRecentlyAddedApps`=1（DWORD） |
-| 最近使用的文件 | 同一位置 `HideRecentJumplists`=1；`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer`：`NoRecentDocsHistory`=1（後者是否有效待確認） |
+| 最近使用的文件 | 同一位置 `HideRecentJumplists`=1；`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer`：`NoRecentDocsHistory`=1（實測有效，見 research.md R5） |
 | OneDrive 側邊欄 | `HKLM\SOFTWARE\Classes\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}` 與 `Wow6432Node` 的同一項：`System.IsPinnedToNameSpaceTree`=0 |
 | 休眠 | `HKLM\SYSTEM\CurrentControlSet\Control\Power`：`HibernateEnabled`=0，且沒有 `hiberfil.sys`；不支援休眠時略過 |
 | pagefile | `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management`：`PagingFiles` 只有一行「`C:\pagefile.sys 128 512`」；系統磁碟不是 C 時用實際的磁碟。重開機後另讀實際使用的檔案與大小 |
@@ -65,7 +65,7 @@
 
 ### 記錄遺失時的預設值
 
-每個系統版本一份，由乾淨的 VM 量測後內嵌（待確認）。已確定的只有：自動更新的五個值都不存在；IPv6 全部啟用。
+每個系統版本一份，2026-12-31 由乾淨的 VM 量測後內嵌在各腳本；`record-lost` 案例會與套用前的狀態比對。自動更新的五個值都不存在；IPv6 全部啟用。
 軟體與能力只有在登錄記為由本專案安裝時才移除。
 
 ## 原值記錄

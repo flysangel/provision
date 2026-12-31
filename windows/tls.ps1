@@ -1283,6 +1283,52 @@ $TlsValues = @(
     @{ Path = $HttpKey; Name = 'EnableHttp3' }
 )
 $DisabledProtocols = @('SSL 2.0', 'SSL 3.0', 'TLS 1.0', 'TLS 1.1')
+# 記錄遺失時的預設值，2026-12-31 由四個系統乾淨的 VM 量測；沒有列出的系統在還原時會於改動前停止。
+# Windows Server 2022 與 Windows 10 是完整的清單，Windows Server 2025 與 Windows 11 沒有 $TlsOldSuites
+$TlsDefaultSuites = @(
+    'TLS_AES_256_GCM_SHA384'
+    'TLS_AES_128_GCM_SHA256'
+    'TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384'
+    'TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256'
+    'TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384'
+    'TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256'
+    'TLS_DHE_RSA_WITH_AES_256_GCM_SHA384'
+    'TLS_DHE_RSA_WITH_AES_128_GCM_SHA256'
+    'TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384'
+    'TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256'
+    'TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384'
+    'TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256'
+    'TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA'
+    'TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA'
+    'TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA'
+    'TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA'
+    'TLS_RSA_WITH_AES_256_GCM_SHA384'
+    'TLS_RSA_WITH_AES_128_GCM_SHA256'
+    'TLS_RSA_WITH_AES_256_CBC_SHA256'
+    'TLS_RSA_WITH_AES_128_CBC_SHA256'
+    'TLS_RSA_WITH_AES_256_CBC_SHA'
+    'TLS_RSA_WITH_AES_128_CBC_SHA'
+    'TLS_RSA_WITH_3DES_EDE_CBC_SHA'
+    'TLS_RSA_WITH_NULL_SHA256'
+    'TLS_RSA_WITH_NULL_SHA'
+    'TLS_PSK_WITH_AES_256_GCM_SHA384'
+    'TLS_PSK_WITH_AES_128_GCM_SHA256'
+    'TLS_PSK_WITH_AES_256_CBC_SHA384'
+    'TLS_PSK_WITH_AES_128_CBC_SHA256'
+    'TLS_PSK_WITH_NULL_SHA384'
+    'TLS_PSK_WITH_NULL_SHA256'
+)
+$TlsOldSuites = @(
+    'TLS_DHE_RSA_WITH_AES_256_GCM_SHA384'
+    'TLS_DHE_RSA_WITH_AES_128_GCM_SHA256'
+    'TLS_RSA_WITH_3DES_EDE_CBC_SHA'
+)
+$TlsPlatforms = @{
+    'windows-server-2022' = $true
+    'windows-server-2025' = $false
+    'windows-10-22h2' = $true
+    'windows-11-24h2' = $false
+}
 $WeakSuitePattern = '_(?:NULL|RC4|3DES|DES|EXPORT[0-9]*)(?:_|$)'
 
 # 加密套件原則值的內容；MultiString 與以逗號分隔的字串都接受（範本寫入哪一種待確認）
@@ -1300,7 +1346,6 @@ function Get-TlsTemplateMark {
     return "$script:IisCryptoSha256 $(Get-ProvisionBytesHash $ProvisionUtf8.GetBytes($text))"
 }
 
-# 沒有 GetDefault：各系統的預設值尚未量測，記錄遺失時的還原會在改動前停止
 Invoke-ProvisionItem -Name 'tls' -Action $Action -Version $Version `
     -ReadOriginal {
         @{
@@ -1354,6 +1399,28 @@ Invoke-ProvisionItem -Name 'tls' -Action $Action -Version $Version `
         if (-not (Test-ProvisionRegistryTree $original.schannel)) { 'SCHANNEL 與原值不同' }
         foreach ($value in @($original.values)) {
             if (-not (Test-ProvisionRegistryValue $value)) { "$($value.path) 的 $($value.name) 與原值不同" }
+        }
+    } `
+    -GetDefault {
+        param($platform)
+        if (-not $script:TlsPlatforms.ContainsKey($platform)) { return }
+        $old = $script:TlsPlatforms[$platform]
+        $suites = @($script:TlsDefaultSuites | Where-Object { $old -or $script:TlsOldSuites -notcontains $_ })
+        @{
+            schannel = @{
+                path = $script:SchannelKey; exists = $true; missing_from = ''
+                subkeys = @('', 'Ciphers', 'CipherSuites', 'Hashes', 'KeyExchangeAlgorithms', 'Protocols')
+                entries = @(@{ key = ''; name = 'EventLogging'; kind = 'DWord'; data = '1' })
+            }
+            values   = @(foreach ($value in $script:TlsValues) {
+                    if ($value.Path -like '*\Local\SSL\*') {
+                        New-ProvisionRegistrySnapshot $value.Path $value.Name 'MultiString' $suites
+                    } elseif ($value.Name -eq 'Enabled') {
+                        New-ProvisionRegistrySnapshot $value.Path $value.Name 'DWord' '0'
+                    } else {
+                        New-ProvisionRegistrySnapshot $value.Path $value.Name
+                    }
+                })
         }
     } `
     -RebootMessage 'TLS 通訊協定與加密套件'

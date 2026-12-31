@@ -550,7 +550,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision.ps1 restore -V
 - 整批還原的順序與套用相反，使用同一份旗標。
 - 不移除套用前就有的軟體。
 - 原值記在 `%ProgramData%\provision\state\` 與登錄 `HKLM\SOFTWARE\provision`，還原前不要刪除。
-- 記錄遺失或損壞時，`7zip`、`ipv6` 與 `windows-update` 改用預設值並說明；其他四項的預設值尚未量測，會在改動前以失敗停止。
+- 記錄遺失或損壞時，改用該 Windows 版本的預設值並說明。
 
 ### Windows 的結束碼
 
@@ -571,7 +571,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision.ps1 restore -V
 | 項目 | 限制 |
 |---|---|
 | `7zip` | 需要連網下載固定版本。已有其他來源安裝的 7-Zip 時略過，還原也保留它 |
-| `system-tweaks` | pagefile 固定為 128 到 512 MB，套用與還原都要重開機才生效。只寫機器層級的設定；最近使用的文件與 OneDrive 側邊欄是否都會隱藏尚待確認。不支援休眠的機器略過休眠 |
+| `system-tweaks` | pagefile 固定為 128 到 512 MB，套用與還原都要重開機才生效。只寫機器層級的設定；已登入 OneDrive 的使用者，側邊欄是否隱藏沒有實測。不支援休眠的機器略過休眠 |
 | `tls` | 需要連網下載 IIS Crypto；上游換版時會因校驗碼不符而停止，要等新的 provision 版本。套用與還原都要重開機才生效。會停用 TLS 1.0 與 1.1，只支援它們的程式將無法連線 |
 | `ipv6` | 只處理執行當時存在的網卡；之後新增的網卡要再套用一次 |
 | `power` | 平衡電源計劃不存在，或還原時原本的計劃已被刪除，都會失敗 |

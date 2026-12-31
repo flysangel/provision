@@ -60,7 +60,7 @@
 - **注意（查證）**: 微軟對 Windows 11 24H2 Pro 的更新已經結束，Enterprise 與 Education 到 2027-10-12。改支援較新的版本要先更換驗證映像。
 - **已知限制**: 每個版本以一種版次實測：Server 用 Standard 桌面體驗，用戶端用 Enterprise。Pro、Education 與 Datacenter 沒有逐一實測；
   spec 的 FR-019 以四個「版本」為驗證單位。Release 說明 MUST 寫明實測的版次。
-- **待確認**: 四個映像實際的 `EditionID` 與 `InstallationType`，在建立底層時讀出。
+- **實測（2026-12-31）**: 四個映像的組建編號、`EditionID` 與 `InstallationType` 都與 `tools/windows-platforms.json` 相符。
 - **Alternatives considered**: 用 `Caption` 判斷（隨語言改變）；Windows 11 選 25H2 或 26H2（沒有查證過的評估映像）。
 
 ## R4. 原值記錄
@@ -75,7 +75,7 @@
 - **FR-016 與 FR-017 的交界**: 記錄遺失且無法證明軟體由本專案安裝時，保留軟體，只把設定、服務與防火牆設為預設值並說明。
   理由：FR-017 禁止移除原有的軟體，誤刪比多留嚴重。
 - **預設值的來源**: 每個版本的預設值在建立底層後由乾淨的 VM 讀出，內嵌在腳本。實測用「記錄遺失後還原」的案例，與同一台 VM 套用前的狀態比對。
-  量測之前，預設值都是待確認。
+  四個系統的預設值已於 2026-12-31 量測並內嵌。
 - **Alternatives considered**: 只存一處（遺失後無法判斷是否套用過）；使用系統還原點（會影響其他設定，Server 也沒有）。
 
 ## R5. `system-tweaks`：檔案總管、休眠與 pagefile
@@ -88,11 +88,12 @@
   - 是否支援休眠以 Windows API `GetPwrCapabilities` 判斷；`powercfg` 的文字隨語言改變。
 - **休眠的作法**: 只看 `GetPwrCapabilities` 的 `SystemS4`，不看 `HiberFilePresent`（關閉休眠後它也是 false）；是否支援記在原值，還原依記錄，不重新判斷。
   不支援時該步驟印出「略過」，其他步驟照常執行。實際使用中的 pagefile 只在套用並重開機後檢查，不列入還原前後的比對。
-- **待確認**:
-  - `NoRecentDocsHistory` 在微軟文件中只列為使用者層級；寫在 HKLM 是否有效沒有依據（舊專案只讀回登錄值）。
-    因此同時設定有文件依據的 `HideRecentJumplists`，並在互動工作階段確認最近使用的文件沒有出現。
-  - OneDrive 為使用者安裝時可能寫入該使用者自己的設定，蓋過機器層級的值。無效時記為限制，由 007 的登入設定處理。
-  - 關閉休眠後 `SystemS4` 是否仍為 true；`powercfg` 是否改動 `HiberFileSizePercent` 等其他值；系統是否真的使用同一磁碟的第二個 pagefile。
+- **實測（2026-12-31，四個系統）**:
+  - `NoRecentDocsHistory` 在微軟文件中只列為使用者層級，但寫在 HKLM 有效：套用並重開機後，在桌面開啟的文件不再出現在最近使用的文件。
+  - 重開機後實際使用的 pagefile 是 128 MB；`HibernateEnabled` 是 0，沒有 `hiberfil.sys`。
+  - 用戶端預設有 `hiberfil.sys`，但沒有 `HibernateEnabled` 這個值；休眠已開啟時再執行 `powercfg` 開啟不會寫入它，`no-hibernation` 案例因此先關再開。
+- **待確認**: OneDrive 為使用者安裝時可能寫入該使用者自己的設定，蓋過機器層級的值；測試機沒有登入 OneDrive，無法確認。
+  無效時記為限制，由 007 的登入設定處理。系統是否真的使用同一磁碟的第二個 pagefile 也沒有確認，案例只核對設定值。
 - **Alternatives considered**: 以政策停用整個 OneDrive（超出「隱藏側邊欄」）；載入每個使用者的登錄檔（與 007 重疊）。
 
 ## R6. `tls`：IIS Crypto
@@ -108,8 +109,8 @@
 - **是否已達成的判斷**: 各系統的確切套件清單還沒有量測，不能內嵌。執行範本前先移除 `Functions` 原則值，執行後把「IIS Crypto 的雜湊與 `Functions` 內容的雜湊」
   記在狀態登錄的 `Template`；相同才算達成。沒執行過、中途中斷、內容被改動或 IIS Crypto 換版時都會重新執行，第二次套用不會重新下載。
   執行時限 600 秒是沒有量測依據的初始值。
-- **待確認**: 範本寫入的 `Functions` 型別、是否明確寫入 TLS 1.2 的 `Enabled`、是否含 3DES 這類腳本拒絕的套件；
-  程式把 Windows 10 22H2 當成哪個版本，也就是會套用哪一組加密套件；四個版本是否都能以 SYSTEM 且無視窗執行。
+- **實測（2026-12-31，四個系統）**: 能以 SYSTEM 且無視窗執行；`Functions` 是字串（`REG_SZ`），TLS 1.2 的 `Enabled` 明確寫為 1，沒有 3DES。
+  重開機後生效的套件在 Windows 11 與 Server 2025 都是 11 組。
 - **Alternatives considered**: 自行寫入相同的登錄值（不符合 FR-010 指定的方式）；內嵌舊專案的範本檔（FR-009 指定使用內建範本）。
 
 ## R7. `menu.ps1`：勾選選單
@@ -143,18 +144,20 @@
 - **IPv6**:
   - **Decision**: 以 `Disable-NetAdapterBinding` 停用 `ms_tcpip6`，用網卡的 GUID 記錄原本是否啟用。還原只啟用原本啟用的網卡；已不存在的網卡列出並略過。
   - 只處理看得到且有 `ms_tcpip6` 繫結的網卡，不含隱藏介面（WAN Miniport 之類的系統元件）。原本停用、套用後被人啟用的網卡，還原時設回停用（FR-016）。
-  - **待確認**: 四個系統實際列出的介面；停用裝置後 `Get-NetAdapter` 是否不再列出它（`adapter-changes` 案例的前提）。實測的 VM MUST 有兩張網卡。
+  - **實測（2026-12-31）**: 四個系統的案例都通過。停用裝置後 `Get-NetAdapter` 仍會列出它（Server 2025），所以 `adapter-changes` 改用 `pnputil`
+    移除與重新掃描。實測的 VM MUST 有兩張網卡。
   - **Alternatives**: `DisabledComponents` 登錄值（影響之後新增的介面，不符合 FR-011）。
 - **電源**:
   - **Decision**: 啟用平衡計劃並設定六個逾時值（顯示、睡眠、休眠，各有插電與電池）。原值是原本啟用的計劃與平衡計劃的六個值。
     數值取 `powercfg /query` 輸出的十六進位數字，不依賴語言。不重置、不刪除任何計劃。
   - 讀取改用 `powercfg /qh`，目的是連隱藏的設定一起列出；同一設定的輸出取最後兩個十六進位數字（插電、電池），數量不符就失敗。
-  - **待確認**: `/qh` 的輸出是否符合這個格式；休眠已關閉時能否讀取與設定休眠逾時（整批套用時 `system-tweaks` 會先關閉休眠）；平衡計劃不存在時停止並回報失敗。
+  - 平衡計劃不存在時停止並回報失敗。
+  - **實測（2026-12-31，四個系統）**: `/qh` 的輸出符合這個格式；整批套用時 `system-tweaks` 先關閉休眠，之後仍能讀取與設定休眠逾時。
 - **自動更新**:
   - **Decision**: 刪除 `WUServer`、`WUStatusServer`、`UpdateServiceUrlAlternate`、`UseWUServer`，並設定 `NoAutoUpdate` 為 1。
     原值包含每個值是否存在、型別與內容。驗證只看政策值（FR-014）。
   - 查證：微軟文件寫明 `NoAutoUpdate` 為 1 表示停用自動更新，位置是 `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU`。
-  - **待確認**: 乾淨的 VM 是否原本就有空的 `WindowsUpdate` 或 `AU` 機碼；有的話，記錄遺失時會刪掉它，預設值要依量測調整。
+  - **實測（2026-12-31）**: 兩個 Server 原本就有 `AU` 機碼（內有 `AUOptions`=3），用戶端沒有。五個值在四個系統都不存在，記錄遺失後的還原與套用前相同。
   - **已知限制**: 網域的群組原則可能重新寫入這些值，本功能不處理。
 
 ## R9. `openssh`
@@ -198,7 +201,8 @@
   - 重開機以揮發性的登錄值判斷，不受時鐘調整影響。每個 VM 有兩張網卡，第二張不能連外，供 `ipv6` 的案例使用。
   - 桌面案例使用自動登入的管理員。用戶端的內建 Administrator 維持停用，另建 `provision`；Server 使用 Administrator。密碼每個底層隨機產生。
   - 狀態 A 與狀態 C 在前置或改變腳本之後直接讀回，不重開機；沒有套用時的還原也不重開機。
-- **待確認**: 自動登入與第一次登入命令的權限；沒有預先設定的 `swtpm` 能否通過 Windows 11 的安裝檢查；序列埠大量輸出是否可靠（協定以長度與雜湊檢查）；三個其他版本能否辨識磁碟與網卡；VM 是否支援休眠，不支援時休眠只驗證「略過」。
+- **實測（2026-12-31）**: 四個系統都能無人安裝、自動登入並執行代理程式，也都能辨識磁碟與網卡；沒有預先設定的 `swtpm` 能通過 Windows 11 的安裝檢查。
+  用戶端的 VM 支援休眠，Server 預設沒有休眠檔。代理程式偶爾在檔案改名的瞬間讀取失敗，主機端會重試查詢（最多 5 次）。
 - **Alternatives considered**: SSH（被 `openssh` 影響）；WinRM（依賴網路與防火牆，標準函式庫也沒有用戶端）；QEMU guest agent（要另外安裝驅動程式與程式）；
   離線讀取磁碟（看不到執行中的服務與網路）。
 
@@ -218,7 +222,9 @@
   - 建立前要求 40 GiB 的可用空間，總時限 4 小時；兩者都是初始值，沒有量測過。
 - **量測（2026-12-31）**: 四個 en-US ISO 由微軟的下載主機取得，大小與 SHA-256 已寫入 `tools/windows-platforms.json`。應答檔的映像名稱
   比對 `install.wim` 的 `NAME`：Server 是 `Windows Server <年份> SERVERSTANDARD`，「… (Desktop Experience)」是 `DISPLAYNAME`，不能用。
-- **待確認**: 完整的評估授權條款、實際磁碟用量、安裝時間，以及 Windows 10 評估版的期限與能否繼續取得。
+- **實測（2026-12-31）**: 管理者已同意四個版本的評估版條款。安裝 7 到 27 分鐘，每個底層佔用 9 到 14 GiB；四個都在建立時完成啟用。
+  評估中心的 Windows 11 頁面已換成 26H2，Windows 10 的頁面已轉走，之後可能無法再取得相同的映像。
+- **待確認**: Windows 10 評估版的期限。
 - **Alternatives considered**: 工具自動下載（違反 plan-input 第 9 項的順序）；每次實測都重新安裝（時間過長）。
 
 ## R12. 離線檢查
@@ -241,7 +247,7 @@
 
   所以在這個 repo，離線結構檢查可以當成事實。它不檢查 PowerShell 語法，也不證明設定有效；spec 的標記由維護者決定是否更新。
 - **`docs/scripts.md`**: Windows 的資料有問題而算不出清單時，不回報 `index`，由其他規則回報原因，避免同一件事出現兩次。
-- **待確認**: `windows-syntax`、需要 5.1 的單元測試與既有測試都沒有在 Windows 執行環境跑過，推送後才會第一次執行。
+- **實測（2026-12-31）**: `windows-syntax` 與單元測試在 GitHub 的 `windows-2025` 執行環境通過。
 - **Alternatives considered**: 在 Linux 安裝 PowerShell 7 檢查語法（版本不同，FR-018 指定 5.1）；PSScriptAnalyzer（spec 沒有要求，且是第三方模組）。
 
 ## R13. 指紋、紀錄與實測判定

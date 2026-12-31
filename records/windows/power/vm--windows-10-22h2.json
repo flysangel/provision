@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "windows/power.ps1",
+  "environment": "vm",
+  "platform": "windows-10-22h2",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "d0871bdfb36ed1298cd9263f817accd977b964203e95db40a03c7c9e0fe280c8",
+  "image": "ef7312733a9f5d7d51cfa04ac497671995674ca5e1058d5164d6028f0938d668",
+  "finished_at": "2026-12-30T21:39:55Z"
+}

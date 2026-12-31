@@ -1276,6 +1276,15 @@ $PowerSettings = @(
     @{ Name = 'hibernate'; Label = '休眠'; Subgroup = '238c9fa8-0aad-41ed-83f4-97be242c8f20'; Setting = '9d7815a6-7ee4-497e-8888-515a05f02364' }
 )
 
+# 記錄遺失時的預設值，2026-12-31 由四個系統乾淨的 VM 量測；沒有列出的系統在還原時會於改動前停止。
+# 啟用的計劃都是平衡；逾時的單位是秒
+$PowerDefaults = @{
+    'windows-server-2022' = @{ 'display.ac' = 600; 'display.dc' = 300; 'sleep.ac' = 0; 'sleep.dc' = 0; 'hibernate.ac' = 0; 'hibernate.dc' = 0 }
+    'windows-server-2025' = @{ 'display.ac' = 600; 'display.dc' = 300; 'sleep.ac' = 0; 'sleep.dc' = 0; 'hibernate.ac' = 0; 'hibernate.dc' = 0 }
+    'windows-10-22h2' = @{ 'display.ac' = 600; 'display.dc' = 300; 'sleep.ac' = 1800; 'sleep.dc' = 900; 'hibernate.ac' = 0; 'hibernate.dc' = 0 }
+    'windows-11-24h2' = @{ 'display.ac' = 300; 'display.dc' = 180; 'sleep.ac' = 900; 'sleep.dc' = 600; 'hibernate.ac' = 0; 'hibernate.dc' = 0 }
+}
+
 function Invoke-PowerCfg {
     param([string[]]$Arguments)
     return (Invoke-ProvisionCommand -File 'powercfg.exe' -Arguments $Arguments).Output
@@ -1374,5 +1383,11 @@ Invoke-ProvisionItem -Name 'power' -Action $Action -Version $Version `
         if ((Get-PowerActiveScheme) -ne $original.active) { '啟用的電源計劃與原值不同' }
         foreach ($name in $wanted.Keys) {
             if ($values[$name] -ne $wanted[$name]) { "平衡計劃的 $name 與原值不同" }
+        }
+    } `
+    -GetDefault {
+        param($platform)
+        if ($script:PowerDefaults.ContainsKey($platform)) {
+            @{ active = $script:PowerBalanced; balanced = $script:PowerDefaults[$platform] }
         }
     }

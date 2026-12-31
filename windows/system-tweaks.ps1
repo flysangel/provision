@@ -1281,6 +1281,14 @@ $MemoryKey = 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Manag
 # 例如 C:\
 $SystemRoot = [IO.Path]::GetPathRoot([Environment]::SystemDirectory)
 $PagingFile = "${SystemRoot}pagefile.sys 128 512"
+# 記錄遺失時的預設值，2026-12-31 由四個系統乾淨的 VM 量測；沒有列出的系統在還原時會於改動前停止。
+# 四個系統都由 Windows 管理 pagefile，沒有 HibernateEnabled，其餘的檔案總管值與它們的機碼都不存在
+$TweakDefaults = @{
+    'windows-server-2022' = @{ hiberfile = $false; noRecentDocs = $null }
+    'windows-server-2025' = @{ hiberfile = $false; noRecentDocs = $null }
+    'windows-10-22h2' = @{ hiberfile = $true; noRecentDocs = '0' }
+    'windows-11-24h2' = @{ hiberfile = $true; noRecentDocs = $null }
+}
 
 # 系統是否支援休眠（S4）。不看 HiberFilePresent：關閉休眠後它也是 false，不代表不支援。
 # 待確認：關閉休眠後 SystemS4 是否仍是 true；所以還原依套用前記下的結果，不重新判斷
@@ -1379,5 +1387,28 @@ Invoke-ProvisionItem -Name 'system-tweaks' -Action $Action -Version $Version `
             if ($original.hibernate.file -ne (Test-HibernateFile)) { 'hiberfil.sys 是否存在與原本不同' }
         }
         if (-not (Test-ProvisionRegistryValue $original.paging_files)) { 'PagingFiles 與原值不同' }
+    } `
+    -GetDefault {
+        param($platform)
+        if (-not $script:TweakDefaults.ContainsKey($platform)) { return }
+        $default = $script:TweakDefaults[$platform]
+        $explorer = @(foreach ($value in $script:ExplorerValues) {
+                if ($value.Name -ne 'NoRecentDocsHistory') {
+                    New-ProvisionRegistrySnapshot $value.Path $value.Name -MissingFrom $value.Path
+                } elseif ($null -ne $default.noRecentDocs) {
+                    New-ProvisionRegistrySnapshot $value.Path $value.Name 'DWord' $default.noRecentDocs
+                } else {
+                    New-ProvisionRegistrySnapshot $value.Path $value.Name
+                }
+            })
+        @{
+            explorer     = $explorer
+            hibernate    = @{
+                supported = Test-HibernateSupport
+                file      = $default.hiberfile
+                enabled   = New-ProvisionRegistrySnapshot $script:PowerKey 'HibernateEnabled'
+            }
+            paging_files = New-ProvisionRegistrySnapshot $script:MemoryKey 'PagingFiles' 'MultiString' @('?:\pagefile.sys')
+        }
     } `
     -RebootMessage 'pagefile 的大小與位置'

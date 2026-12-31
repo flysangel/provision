@@ -41,8 +41,11 @@ $env:PROVISION_VERSION = ''
 
 # 先讓休眠是啟用的，才看得出沒有被改動
 if ((Get-State) -contains 'state: hibernate.supported=True') {
-    & "$env:SystemRoot\System32\powercfg.exe" /hibernate on
-    if ($LASTEXITCODE -ne 0) { throw "powercfg /hibernate on 失敗，結束碼為 $LASTEXITCODE" }
+    # 用戶端版本原本就是啟用的，這時 powercfg 不會寫入 HibernateEnabled，所以先停用再啟用
+    foreach ($mode in 'off', 'on') {
+        & "$env:SystemRoot\System32\powercfg.exe" /hibernate $mode
+        if ($LASTEXITCODE -ne 0) { throw "powercfg /hibernate $mode 失敗，結束碼為 $LASTEXITCODE" }
+    }
 } else {
     [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Power', 'HibernateEnabled', 1, 'DWord')
 }

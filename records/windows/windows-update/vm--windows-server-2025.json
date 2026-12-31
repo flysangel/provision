@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "windows/windows-update.ps1",
+  "environment": "vm",
+  "platform": "windows-server-2025",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "8cf4b9cbefb779cd6293b98ca4e1c8df02c68463542a98f9e16243daa870dc1d",
+  "image": "d0ef4502e350e3c6c53c15b1b3020d38a5ded011bf04998e950720ac8579b23d",
+  "finished_at": "2026-12-30T20:34:24Z"
+}

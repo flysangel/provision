@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "windows/system-tweaks.ps1",
+  "environment": "vm",
+  "platform": "windows-10-22h2",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "fad19c6f7d6eb73f5fa2aee45db6e8922a0193fe472e83b941e445ca40bda49c",
+  "image": "ef7312733a9f5d7d51cfa04ac497671995674ca5e1058d5164d6028f0938d668",
+  "finished_at": "2026-12-30T22:42:28Z"
+}

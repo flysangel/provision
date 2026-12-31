@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "windows/power.ps1",
+  "environment": "vm",
+  "platform": "windows-server-2025",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "d0871bdfb36ed1298cd9263f817accd977b964203e95db40a03c7c9e0fe280c8",
+  "image": "d0ef4502e350e3c6c53c15b1b3020d38a5ded011bf04998e950720ac8579b23d",
+  "finished_at": "2026-12-30T20:33:00Z"
+}

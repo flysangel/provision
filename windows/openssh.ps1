@@ -1276,9 +1276,30 @@ $TaskName = 'provision-openssh-restore'
 $WaitMinutes = 45
 $TaskMinutes = 60
 
-# 記錄遺失時的預設值，以系統識別字為鍵，格式與 ReadOriginal 相同。由乾淨的 VM 量測後才能填入；
-# 沒有列出的系統在還原時會於改動前停止
-$OpensshDefaults = @{}
+# 記錄遺失時的預設值，2026-12-31 由四個系統乾淨的 VM 量測；沒有列出的系統在還原時會於改動前停止。
+# 格式與 ReadOriginal 相同
+$OpensshDefaults = @{
+    'windows-server-2022' = @{
+        installed = @('OpenSSH.Client~~~~0.0.1.0')
+        service   = @{ exists = $false; start = ''; running = $false }
+        rule      = @{ exists = $false; enabled = $false; profiles = '' }
+    }
+    'windows-server-2025' = @{
+        installed = @('OpenSSH.Client~~~~0.0.1.0', 'OpenSSH.Server~~~~0.0.1.0')
+        service   = @{ exists = $true; start = 'demand'; running = $false }
+        rule      = @{ exists = $false; enabled = $false; profiles = '' }
+    }
+    'windows-10-22h2' = @{
+        installed = @('OpenSSH.Client~~~~0.0.1.0')
+        service   = @{ exists = $false; start = ''; running = $false }
+        rule      = @{ exists = $false; enabled = $false; profiles = '' }
+    }
+    'windows-11-24h2' = @{
+        installed = @('OpenSSH.Client~~~~0.0.1.0')
+        service   = @{ exists = $false; start = ''; running = $false }
+        rule      = @{ exists = $false; enabled = $false; profiles = '' }
+    }
+}
 
 # ---- 能力 ----
 
@@ -1505,6 +1526,12 @@ function Wait-OpensshRestoreTask {
     }
 }
 
+function Clear-OpensshReadOnly {
+    param([string]$Directory)
+    if (-not [IO.Directory]::Exists($Directory)) { return }
+    foreach ($file in [IO.Directory]::GetFiles($Directory)) { [IO.File]::SetAttributes($file, 'Normal') }
+}
+
 function Invoke-OpensshRestoreTask {
     param([object]$Run)
     $task = Get-OpensshTask
@@ -1514,7 +1541,10 @@ function Invoke-OpensshRestoreTask {
         }
         $task | Unregister-ScheduledTask -Confirm:$false -ErrorAction Stop
     }
+    # 上次留下的目錄與這次的複本都可能有唯讀的檔案（由光碟等唯讀來源複製而來），不清除就無法刪除
+    Clear-OpensshReadOnly (Join-Path (Get-ProvisionStateDirectory) "$($Run.Name).restore")
     $job = New-ProvisionRestoreJob $Run
+    Clear-OpensshReadOnly $job.Directory
     try {
         Start-OpensshRestoreTask $job
     } catch {

@@ -1,5 +1,5 @@
 ﻿# 套用後才加入的網卡要停用並能啟用回來；已不存在的網卡列出並略過。VM 必須提供兩張網卡。
-# 以停用第二張網卡的裝置模擬移除與加入；停用後 Get-NetAdapter 不再列出它（待確認）
+# 以移除裝置與重新掃描模擬；停用裝置不行，Get-NetAdapter 仍會列出它。重新出現的網卡有新的 GUID
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
@@ -27,13 +27,39 @@ function Get-CaseAdapter {
     Get-NetAdapter -ErrorAction Stop | Where-Object { [string]$_.InterfaceGuid -eq $Guid }
 }
 
-function Wait-CaseAdapter {
-    param([string]$Guid, [bool]$Present)
+# 第二張網卡沒有對外連線，移除它不影響取得發佈檔案；位址由 tools/environments/windows_vm.py 固定
+function Get-CaseSecond {
+    Get-NetAdapter -ErrorAction Stop | Where-Object { $_.MacAddress -eq '52-54-00-50-56-02' }
+}
+
+function Invoke-CasePnp {
+    param([string[]]$Arguments)
+    $ErrorActionPreference = 'Continue'
+    $output = & "$([Environment]::SystemDirectory)\pnputil.exe" $Arguments 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) { Stop-Case "pnputil $($Arguments -join ' ') 失敗，結束碼 ${LASTEXITCODE}：$output" }
+}
+
+function Remove-CaseSecond {
+    Invoke-CasePnp @('/remove-device', [string](Get-CaseSecond).PnPDeviceID)
     for ($i = 0; $i -lt 60; $i++) {
-        if (($null -ne (Get-CaseAdapter $Guid)) -eq $Present) { return }
+        if ($null -eq (Get-CaseSecond)) { return }
         Start-Sleep -Seconds 1
     }
-    Stop-Case "等待網卡 $Guid 逾時（預期存在：$Present）"
+    Stop-Case '等待第二張網卡消失逾時'
+}
+
+# 回傳新的 GUID
+function Add-CaseSecond {
+    Invoke-CasePnp @('/scan-devices')
+    for ($i = 0; $i -lt 60; $i++) {
+        $adapter = Get-CaseSecond
+        if ($null -ne $adapter) {
+            $binding = @(Get-NetAdapterBinding -ComponentID 'ms_tcpip6' -ErrorAction Stop | Where-Object { $_.Name -eq $adapter.Name })
+            if ($binding.Count -eq 1) { return [string]$adapter.InterfaceGuid }
+        }
+        Start-Sleep -Seconds 1
+    }
+    Stop-Case '等待第二張網卡出現逾時'
 }
 
 function Assert-CaseBinding {
@@ -43,18 +69,14 @@ function Assert-CaseBinding {
     if ($binding.Count -ne 1 -or [bool]$binding[0].Enabled -ne $Enabled) { Stop-Case "網卡 $Guid 的 IPv6 啟用狀態應為 $Enabled" }
 }
 
-$adapters = @(Get-NetAdapter -Physical -ErrorAction Stop | Sort-Object InterfaceGuid)
-if ($adapters.Count -lt 2) { Stop-Case "需要兩張網卡，只找到 $($adapters.Count) 張" }
-$first = [string]$adapters[0].InterfaceGuid
-$second = [string]$adapters[1].InterfaceGuid
-$device = [string]$adapters[1].PnPDeviceID
+$adapters = @(Get-NetAdapter -Physical -ErrorAction Stop)
+if ($adapters.Count -ne 2 -or $null -eq (Get-CaseSecond)) { Stop-Case "需要兩張網卡，只找到 $($adapters.Count) 張" }
+$first = [string]($adapters | Where-Object { $_.InterfaceGuid -ne (Get-CaseSecond).InterfaceGuid }).InterfaceGuid
 
 # 第一次套用時第二張不存在
-Disable-PnpDevice -InstanceId $device -Confirm:$false -ErrorAction Stop
-Wait-CaseAdapter $second $false
+Remove-CaseSecond
 $null = Invoke-Target 'apply'
-Enable-PnpDevice -InstanceId $device -Confirm:$false -ErrorAction Stop
-Wait-CaseAdapter $second $true
+$second = Add-CaseSecond
 Assert-CaseBinding $second $true
 $null = Invoke-Target 'apply'
 Assert-CaseBinding $second $false
@@ -64,10 +86,9 @@ Assert-CaseBinding $second $true
 
 # 還原時第二張已不存在
 $null = Invoke-Target 'apply'
-Disable-PnpDevice -InstanceId $device -Confirm:$false -ErrorAction Stop
-Wait-CaseAdapter $second $false
+Remove-CaseSecond
 $output = Invoke-Target 'restore'
 if ($output -notlike "*$($second.Trim([char[]]'{}').ToLowerInvariant())*") { Stop-Case '還原沒有列出已不存在的網卡' }
 Assert-CaseBinding $first $true
-Enable-PnpDevice -InstanceId $device -Confirm:$false -ErrorAction Stop
+$null = Add-CaseSecond
 exit 0
