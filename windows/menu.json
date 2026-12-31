@@ -43,5 +43,15 @@
     "name": "accounts",
     "summary": "建立可遠端登入的帳號",
     "platforms": ["windows-server-2022", "windows-server-2025", "windows-10-22h2", "windows-11-24h2"]
+  },
+  {
+    "name": "termwrap",
+    "summary": "以 TermWrap 讓多人同時使用遠端桌面（有授權風險）",
+    "platforms": ["windows-10-22h2", "windows-11-24h2"]
+  },
+  {
+    "name": "rds-host",
+    "summary": "安裝遠端桌面工作階段主機，讓多人同時連線",
+    "platforms": ["windows-server-2022", "windows-server-2025"]
   }
 ]

@@ -2,8 +2,9 @@
 # 服務的狀態與寬限期的天數會自然改變，所以不列入 state 行
 param([ValidateSet('applied')][string]$Expect)
 $ErrorActionPreference = 'Stop'
-$ProgressPreference = 'SilentlyContinue'
 Set-StrictMode -Version Latest
+# 不設定時 Get-WindowsFeature 會顯示進度
+$ProgressPreference = 'SilentlyContinue'
 
 $ruleName = 'provision-rdp-rds-host'
 $serverKey = 'SYSTEM\CurrentControlSet\Control\Terminal Server'

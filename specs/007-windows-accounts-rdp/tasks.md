@@ -128,7 +128,7 @@
 - [X] T025 [P] [US3] 工作階段主機的案例（contracts/test-cases.md「必要的案例」的 `rds-host` 五列與 `roundtrip`）：新檔 `cases/windows/rds-host.json` 與 `cases/windows/rds-host.*.ps1`
 - [X] T026 [P] [US3] 狀態檢查入口（contracts/scripts.md「remote-desktop-status.ps1」；FR-013、US3-18）：新檔 `windows/remote-desktop-status.ps1`、`windows/remote-desktop-status.verify.ps1`、`cases/windows/remote-desktop-status.json` 與 `cases/windows/remote-desktop-status.*.setup.ps1`（兩種系統各有沒有安裝、已安裝的案例，用戶端另有檔案遺失；前後狀態不變）
 - [X] T027 [P] [US3] 在 `windows/menu.ps1` 勾選 `termwrap` 套用時顯示授權風險與確認方塊，依 `contracts/scripts.md`「選單」產生指令；不加密碼欄位，只說明環境變數（FR-011、US3-4）
-- [ ] T028 [US3] 收尾：在 `windows/flags.json`（`termwrap`、`rds-host` 是 `false`）、`windows/menu.json`（適用系統依 `data-model.md` 設定項目.適用的系統）加入兩項，執行 `tools embed`，修正 `check` 與單元測試的問題（依賴 T022 到 T027）
+- [X] T028 [US3] 收尾：在 `windows/flags.json`（`termwrap`、`rds-host` 是 `false`）、`windows/menu.json`（適用系統依 `data-model.md` 設定項目.適用的系統）加入兩項，執行 `tools embed`，修正 `check` 與單元測試的問題（依賴 T022 到 T027）
 - [ ] T029 [US3] 依序執行 `uv run python -m tools test windows-vm --script windows/termwrap.ps1` 與 `windows/rds-host.ps1`、`windows/remote-desktop-status.ps1`，修正這三項的腳本與案例直到四個系統通過，commit `records/windows/termwrap/`、`records/windows/rds-host/`、`records/windows/remote-desktop-status/`（SC-005 到 SC-007；依賴 T028）
 
 **Checkpoint**: 兩種系統的多人連線、拒絕與還原都有通過紀錄。

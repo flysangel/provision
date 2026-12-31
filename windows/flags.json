@@ -7,5 +7,7 @@
   "openssh": true,
   "windows-update": true,
   "logon-settings": true,
-  "accounts": true
+  "accounts": true,
+  "termwrap": false,
+  "rds-host": false
 }
