@@ -20,7 +20,7 @@ repo 是公開的，取用腳本不需登入。
 
 其他系統版本、架構，或腳本的發行版與系統不符時，會在改動系統前拒絕執行。
 
-Windows 需要內建的 64 位元 Windows PowerShell 5.1（不支援 PowerShell 7），並以系統管理員或 SYSTEM 執行。四個 Windows 版本都還沒有實機驗證過。
+Windows 需要內建的 64 位元 Windows PowerShell 5.1（不支援 PowerShell 7），並以系統管理員或 SYSTEM 執行。四個 Windows 版本都已實機驗證，但還沒有發佈。
 
 ## 取用單支腳本
 
@@ -464,8 +464,17 @@ RUN sh /tmp/run.sh -v 0.1.0 ubuntu/lxqt.sh && rm /tmp/run.sh
 > **還沒有發佈。** 腳本已在四個支援的 Windows 版本實測。
 > 下列取用指令要等含 Windows 的版本發佈後才能使用；`0.2.0` 是示例版本。
 
-項目是 `7zip`、`system-tweaks`、`tls`、`ipv6`、`power`、`openssh` 與 `windows-update`，內容見[腳本清單](docs/scripts.md#windows)。
-腳本不等待操作，也不會自行重開機。
+項目依套用順序如下，內容見[腳本清單](docs/scripts.md#windows)。腳本不等待操作，也不會自行重開機。
+
+| 項目 | 整批執行 | 適用的系統 |
+|---|---|---|
+| `7zip`、`system-tweaks`、`tls`、`ipv6`、`power`、`openssh`、`windows-update` | 預設開啟 | 全部 |
+| [`logon-settings`](#登入設定與隱藏關機選項)、[`accounts`](#帳號)、[`hide-shutdown`](#登入設定與隱藏關機選項) | 預設開啟 | 全部 |
+| [`termwrap`](#windows-1011termwrap) | 預設關閉 | Windows 10／11 |
+| [`rds-host`](#windows-server遠端桌面工作階段主機)（需要重開機） | 預設關閉 | Windows Server |
+
+> **整批套用預設會建立管理帳號 `bigred` 並開啟遠端桌面，沒有帶入密碼時使用公開的預設密碼 `Provision-2026`。**
+> 改掉之前，任何連得到這台機器的人都能用它登入並管理機器。密碼的帶入方式見[帳號](#帳號)。
 
 指令都在系統管理員的 PowerShell 執行，並先切換到要存放檔案的資料夾。
 
@@ -504,8 +513,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision.ps1 apply -Ver
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision.ps1 apply -Only 'power,openssh' -Version 0.2.0
 ```
 
-- 沒有 `-Only` 時執行全部項目。順序固定，與 `-Only` 的寫法無關。
+- 沒有 `-Only` 時依 `flags.json` 執行，`termwrap` 與 `rds-host` 預設關閉。順序固定，與 `-Only` 的寫法無關。
 - 一項失敗時仍執行其他項目；結尾列出每項成功、略過或失敗與原因，有任何失敗時結束碼為 1。
+- 密碼與授權的提醒印在整趟輸出的最後。
 
 ### 下載整包
 
@@ -518,7 +528,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision-windows\provis
 
 - 整包內的腳本使用下載時的版本，不再下載 provision 的檔案；指定不同的版本會停止。
 - 離線時仍有項目需要連網，見 [Windows 的限制](#windows-的限制)。
-- 把整包內 `flags.json` 的項目改成 `false`，整批套用與還原就會略過它；有 `-Only` 時不看旗標。
+- 整包內 `flags.json` 的項目改成 `false`，整批套用與還原就會略過它；改成 `true` 則會執行。有 `-Only` 時不看旗標。
 - 舊複本有修改（包含 `flags.json`）、缺少或多出檔案時，再次下載會以結束碼 5 停止並逐一列出。確定要覆蓋才加 `-Force`：
 
 ```powershell
@@ -535,6 +545,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File menu.ps1 -Version 0.2.0
 
 - 以預設瀏覽器開啟本機網頁後，腳本就結束。第一次使用 Edge 時要先完成它的首次設定。勾選項目並選擇套用或還原，再把產生的指令貼到系統管理員的 PowerShell 執行。
 - 選單本身不改動系統，不需要系統管理員權限。網頁檔留在使用者的暫存目錄，複製指令後可以刪除。
+- 只列出適用目前系統的項目。勾選 `termwrap` 套用時要另外確認授權風險，沒有確認時指令不含它。
+- 選單沒有輸入密碼的欄位；要指定密碼時，先[設定環境變數](#帳號)再執行指令。
 - SSH 工作階段等沒有圖形介面的環境不能使用選單：腳本印出整批指令，以結束碼 1 結束。
 
 ### 還原
@@ -547,10 +559,147 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision.ps1 restore -V
 ```
 
 - 設回第一次套用前的值，不是一律改成 Windows 預設值。沒有套用過或已還原的項目會略過。
-- 整批還原的順序與套用相反，使用同一份旗標。
+- 整批還原的順序與套用相反，使用同一份旗標。以 `-Only` 開啟過的 `termwrap` 或 `rds-host`，還原時也要用 `-Only` 指定，否則會因旗標關閉而略過。
 - 不移除套用前就有的軟體。
 - 原值記在 `%ProgramData%\provision\state\` 與登錄 `HKLM\SOFTWARE\provision`，還原前不要刪除。
 - 記錄遺失或損壞時，改用該 Windows 版本的預設值並說明。
+
+### Windows 的帶入值
+
+只接受環境變數。值不正確時在改動系統前停止，結束碼為 2。
+
+| 環境變數 | 用於 | 規則 |
+|---|---|---|
+| `PROVISION_ACCOUNTS` | `accounts` | [帳號清單](#帳號)；沒有設定或空字串時只建立 `bigred` |
+| `PROVISION_<帳號>_PASSWORD` | `accounts` | 該帳號的密碼，例如 `PROVISION_BIGRED_PASSWORD`；空字串，或帳號不在清單內，都是錯誤 |
+| `PROVISION_LOGON_SETTINGS` | `logon-settings` | 以逗號分隔的 `this-pc`、`file-extensions`、`taskbar-thumbnails`；沒有設定或空字串時是全部 |
+| `PROVISION_TERMWRAP_ACCEPT_RISK` | `termwrap` | 只有 `yes` 表示知道授權風險並確認；每次套用都要帶入，還原不需要 |
+| `PROVISION_RDS_LICENSING_MODE` | `rds-host` | `per-device` 或 `per-user`；要與下一項一起帶入 |
+| `PROVISION_RDS_LICENSE_SERVERS` | `rds-host` | 以逗號分隔的主機名稱或 IP |
+| `PROVISION_RDS_MULTIPLE_SESSIONS` | `rds-host` | `allow` 或 `deny`：同一使用者能否有多個工作階段 |
+
+`PROVISION_RDS_*` 為空字串時視為沒有帶入，沒有帶入的項目維持機器原本的設定。
+
+### 帳號
+
+`accounts` 建立本機帳號、加入群組與 Remote Desktop Users、開啟遠端桌面，並在所有網路設定檔開放它的連接埠。
+沒有提供清單時只建立系統管理員 `bigred`。
+
+指定密碼時用下列寫法，密碼不會出現在命令列；MUST NOT 把密碼寫在指令中。
+`accounts.ps1` 的取得方式同[單項取用](#單項取用)：
+
+```powershell
+$env:PROVISION_BIGRED_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString)).Password
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File accounts.ps1 apply -Version 0.2.0
+Remove-Item Env:PROVISION_BIGRED_PASSWORD
+```
+
+帳號名稱含 `.` 或 `-` 時，變數寫成 `${env:PROVISION_<帳號>_PASSWORD}`。
+
+需要其他帳號時以 JSON 陣列提供清單（1 到 50 筆）。設定後只依清單建立，不另外建立 `bigred`：
+
+```powershell
+$env:PROVISION_ACCOUNTS = '[{"name":"alice","groups":["S-1-5-32-544"]},{"name":"bob","groups":[]}]'
+```
+
+- `name` 是 1 到 20 個英文字母、數字或 `. _ -`，以字母或數字開頭，結尾不是 `.`。
+- `groups` 是既有本機群組的名稱或 SID，可以是空陣列。內建群組的名稱隨系統語言改變，建議用 SID（系統管理員是 `S-1-5-32-544`）。
+- 清單不放密碼。沒有帶入密碼的新帳號都使用公開的預設值。
+
+密碼的行為：
+
+- 仍是公開預設值時，執行結尾與該帳號每次登入（本機、遠端桌面、SSH 互動登入）都會提醒，改掉後就不再提醒。
+  可用遠端桌面登入後按 Ctrl+Alt+End 變更。
+- 帳號已存在時，沒有帶入密碼就不改動；帶入時每次都重設。
+- 建立的帳號密碼不會到期。帶入的密碼要符合這台機器的密碼規則；停用的既有帳號不自動啟用，以失敗停止。
+
+還原：
+
+- 只刪除由本專案建立的帳號，保留使用者的檔案並印出位置。套用前就有的帳號只移除由本專案加入的群組，重設過的密碼不會改回。
+- 要刪除的帳號是目前執行的帳號或仍在登入中（含中斷連線的工作階段與 SSH），或還原後沒有可用的本機管理帳號時，停止且不刪除任何帳號。
+- 遠端桌面在套用前是關閉的，還原時會關閉；單獨先還原 `accounts` 時，`termwrap` 或 `rds-host` 也無法再連線。
+
+提醒的限制：
+
+- 判斷不靠反覆登入。改過密碼後，最多以預設值驗證一次；帳號鎖定門檻是 1 到 4 或讀不到時不驗證，
+  因此**改回預設值時不會提醒**。
+- OpenSSH 的 `DefaultShell` 改成 `cmd.exe` 以外的程式時，SSH 登入不會提醒。
+
+### 登入設定與隱藏關機選項
+
+`logon-settings` 讓每個使用者第一次登入時得到下列設定：
+
+| 識別字 | 設定 |
+|---|---|
+| `this-pc` | 檔案總管預設開啟「此電腦」 |
+| `file-extensions` | 顯示副檔名 |
+| `taskbar-thumbnails` | 停用工作列縮圖預覽 |
+
+- 每個使用者的每一項只套用一次，之後自己改掉的內容會保留；之後才建立的帳號也會套用。套用時已登入的使用者，下一次登入才套用。
+- 只要其中幾項時設定 `PROVISION_LOGON_SETTINGS`；再次套用時沒有列出的項目會取消註冊。
+- 還原只讓之後第一次登入的使用者不再套用，已套用過的使用者不受影響。
+
+`hide-shutdown` 隱藏所有使用者開始功能表與安全性畫面的關機、重新啟動、睡眠與休眠，下一次登入時生效。
+不影響登入畫面與指令。Ctrl+Alt+Del 畫面仍有電源圖示，但按下後沒有選項。
+
+### 多人同時使用遠端桌面
+
+兩種做法都預設關閉，以 `-Only` 或整包的 `flags.json` 開啟，還原時也要同樣指定。
+實測過的同時連線人數是 Windows 10／11 兩個帳號、Windows Server 三個帳號，超過的人數沒有驗證。
+
+#### Windows 10／11（TermWrap）
+
+> **授權風險：微軟的 Windows 用戶端授權條款不允許多個使用者同時使用同一台電腦。**
+> TermWrap 不是微軟支援的功能，使用它不符合授權條款，請自行判斷並承擔風險。
+
+```powershell
+$env:PROVISION_TERMWRAP_ACCEPT_RISK = 'yes'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision.ps1 apply -Only 'accounts,termwrap' -Version 0.2.0
+Remove-Item Env:PROVISION_TERMWRAP_ACCEPT_RISK
+```
+
+- 沒有確認風險時不下載、不改動系統，以失敗停止。
+- 套用時從上游下載固定版本的 [TermWrap](https://github.com/llccd/TermWrap) v0.7 並比對校驗碼，需要連網；本專案不附它的執行檔。
+  它只在記憶體中修改遠端桌面服務，不改寫磁碟上的 `termsrv.dll`。
+- 套用與還原會重新啟動遠端桌面服務，經由遠端桌面執行時連線會中斷，工作仍會完成。
+- **防毒軟體可能攔截或移除它。** 安裝時發現就回到套用前的狀態；本專案不改動防毒的設定，也不加入排除清單。
+  安裝後才被移除時，遠端桌面服務可能無法啟動，要在本機（主控台）執行還原。
+- **Windows 更新後可能失效。** 更新後以[狀態檢查](#遠端桌面的狀態檢查)確認「TermWrap 生效」是否仍為「是」。
+  失效時可再套用一次；仍不支援時會回到套用前的狀態並回報失敗，要等新的 provision 版本。
+
+#### Windows Server（遠端桌面工作階段主機）
+
+安裝微軟的 `RDS-RD-Server` 角色，不安裝 Connection Broker 等其他角色：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision.ps1 apply -Only 'accounts,rds-host' -Version 0.2.0
+```
+
+- 安裝與移除角色後要自行重開機才生效。還原只移除由本專案安裝的功能。
+- **RDS CAL 由使用者自行取得。** 沒有授權伺服器時只有 120 天寬限期，到期後會拒絕連線；本專案不重設寬限期。
+- 授權模式與授權伺服器以 `PROVISION_RDS_LICENSING_MODE`、`PROVISION_RDS_LICENSE_SERVERS` 帶入。
+  沒有加入網域的機器用每裝置 CAL；每使用者模式需要 Active Directory。CAL 的版本也有限制，例如 2022 的 CAL 不能用在 Server 2025。
+
+#### 遠端桌面的狀態檢查
+
+`remote-desktop-status.ps1` 只讀取狀態，不改動系統，需要系統管理員權限；取得方式同[單項取用](#單項取用)：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File remote-desktop-status.ps1 -Version 0.2.0
+```
+
+每項一行，例如：
+
+```text
+遠端桌面服務：執行中
+遠端桌面：已開啟
+TermWrap 安裝：是
+TermWrap 檔案：完整
+TermWrap 生效：是
+```
+
+Windows Server 以「工作階段主機角色」「授權模式」「授權伺服器」「同一使用者多個工作階段」取代三個 TermWrap 項目。
+沒有安裝時結束碼仍是 0；有項目無法確認時是 1。
 
 ### Windows 的結束碼
 
@@ -577,6 +726,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision.ps1 restore -V
 | `power` | 平衡電源計劃不存在，或還原時原本的計劃已被刪除，都會失敗 |
 | `openssh` | 系統沒有內建時由 Windows Update 安裝，需要連網；機器指向 WSUS 時可能無法取得。在所有網路設定檔開放 22 埠。還原由排程工作執行，經由 SSH 還原時連線可能中斷；`%ProgramData%\ssh` 會保留 |
 | `windows-update` | 移除 WSUS 伺服器設定，並以政策停用自動更新。網域的群組原則可能重新寫入這些值 |
+| `logon-settings` | 每個使用者只套用一次；還原不改已套用過的使用者 |
+| `accounts` | 公開的預設密碼與提醒的限制見[帳號](#帳號)；群組原則禁止遠端桌面時停止 |
+| `hide-shutdown` | 下一次登入才生效；不影響登入畫面與指令 |
+| `termwrap` | 有授權風險；需要連網下載；可能被防毒攔截，或在 Windows 更新後失效 |
+| `rds-host` | 需要自行取得 RDS CAL 與重開機 |
 
 ## 腳本
 
@@ -589,7 +743,8 @@ uv run python -m tools index
 uv run python -m tools check
 ```
 
-Windows 腳本依[另一份約定](specs/006-windows-system-settings/contracts/scripts.md#撰寫腳本的約定)撰寫。新增腳本或修改 `windows/lib/common.ps1` 後，先把共用區段寫入每支腳本，再執行上面兩個指令：
+Windows 腳本依[另一份約定](specs/006-windows-system-settings/contracts/scripts.md#撰寫腳本的約定)撰寫。新增腳本或修改 `windows/lib/common.ps1`、`windows/lib/remote-desktop.ps1` 後，先把共用區段寫入腳本，再執行上面兩個指令。
+`remote-desktop.ps1` 是第二個共用區段，只寫入有 `# provision:remote-desktop` 標記的腳本：
 
 ```sh
 uv run python -m tools embed
@@ -609,7 +764,7 @@ uv run python -m tools embed
 |---|---|
 | `uv run python -m tools doctor` | 檢查開發環境，不安裝任何東西；缺少實測工具時只提示，不影響結束碼 |
 | `uv run python -m tools check` | 離線檢查，含 Windows 腳本的結構；不檢查 PowerShell 語法 |
-| `uv run python -m tools embed` | 把 `windows/lib/common.ps1` 寫入每支 Windows 腳本 |
+| `uv run python -m tools embed` | 把 `windows/lib/` 的共用區段寫入 Windows 腳本 |
 | `uv run python -m tools windows-syntax` | 以 Windows PowerShell 5.1 檢查全部 `.ps1` 的語法；只能在 Windows 執行 |
 | `uv run python -m tools selftest` | 驗證工具的自我檢查，不使用網路、容器或 VM |
 | `uv run python -m tools test <環境> [--script <路徑>]... [--timeout <秒>]` | 一層 Linux 實測 |
@@ -661,13 +816,14 @@ uv run python -m unittest discover -s tests -t .
 - 底層超過評估天數後不能使用，要先 `remove` 再重新 `build`。空間不足時可一次只保留一個系統。
 - `--timeout` 是每個案例的總時限，預設 7200 秒；`build` 的總時限是 4 小時。Windows 11 的 `openssh` 每次安裝元件約 15 分鐘，全部案例約 3 小時。
 - 案例定義放在 `cases/windows/`：`<名稱>.json` 與選用的 `<名稱>.<案例>.setup.ps1`、`<名稱>.<案例>.change.ps1`，格式見 [Windows 的實測案例](specs/006-windows-system-settings/contracts/test-cases.md)。不會發佈。
+- 多步驟（重開機、遠端桌面與 SSH 登入）的案例用 `steps` 流程，另用 `<名稱>.<案例>.<步驟>.ps1`，格式見 [`steps` 案例](specs/007-windows-accounts-rdp/contracts/test-cases.md)。含遠端桌面連線的案例需要 `xfreerdp3` 與 `Xvfb`。
 - 沒有底層或缺少工具時，`test windows-vm` 的結果是失敗，`verify` 也會停在這一步。
 
 ## 發佈步驟
 
 > 在 Windows 腳本取得四個系統的通過紀錄之前，`release` 會拒絕任何含 `windows/` 的發佈，包含只改 Linux 的版本。
 
-1. 修改腳本。新增、移除腳本或改了檔頭時，執行 `uv run python -m tools index`；改了 `windows/lib/common.ps1` 時，執行 `uv run python -m tools embed`。
+1. 修改腳本。新增、移除腳本或改了檔頭時，執行 `uv run python -m tools index`；改了 `windows/lib/` 的檔案時，執行 `uv run python -m tools embed`。
 2. 離線檢查（PowerShell 語法在推送後由 GitHub Actions 檢查）：
 
    ```sh
@@ -678,7 +834,7 @@ uv run python -m unittest discover -s tests -t .
    - 有改動的腳本，以及直接或間接串接它的腳本。
    - 改到 `run.sh` 或 `lib/common.sh` 時是全部腳本；改到其他 `lib/` 檔案時，是載入它的腳本，以及直接或間接串接那些腳本的腳本。
    - 改到案例定義或前置腳本時，是該案例的腳本。
-   - Windows：改到任一設定項目的腳本、`flags.json` 或 `menu.json` 時，也包含 `windows/provision.ps1` 與 `windows/menu.ps1`；改到 `windows/provision.ps1` 時也包含 `windows/menu.ps1`；改到 `windows/lib/common.ps1` 時是全部 Windows 腳本。
+   - Windows：改到任一設定項目的腳本、`flags.json` 或 `menu.json` 時，也包含 `windows/provision.ps1` 與 `windows/menu.ps1`；改到 `windows/provision.ps1` 時也包含 `windows/menu.ps1`；改到 `windows/lib/common.ps1` 時是全部 Windows 腳本；改到 `windows/lib/remote-desktop.ps1` 時是內嵌它的腳本，以及依前述規則受影響的入口。
 
    執行 `verify` 測全部，或用 `test` 逐層測指定腳本；腳本宣告的每種環境都要通過，Windows 腳本則是四個系統都要通過：
 
