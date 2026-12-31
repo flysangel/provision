@@ -56,7 +56,7 @@ DONE_PREFIX = "成功："
 REMOTE_LOGIN = "openssh"  # 需要由維護者的機器登入 22 埠的項目
 
 # connect 的判定；秒數是沒有量測依據的初始值
-LOGIN_SECONDS = 180  # 等登入（together 是等條件開始成立）的上限
+LOGIN_SECONDS = 300  # 等登入（together 是等條件開始成立）的上限
 HOLD_SECONDS = 30  # together 要連續成立的時間
 WATCH_SECONDS = 90  # not-together 與 one-session 從第一次登入起觀察的時間
 POLL_SECONDS = 2

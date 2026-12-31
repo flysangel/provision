@@ -68,13 +68,13 @@
 
 ## 登入設定
 
-| 識別字 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced` 的值 |
-|---|---|
-| `this-pc` | `LaunchTo`=1（DWORD） |
-| `file-extensions` | `HideFileExt`=0（DWORD） |
-| `taskbar-thumbnails` | `ExtendedUIHoverTime`=2147483647（DWORD；是否有效待實測，備案見 research.md R6） |
+| 識別字 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced` 的值 | 元件的 GUID |
+|---|---|---|
+| `this-pc` | `LaunchTo`=1（DWORD） | `{2FDCCDF9-C0F4-43A9-808F-C789B0DAC471}` |
+| `file-extensions` | `HideFileExt`=0（DWORD） | `{6EE02589-2DEB-44FE-9DF2-169A690C449C}` |
+| `taskbar-thumbnails` | `ExtendedUIHoverTime`=2147483647（DWORD；實測見 research.md R6） | `{026A6294-EE25-4469-A680-CAAC0267C582}` |
 
-每個識別字對應一個固定的 GUID，實作時產生一次，之後 MUST NOT 改變。元件的欄位：預設值（說明）、`StubPath`、`Version`（固定為 `1`）、`IsInstalled`=1。
+GUID 已固定，之後 MUST NOT 改變。元件的欄位：預設值（說明）、`StubPath`、`Version`（固定為 `1`）、`IsInstalled`=1。
 已註冊的項目再次以較少的項目套用時，沒有列出的項目 MUST 移除註冊。
 
 ## 各項目的預期狀態
