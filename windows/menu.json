@@ -35,6 +35,11 @@
     "platforms": ["windows-server-2022", "windows-server-2025", "windows-10-22h2", "windows-11-24h2"]
   },
   {
+    "name": "logon-settings",
+    "summary": "註冊每個使用者第一次登入時套用的介面設定",
+    "platforms": ["windows-server-2022", "windows-server-2025", "windows-10-22h2", "windows-11-24h2"]
+  },
+  {
     "name": "accounts",
     "summary": "建立可遠端登入的帳號",
     "platforms": ["windows-server-2022", "windows-server-2025", "windows-10-22h2", "windows-11-24h2"]

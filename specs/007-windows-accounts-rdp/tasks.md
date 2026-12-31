@@ -109,7 +109,7 @@
 
 - [X] T018 [P] [US2] 登入設定項目（research.md R6；FR-006 到 FR-008）：新檔 `windows/logon-settings.ps1`、`windows/logon-settings.verify.ps1`。識別字、登錄值與固定 GUID 依 `data-model.md`「登入設定」（縮圖的做法用 T012 的結果）；`PROVISION_LOGON_SETTINGS` 依 `contracts/scripts.md`；目標機器的小程式在 SYSTEM 下以 1 結束
 - [X] T019 [P] [US2] 登入設定的案例（contracts/test-cases.md「必要的案例」的 `logon-settings` 兩列與 `roundtrip`）：新檔 `cases/windows/logon-settings.json` 與 `cases/windows/logon-settings.*.ps1`；登入的帳號由 `prepare` 步驟以 `windows/accounts.ps1` 建立，讀回該使用者已載入的登錄
-- [ ] T020 [US2] 收尾：在 `windows/flags.json`、`windows/menu.json` 加入 `logon-settings`（排在 `accounts` 之前），執行 `tools embed`，修正 `check` 的問題（依賴 T018、T019）
+- [X] T020 [US2] 收尾：在 `windows/flags.json`、`windows/menu.json` 加入 `logon-settings`（排在 `accounts` 之前），執行 `tools embed`，修正 `check` 的問題（依賴 T018、T019）
 - [ ] T021 [US2] 執行 `uv run python -m tools test windows-vm --script windows/logon-settings.ps1`，修正 `windows/logon-settings*`、`cases/windows/logon-settings*` 直到四個系統通過，commit `records/windows/logon-settings/`（FR-017；依賴 T020）
 
 **Checkpoint**: `accounts` 與 `logon-settings` 各自可用。

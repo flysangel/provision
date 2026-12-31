@@ -6,5 +6,6 @@
   "power": true,
   "openssh": true,
   "windows-update": true,
+  "logon-settings": true,
   "accounts": true
 }

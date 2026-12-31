@@ -102,6 +102,7 @@
 | `windows/power.ps1` | 啟用平衡電源計劃，並停用顯示、睡眠與休眠逾時 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
 | `windows/openssh.ps1` | 安裝 OpenSSH 並開放 22 埠 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
 | `windows/windows-update.ps1` | 停用自動更新 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
+| `windows/logon-settings.ps1` | 註冊每個使用者第一次登入時套用的介面設定 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
 | `windows/accounts.ps1` | 建立可遠端登入的帳號 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
 | `windows/provision.ps1` | 整批套用或還原，以及下載整包 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
 | `windows/menu.ps1` | 以本機網頁勾選設定項目，產生整批指令 | windows-server-2022, windows-server-2025, windows-10-22h2, windows-11-24h2 |
