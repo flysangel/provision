@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests import support, windows_support
 from tools import windows_cases, windows_scripts
@@ -209,7 +210,8 @@ class ProvisionTest(unittest.TestCase):
                 self._check(self._run("apply", file=file), 4, [])
 
     def test_older_version(self) -> None:
-        """指定舊版時，由舊版的 provision.ps1 執行舊版的項目，參數不變。"""
+        """指定舊版時，由舊版的 provision.ps1 執行舊版的項目，參數不變；提醒只印一次。"""
+        self._notice_item("one")
         old = self.files | {"provision.ps1": self.files["provision.ps1"] + "# 舊版\n"}
         self.server.publish(VERSION, old)
         self.server.publish("2.0.0", self.files)
@@ -219,6 +221,7 @@ class ProvisionTest(unittest.TestCase):
         self._check(process, 0, ["two restore", "one restore"], ["two：成功", "one：成功"])
         self.assertEqual(process.stdout.count("版本："), 1, process.stdout)
         self.assertIn(f"provision 版本：{VERSION}（指定）", process.stdout)
+        self.assertEqual(process.stdout.count("提醒：one"), 1, process.stdout)
 
     def test_own_result_file(self) -> None:
         """整批自己也能回報結果，不受項目的結果影響。"""
@@ -231,6 +234,79 @@ class ProvisionTest(unittest.TestCase):
         self.assertEqual(
             json.loads(result.read_text(encoding="utf-8")), {"result": "失敗", "reason": "1 個項目失敗"}
         )
+
+    # ---- 結尾的提醒 ----
+
+    def _notice_item(self, name: str, end: str = "Complete-ProvisionItem '成功' '已執行'") -> None:
+        """寫入一則提醒到 PROVISION_NOTICE_FILE，再執行 end。"""
+        self._item(name, f'[IO.File]::AppendAllText($env:PROVISION_NOTICE_FILE, "提醒：{name}`n"); {end}')
+
+    def _run_merged(self, *args: str) -> subprocess.CompletedProcess:
+        """stderr 併入 stdout，才能核對兩者的先後。"""
+        run = subprocess.run
+
+        def merged(command: list[str], **options):
+            del options["capture_output"]
+            return run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **options)
+
+        with mock.patch.object(subprocess, "run", merged):
+            return self._run(*args)
+
+    def test_notices_are_last(self) -> None:
+        """依執行順序印在結果清單之後；失敗的項目寫的提醒也要印出。"""
+        for name in ITEMS:
+            self._notice_item(name)
+        summary = ["one：成功", "two：成功", "three：成功"]
+        process = self._run("apply")
+        self._check(process, 0, ["one apply", "two apply", "three apply"], summary)
+        self.assertEqual(
+            process.stdout.splitlines()[-4:], ["成功：整批套用完成", "提醒：one", "提醒：two", "提醒：three"]
+        )
+        process = self._run("restore")
+        self.assertEqual(process.stdout.splitlines()[-3:], ["提醒：three", "提醒：two", "提醒：one"], process.stdout)
+
+    def test_notices_after_error(self) -> None:
+        for name in ITEMS:
+            self._notice_item(name)
+        self._notice_item("two", "Stop-Provision 1 '示範的原因'")
+        process = self._run_merged("apply")
+        self.assertEqual(process.returncode, 1, process.stdout)
+        self.assertEqual(
+            process.stdout.splitlines()[-4:],
+            ["錯誤：1 個項目失敗", "提醒：one", "提醒：two", "提醒：three"],
+            process.stdout,
+        )
+
+    def test_no_notices(self) -> None:
+        """沒有提醒檔，或內容是空的，都不多輸出。"""
+        for end in ("", '[IO.File]::AppendAllText($env:PROVISION_NOTICE_FILE, "`n"); '):
+            with self.subTest(end):
+                self._item("two", f"{end}Complete-ProvisionItem '成功' '已執行'")
+                process = self._run("apply")
+                self.assertEqual(process.returncode, 0, process.stderr)
+                self.assertEqual(
+                    process.stdout.splitlines()[-4:],
+                    ["one：成功", "two：成功", "three：成功", "成功：整批套用完成"],
+                    process.stdout,
+                )
+
+    def test_callers_notice_file_is_not_used(self) -> None:
+        self._notice_item("one")
+        caller = self.directory / "caller.txt"
+        process = self._run("apply", "-Only", "one", env={"PROVISION_NOTICE_FILE": str(caller)})
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertEqual(process.stdout.splitlines()[-1], "提醒：one", process.stdout)
+        self.assertFalse(caller.exists())
+
+    def test_unreadable_notice_only_warns(self) -> None:
+        self._item(
+            "one",
+            "[IO.File]::WriteAllBytes($env:PROVISION_NOTICE_FILE, [byte[]](0x80, 0x80)); "
+            "Complete-ProvisionItem '成功' '已執行'",
+        )
+        process = self._run("apply", "-Only", "one")
+        self._check(process, 0, ["one apply"], ["one：成功"])
+        self.assertIn("警告：無法讀取提醒：", process.stdout)
 
     # ---- 下載整包 ----
 
@@ -359,7 +435,7 @@ class ProvisionFilesTest(unittest.TestCase):
         )
         self.assertTrue(text.startswith(f"{windows_support.BOM}# provision:summary "))
         self.assertNotIn(r"= 'HKLM\SOFTWARE\provision'", text)
-        self.assertIn("Invoke-ProvisionMain {\n    $mode = ", text)
+        self.assertIn("Invoke-ProvisionMain {\n        $mode = ", text)
 
 
 if __name__ == "__main__":

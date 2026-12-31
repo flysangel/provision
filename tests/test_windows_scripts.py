@@ -5,6 +5,7 @@ import codecs
 import contextlib
 import hashlib
 import io
+import json
 import subprocess
 import sys
 import tempfile
@@ -129,6 +130,7 @@ class ScanTest(WindowsScriptsTest):
             "沒有嚴格模式": "param([string]$Expect)\n'x'\n",
             "param 之前有指令": "'x'\n" + VERIFY,
             "有共用區段": VERIFY + MARKERS,
+            "有遠端桌面區段": VERIFY + MARKERS.replace("common", "remote-desktop"),
         }
         for name, text in cases.items():
             with self.subTest(name):
@@ -192,6 +194,41 @@ class EmbedTest(WindowsScriptsTest):
                 expected = "windows/tls.ps1" if script else windows_scripts.COMMON
                 self.assertEqual([p.file for p in caught.exception.problems], [expected])
                 self.assertEqual((self.root / "windows/ipv6.ps1").read_bytes(), original)
+
+    def test_embed_remote_desktop(self):
+        """只有帶標記的腳本需要第二個區段的原稿，也只有它們改變。"""
+        markers = "# provision:remote-desktop begin\n# provision:remote-desktop end\n"
+        self.write(windows_scripts.COMMON, "# 共用\n")
+        self.script("tls")
+        self.assertEqual(windows_scripts.embed(self.root), ["windows/tls.ps1"])
+        self.script("accounts", body=markers + "'本文'\n")
+        original = (self.root / "windows/accounts.ps1").read_bytes()
+        with self.assertRaises(ScriptError) as caught:
+            windows_scripts.embed(self.root)
+        self.assertEqual([p.file for p in caught.exception.problems], [windows_scripts.REMOTE_DESKTOP])
+        self.assertEqual((self.root / "windows/accounts.ps1").read_bytes(), original)
+
+        self.write(windows_scripts.REMOTE_DESKTOP, "# 遠端\n")
+        self.assertEqual(windows_scripts.embed(self.root), ["windows/accounts.ps1"])
+        text = (self.root / "windows/accounts.ps1").read_bytes().decode("utf-8-sig")
+        self.assertEqual(windows_scripts.common_section(text), "# 共用\n")
+        self.assertEqual(windows_scripts.remote_desktop_section(text), "# 遠端\n")
+        self.assertTrue(text.endswith("end\n'本文'\n"))
+        self.assertEqual(windows_scripts.embed(self.root), [])
+        self.assertEqual(self.files(), [])
+
+    def test_embed_rejects_incomplete_remote_desktop(self):
+        self.write(windows_scripts.COMMON, "# 共用\n")
+        self.write(windows_scripts.REMOTE_DESKTOP, "# 遠端\n")
+        begin, end = "# provision:remote-desktop begin\n", "# provision:remote-desktop end\n"
+        for body in (begin, end, end + begin, begin + end + end):
+            with self.subTest(body):
+                self.script("accounts", body=body)
+                original = (self.root / "windows/accounts.ps1").read_bytes()
+                with self.assertRaises(ScriptError) as caught:
+                    windows_scripts.embed(self.root)
+                self.assertEqual([p.file for p in caught.exception.problems], ["windows/accounts.ps1"])
+                self.assertEqual((self.root / "windows/accounts.ps1").read_bytes(), original)
 
     def test_embed_main(self):
         self.script("tls")
@@ -296,6 +333,23 @@ class ContentTest(WindowsScriptsTest):
         self.write("cases/windows/tls.clean.change.ps1", "changed\n")
         self.assertNotEqual(windows_scripts.fingerprint(self.root, "tls"), original)
 
+    def test_steps_scripts(self):
+        """steps 流程的腳本也是輸入。"""
+        self.write("cases/windows/tls.two-users.check.ps1", "4\n")
+        self.assertIn("cases/windows/tls.two-users.check.ps1", windows_scripts.fingerprint_files(self.root, "tls"))
+
+    def test_status_uses_own_files_only(self):
+        name = "remote-desktop-status"
+        provision = windows_scripts.fingerprint_files(self.root, "provision")
+        menu = windows_scripts.fingerprint_files(self.root, "menu")
+        self.script(name)
+        self.write(f"cases/windows/{name}.json", "{}\n", bom=False)
+        self.write(f"cases/windows/{name}.clean.setup.ps1", "1\n")
+        expected = [f for f in self.own(name) if "change" not in f]
+        self.assertEqual(windows_scripts.fingerprint_files(self.root, name), expected)
+        self.assertEqual(windows_scripts.fingerprint_files(self.root, "provision"), provision)
+        self.assertEqual(windows_scripts.fingerprint_files(self.root, "menu"), menu)
+
     def test_missing_files(self):
         (self.root / "windows/tls.verify.ps1").unlink()
         (self.root / "cases/windows/tls.json").unlink()
@@ -313,6 +367,31 @@ class ContentTest(WindowsScriptsTest):
         self.assertEqual(windows_scripts.release_assets(self.root), scripts)
         lines = [f"{hashlib.sha256((self.root / f).read_bytes()).hexdigest()}  {f}\n" for f in files]
         self.assertEqual(windows_scripts.manifest(self.root), "".join(lines))
+
+
+class ItemsTest(unittest.TestCase):
+    def test_order_and_platforms(self):
+        new = ("logon-settings", "accounts", "hide-shutdown", "termwrap", "rds-host")
+        self.assertEqual(len(windows_scripts.ITEMS), 12)
+        self.assertEqual(windows_scripts.ITEMS[7:], new)
+        self.assertEqual(windows_scripts.ENTRIES, ("provision", "menu", "remote-desktop-status"))
+        self.assertEqual(tuple(windows_scripts.ITEM_PLATFORMS), new)
+        platforms = windows_scripts.load_platforms(Path(__file__).parents[1])
+        for name, supported in windows_scripts.ITEM_PLATFORMS.items():
+            with self.subTest(name):
+                kind = {"termwrap": {"Client"}, "rds-host": {"Server"}}.get(name, {"Client", "Server"})
+                self.assertEqual(set(supported), {p for p, s in platforms.items() if s["installation_type"] in kind})
+
+    def test_recorded_fingerprints(self):
+        """006 七個項目的內容指紋與實測紀錄相同，紀錄才仍有效。"""
+        root = Path(__file__).parents[1]
+        for name in windows_scripts.ITEMS[:7]:
+            files = sorted((root / "records/windows" / name).glob("vm--*.json"))
+            self.assertEqual(len(files), 4, name)
+            for file in files:
+                with self.subTest(file.name, name=name):
+                    recorded = json.loads(file.read_text(encoding="utf-8"))["fingerprint"]
+                    self.assertEqual(windows_scripts.fingerprint(root, name), recorded)
 
 
 class PlatformsTest(WindowsScriptsTest):

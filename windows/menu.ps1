@@ -1339,6 +1339,10 @@ function Get-MenuPage {
     $platform = [Net.WebUtility]::HtmlEncode($Run.Platform)
     $head = [Net.WebUtility]::HtmlEncode($Command.Head)
     $tail = [Net.WebUtility]::HtmlEncode($Command.Tail)
+    # 確認授權風險後包住整批指令；失敗或中斷時也會移除變數，不留在使用者的工作階段
+    $acceptHead = [Net.WebUtility]::HtmlEncode('try { $env:PROVISION_TERMWRAP_ACCEPT_RISK = ''yes''; ')
+    $acceptTail = [Net.WebUtility]::HtmlEncode(
+        ' } finally { Remove-Item -LiteralPath Env:PROVISION_TERMWRAP_ACCEPT_RISK -ErrorAction SilentlyContinue }')
     $list = $Rows -join "`n"
     return @"
 <!DOCTYPE html>
@@ -1359,7 +1363,7 @@ button { font: inherit; padding: 0.3rem 1rem; }
 </style>
 </head>
 <body>
-<main id="menu" data-head="$head" data-tail="$tail">
+<main id="menu" data-head="$head" data-tail="$tail" data-accept-head="$acceptHead" data-accept-tail="$acceptTail">
 <h1>provision 選單</h1>
 <p>版本：$versionText<br>系統：$platform</p>
 <fieldset>
@@ -1373,6 +1377,17 @@ button { font: inherit; padding: 0.3rem 1rem; }
 $list
 </ul>
 </fieldset>
+<fieldset id="termwrap-risk" hidden>
+<legend>termwrap 的授權風險</legend>
+<p>微軟的 Windows 用戶端授權條款不允許多個使用者同時使用同一台電腦。TermWrap 不是微軟支援的功能，使用它不符合授權條款，請自行判斷並承擔風險。</p>
+<p>防毒軟體可能攔截或移除 TermWrap；Windows 更新後也可能失效。</p>
+<label><input type="checkbox" id="termwrap-accept" autocomplete="off"> 我已知道上述風險，確認要安裝 TermWrap</label>
+</fieldset>
+<section id="accounts-note" aria-label="帳號的密碼" hidden>
+<p>accounts 的密碼不在這裡輸入。執行指令前，先在同一個 PowerShell 視窗以環境變數 <code>PROVISION_&lt;帳號&gt;_PASSWORD</code> 設定，例如 <code>PROVISION_BIGRED_PASSWORD</code>；寫法見 README 的「Windows 系統設定」。不要把密碼直接寫在指令中。</p>
+<p>沒有設定時，新建立的帳號使用公開的預設密碼，請立即更改；已存在的帳號不更動密碼。執行後以 <code>Remove-Item Env:PROVISION_BIGRED_PASSWORD</code> 移除變數。</p>
+</section>
+<p id="skipped" role="status" aria-live="polite"></p>
 <div id="panel" hidden>
 <label for="command">在系統管理員的 PowerShell 貼上並執行：</label>
 <textarea id="command" rows="6" readonly spellcheck="false" autocomplete="off"></textarea>
@@ -1388,17 +1403,35 @@ $list
   var command = document.getElementById('command');
   var copy = document.getElementById('copy');
   var status = document.getElementById('status');
+  var risk = document.getElementById('termwrap-risk');
+  var accept = document.getElementById('termwrap-accept');
+  var accountsNote = document.getElementById('accounts-note');
+  var skipped = document.getElementById('skipped');
 
   function update() {
     var boxes = menu.querySelectorAll('input[name="item"]:checked');
     var names = Array.prototype.map.call(boxes, function (box) { return box.value; });
+    var count = names.length;
     var action = menu.querySelector('input[name="action"]:checked').value;
+    var applying = action === 'apply';
+    var needsAccept = applying && names.indexOf('termwrap') !== -1;
+    // 確認只對這次勾選有效：取消 termwrap 或改成還原後，要重新確認
+    if (!needsAccept) { accept.checked = false; }
+    var accepted = needsAccept && accept.checked;
+    if (needsAccept && !accepted) {
+      names = names.filter(function (name) { return name !== 'termwrap'; });
+    }
     var empty = names.length === 0;
-    command.value = empty ? '' : menu.getAttribute('data-head') + action +
+    var text = empty ? '' : menu.getAttribute('data-head') + action +
       " -Only '" + names.join(',') + "'" + menu.getAttribute('data-tail');
+    command.value = accepted ? menu.getAttribute('data-accept-head') + text + menu.getAttribute('data-accept-tail') : text;
+    risk.hidden = !needsAccept;
+    accountsNote.hidden = !applying || names.indexOf('accounts') === -1;
+    skipped.textContent = needsAccept && !accepted ? 'termwrap：略過（沒有確認授權風險）' : '';
     panel.hidden = empty;
     copy.disabled = empty;
-    status.textContent = empty ? '還沒有勾選項目' : '已勾選 ' + names.length + ' 項';
+    status.textContent = count === 0 ? '還沒有勾選項目' :
+      '已勾選 ' + count + ' 項' + (empty ? '，沒有可以執行的項目' : '');
   }
 
   function selectText() {

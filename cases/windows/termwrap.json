@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "clean",
+      "flow": "roundtrip",
+      "change": true,
+      "platforms": ["windows-10-22h2", "windows-11-24h2"],
+      "environment": {"PROVISION_TERMWRAP_ACCEPT_RISK": "yes"}
+    },
+    {
+      "name": "changed",
+      "flow": "roundtrip",
+      "setup": true,
+      "platforms": ["windows-10-22h2", "windows-11-24h2"],
+      "environment": {"PROVISION_TERMWRAP_ACCEPT_RISK": "yes"}
+    },
+    {
+      "name": "record-lost",
+      "flow": "roundtrip",
+      "lose_record": true,
+      "platforms": ["windows-10-22h2", "windows-11-24h2"],
+      "environment": {"PROVISION_TERMWRAP_ACCEPT_RISK": "yes"}
+    },
+    {
+      "name": "two-users",
+      "flow": "steps",
+      "platforms": ["windows-10-22h2", "windows-11-24h2"],
+      "environment": {"PROVISION_TERMWRAP_ACCEPT_RISK": "yes"},
+      "steps": [
+        {"run": "prepare"},
+        {"connect": ["alice", "bob"], "expect": "not-together"},
+        {"run": "apply"},
+        {"connect": ["alice", "bob"], "expect": "together"},
+        {"run": "again"},
+        {"run": "restore"},
+        {"connect": ["alice", "bob"], "expect": "not-together"}
+      ]
+    },
+    {
+      "name": "rejected",
+      "flow": "script",
+      "setup": true,
+      "platforms": ["windows-10-22h2", "windows-11-24h2"]
+    },
+    {
+      "name": "simulated-rollback",
+      "flow": "steps",
+      "platforms": ["windows-10-22h2", "windows-11-24h2"],
+      "environment": {"PROVISION_TERMWRAP_ACCEPT_RISK": "yes"},
+      "steps": [
+        {"run": "prepare"},
+        {"run": "unsupported"},
+        {"connect": ["alice"]},
+        {"run": "removed"},
+        {"connect": ["alice"]}
+      ]
+    },
+    {
+      "name": "remote-session",
+      "flow": "steps",
+      "platforms": ["windows-10-22h2", "windows-11-24h2"],
+      "environment": {"PROVISION_TERMWRAP_ACCEPT_RISK": "yes"},
+      "steps": [
+        {"run": "prepare"},
+        {"connect": ["alice"]},
+        {"run": "install"},
+        {"connect": ["alice", "bob"], "expect": "together"},
+        {"run": "restore"},
+        {"connect": ["alice"]},
+        {"run": "files-removed"},
+        {"connect": ["alice"]}
+      ]
+    },
+    {
+      "name": "server",
+      "flow": "script",
+      "setup": true,
+      "platforms": ["windows-server-2022", "windows-server-2025"],
+      "environment": {"PROVISION_TERMWRAP_ACCEPT_RISK": "yes"}
+    }
+  ]
+}

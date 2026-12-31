@@ -12,11 +12,16 @@ from tools.windows_scripts import PLATFORMS, load_platforms
 FILE = "cases/windows/7zip.json"
 SETUP_FILE = "cases/windows/7zip.basic.setup.ps1"
 CHANGE_FILE = "cases/windows/7zip.basic.change.ps1"
+RUN_FILE = "cases/windows/7zip.basic.check.ps1"
 ALL = tuple(load_platforms(ROOT))
 
 
 def case(**fields):
     return {"name": "basic", "flow": "roundtrip", **fields}
+
+
+def steps(*items, **fields):
+    return {"name": "basic", "flow": "steps", "steps": list(items), **fields}
 
 
 class WindowsCasesTest(unittest.TestCase):
@@ -148,6 +153,119 @@ class WindowsCasesTest(unittest.TestCase):
                 self.cases(case(**fields))
                 self.assert_invalid(expected)
 
+    def test_steps(self):
+        self.write(RUN_FILE, "")
+        default = {"user": "bigred", "password": "default"}
+        self.cases(
+            steps(
+                {"run": "check"},
+                {"connect": ["bigred", "alice", default]},
+                {"disconnect": True},
+                {"reboot": True},
+                {"connect": ["bigred", "alice"], "expect": "not-together"},
+                {"connect": ["alice", "Alice"], "expect": "one-session"},
+                {"ssh": "bigred", "expect": "reminder"},
+                {"run": "check"},
+                platforms=[ALL[0]],
+                environment={"PROVISION_TERMWRAP_ACCEPT_RISK": "yes"},
+            ),
+            case(name="other"),
+        )
+        self.assertEqual(self.reasons(), [])
+        login, step = windows_cases.Login, windows_cases.Step
+        bigred, alice = login("bigred"), login("alice")
+        found = self.load()[0]
+        self.assertEqual(
+            found.steps,
+            (
+                step("run", "check"),
+                step("connect", logins=(bigred, alice, login("bigred", True)), expect="together"),
+                step("disconnect"),
+                step("reboot"),
+                step("connect", logins=(bigred, alice), expect="not-together"),
+                step("connect", logins=(alice, login("Alice")), expect="one-session"),
+                step("ssh", logins=(bigred,), expect="reminder"),
+                step("run", "check"),
+            ),
+        )
+        self.assertEqual(found.environment, {"PROVISION_TERMWRAP_ACCEPT_RISK": "yes"})
+        self.assertEqual(windows_cases.run_path("7zip", "basic", "check"), RUN_FILE)
+
+    def test_invalid_steps(self):
+        for item, expected in (
+            (1, "第 1 步：必須是物件"),
+            ({}, "必須恰有一個動作"),
+            ({"expect": "together"}, "必須恰有一個動作"),
+            ({"run": "a", "reboot": True}, "必須恰有一個動作"),
+            ({"wait": 1}, "必須恰有一個動作"),
+            ({"reboot": True, "wait": 1}, "不認得的欄位"),
+            ({"reboot": True, "expect": "together"}, "不認得的欄位"),
+            ({"reboot": False}, "reboot 必須是 true"),
+            ({"disconnect": 1}, "disconnect 必須是 true"),
+            ({"run": "missing"}, "缺少步驟的腳本 cases/windows/7zip.basic.missing.ps1"),
+            ({"run": "setup"}, "run 必須符合"),
+            ({"run": "change"}, "run 必須符合"),
+            ({"run": "Bad"}, "run 必須符合"),
+            ({"run": ["a"]}, "run 必須符合"),
+            ({"connect": "bigred"}, "connect 必須是 1 到 3 個"),
+            ({"connect": []}, "connect 必須是 1 到 3 個"),
+            ({"connect": ["a", "b", "c", "d"]}, "connect 必須是 1 到 3 個"),
+            ({"connect": ["a b"]}, "帳號的名稱不正確"),
+            ({"connect": [1]}, "帳號的名稱不正確"),
+            ({"connect": ["a"], "expect": "reminder"}, "expect 必須是 together"),
+            ({"connect": ["a"], "expect": []}, "expect 必須是 together"),
+            ({"connect": ["a"], "expect": "not-together"}, "至少兩個不同的帳號"),
+            ({"connect": ["a", "A"], "expect": "not-together"}, "至少兩個不同的帳號"),
+            ({"connect": ["a", "b"], "expect": "one-session"}, "同一個帳號列兩次"),
+            ({"connect": ["a"], "expect": "one-session"}, "同一個帳號列兩次"),
+            ({"connect": [{"user": "a"}]}, "缺少欄位：password"),
+            ({"connect": [{"user": "a", "password": "default", "x": 1}]}, "不認得的欄位"),
+            ({"ssh": "a"}, "expect 必須是 reminder"),
+            ({"ssh": ["a"], "expect": "reminder"}, "ssh 必須是一個帳號"),
+            ({"ssh": "a b", "expect": "reminder"}, "ssh 必須是一個帳號"),
+        ):
+            with self.subTest(item):
+                self.cases(steps(item))
+                self.assert_invalid(expected)
+
+    def test_steps_case_fields(self):
+        for item, expected in (
+            ({"name": "basic", "flow": "steps"}, "至少一步"),
+            (steps(), "至少一步"),
+            (steps() | {"steps": {}}, "至少一步"),
+            (case(steps=[{"reboot": True}]), "steps 只用於 steps 流程"),
+            (steps({"reboot": True}, setup=False), "steps 流程不可使用 setup"),
+            (steps({"reboot": True}, change=True), "steps 流程不可使用 change"),
+            (steps({"reboot": True}, lose_record=True), "steps 流程不可使用 lose_record"),
+            (steps({"reboot": True}, via="serial"), "steps 流程不可使用 via"),
+        ):
+            with self.subTest(item):
+                self.cases(item)
+                self.assert_invalid(expected)
+
+    def test_password_is_rejected_without_printing_it(self):
+        self.cases(steps({"connect": [{"user": "a", "password": "S3cret-value"}]}))
+        self.assert_invalid("password 只能是 default")
+        self.assertNotIn("S3cret", "\n".join(self.reasons()))
+
+    def test_environment(self):
+        for flow in (case(), steps({"reboot": True}), case(flow="script", setup=True)):
+            self.write(SETUP_FILE, "")
+            self.cases(flow | {"environment": {"PROVISION_ACCOUNTS": "[]"}})
+            with self.subTest(flow["flow"]):
+                self.assertEqual(self.load()[0].environment, {"PROVISION_ACCOUNTS": "[]"})
+        for value, expected in (
+            ([], "environment 必須是"),
+            ({"PROVISION_A": 1}, "environment 必須是"),
+            ({"PATH": "x"}, "PROVISION_ 開頭"),
+            ({"PROVISION_a": "x"}, "PROVISION_ 開頭"),
+            ({"PROVISION_BIGRED_PASSWORD": "x"}, "不可設定 PROVISION_BIGRED_PASSWORD"),
+            ({"PROVISION_TEST_X": "x"}, "不可設定 PROVISION_TEST_X"),
+        ):
+            with self.subTest(value):
+                self.cases(case(environment=value))
+                self.assert_invalid(expected)
+
     def test_required_fields(self):
         for key in ("name", "flow"):
             with self.subTest(key):
@@ -166,6 +284,24 @@ class WindowsCasesTest(unittest.TestCase):
         self.assertEqual(self.reasons(), [f"{ALL[0]} 沒有 roundtrip 案例"])
         self.assertEqual(len(self.load()), 2)
 
+    def test_coverage_of_limited_items(self):
+        """不適用的系統要有 script，roundtrip 不能代替它。"""
+        file = "cases/windows/termwrap.json"
+        self.cases(case())
+        self.write("windows/termwrap.ps1", "")
+        self.write("cases/windows/termwrap.refuse.setup.ps1", "")
+        clients = [p for p in ALL if "server" not in p]
+        servers = [p for p in ALL if "server" in p]
+        refuse = case(name="refuse", flow="script", setup=True, platforms=servers)
+        self.cases(case(), file=file)
+        (self.root / "cases/windows/termwrap.refuse.setup.ps1").unlink()
+        self.assertEqual(self.reasons(file), [f"{p} 沒有 script 案例" for p in servers])
+        self.write("cases/windows/termwrap.refuse.setup.ps1", "")
+        self.cases(refuse, file=file)
+        self.assertEqual(self.reasons(file), [f"{p} 沒有 roundtrip 案例" for p in clients])
+        self.cases(case(platforms=clients), refuse, file=file)
+        self.assertEqual(self.reasons(file), [])
+
     def test_entries_need_no_roundtrip(self):
         self.cases(case())
         for name in ("provision", "menu"):
@@ -181,7 +317,7 @@ class WindowsCasesTest(unittest.TestCase):
         self.assertEqual(self.reasons(file), ["沒有對應的腳本 windows/tls.ps1"])
 
     def test_unused_scripts(self):
-        for file, label in ((SETUP_FILE, "前置"), (CHANGE_FILE, "改變")):
+        for file, label in ((SETUP_FILE, "前置"), (CHANGE_FILE, "改變"), (RUN_FILE, "步驟的")):
             with self.subTest(file):
                 self.write(file, "")
                 self.cases(case())
@@ -196,7 +332,7 @@ class WindowsCasesTest(unittest.TestCase):
 
     def test_unexpected_files(self):
         self.cases(case())
-        for path in ("x.txt", "7zip.ps1", "7zip.basic.verify.ps1", "7zip.setup.ps1", "sub/7zip.json"):
+        for path in ("x.txt", "7zip.ps1", "7zip.basic.Bad.ps1", "7zip.setup.ps1", "sub/7zip.json"):
             with self.subTest(path):
                 file = f"cases/windows/{path}"
                 self.write(file, "{}")

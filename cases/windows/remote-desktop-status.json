@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "client",
+      "flow": "script",
+      "setup": true,
+      "platforms": ["windows-10-22h2", "windows-11-24h2"],
+      "environment": {"PROVISION_TERMWRAP_ACCEPT_RISK": "yes"}
+    },
+    {
+      "name": "server",
+      "flow": "script",
+      "setup": true,
+      "platforms": ["windows-server-2022", "windows-server-2025"],
+      "environment": {
+        "PROVISION_RDS_LICENSING_MODE": "per-device",
+        "PROVISION_RDS_LICENSE_SERVERS": "license.example.invalid",
+        "PROVISION_RDS_MULTIPLE_SESSIONS": "allow"
+      }
+    }
+  ]
+}

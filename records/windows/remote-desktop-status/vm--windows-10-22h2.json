@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "windows/remote-desktop-status.ps1",
+  "environment": "vm",
+  "platform": "windows-10-22h2",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "8cd8002761c51d549ffc5a6937dd63dbbb41dada9d20e037559fd03d7873e4e7",
+  "image": "ef7312733a9f5d7d51cfa04ac497671995674ca5e1058d5164d6028f0938d668",
+  "finished_at": "2026-12-31T12:47:01Z"
+}

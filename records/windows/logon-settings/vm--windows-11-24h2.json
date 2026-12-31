@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "windows/logon-settings.ps1",
+  "environment": "vm",
+  "platform": "windows-11-24h2",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "e551fcb54f88c06e917c8f8f54936705cd401701ebc8654142504c71a1c5dbb6",
+  "image": "755a90d43e826a74b9e1932a34788b898e028272439b777e5593dee8d53622ae",
+  "finished_at": "2026-12-31T09:55:25Z"
+}

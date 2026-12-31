@@ -7,6 +7,7 @@ VM 內的程式在 tools/environments/windows/；序列埠協定寫在 agent.ps1
 
 import base64
 import binascii
+import contextlib
 import hashlib
 import json
 import math
@@ -22,7 +23,7 @@ import threading
 import time
 import uuid
 import zlib
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
@@ -30,13 +31,14 @@ from urllib.parse import urlsplit
 from xml.sax.saxutils import escape
 
 from tools import records
-from tools.environments import CreateFailed, Deadline, RebootFailed, Timeout, absent, execute
+from tools.environments import CreateFailed, Deadline, RebootFailed, Timeout, absent, execute, rdp
 from tools.environments.vm import KVM, _free_port, _tool
 from tools.scripts import ROOT
 from tools.windows_scripts import VERIFY_SUFFIX, load_platforms
 
 TOOLS = ["qemu-system-x86_64", "qemu-img", "genisoimage", "ssh", "ssh-keygen"]
 TPM_TOOLS = ["swtpm"]
+RDP_TOOLS = [rdp.CLIENT[0], "Xvfb"]
 TPM_FIRMWARE = "uefi-tpm"
 # 帶 Secure Boot 的 OVMF 程式與已登錄微軟金鑰的變數範本；使用第一組都存在的
 OVMF = [
@@ -83,6 +85,10 @@ RESEND_SECONDS = 60  # 要求重開機後仍是同一次開機時，再次要求
 REBOOT_SECONDS = 900
 LOGIN_SECONDS = 60  # 重開機後 sshd 可能較晚啟動
 ATTEMPT_SECONDS = 20
+TERMINAL_SECONDS = 60  # 有終端機的 SSH 登入，包含登入時執行的提醒
+CLIENT_SECONDS = 5  # 兩個遠端桌面用戶端的間隔；同一瞬間連線時 Windows 10 偶爾會拒絕其中一個
+# 用戶端等伺服器回應的上限。實測：授權伺服器無法連線時，Windows Server 2022 超過用戶端預設的 9 秒才完成連線
+CLIENT_WAIT_SECONDS = 120
 STOP_SECONDS = 5
 
 VIAS = ("serial", "desktop", "ssh")
@@ -467,9 +473,11 @@ class Agent:
         return bytes(content)
 
     def control(self, action: str, value: str, deadline: Deadline) -> tuple[int, str]:
-        """執行 control.ps1 的動作：delete-record、authorize-key、install-sshd、system 或 activate。
+        """執行 control.ps1 的動作：delete-record、authorize-key、install-sshd、system、activate、
+        sessions、logoff-remote 或 logoff-console。
 
         system 輸出一行 JSON：build、installation_type、edition_id、licensed。
+        sessions 輸出一行 JSON 陣列，每個遠端工作階段是 id、user、active、logon_ticks。
         """
         script = (GUEST / "control.ps1").read_bytes().decode("utf-8-sig")
         return self.run("", [action, value] if value else [action], deadline, script=script)
@@ -523,6 +531,24 @@ class Agent:
 # ---- QEMU ----
 
 
+@contextlib.contextmanager
+def _typed(keys: bytes) -> Iterator[int | None]:
+    """內容是 keys 的標準輸入，離開 with 才關閉；keys 是空的時不提供。
+
+    提早關閉時，Windows 11 的 sshd 會結束終端機，還沒執行的輸入就不會執行。
+    """
+    if not keys:
+        yield None
+        return
+    reader, writer = os.pipe()
+    try:
+        os.write(writer, keys)
+        yield reader
+    finally:
+        os.close(reader)
+        os.close(writer)
+
+
 def _spawn(command: list[str], log: Path) -> subprocess.Popen:
     with log.open("ab") as output:
         return subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
@@ -557,6 +583,7 @@ class Machine:
         self.directory = Path(tempfile.mkdtemp(prefix="provision-windows-")).resolve()  # 權限為 0700
         self.agent = Agent(self.check_alive)
         self.port = 0  # 轉送到 VM 22 埠的本機埠
+        self.rdp_port = 0  # 轉送到 VM 3389 埠的本機埠
         self._uefi = spec["firmware"] == TPM_FIRMWARE
         self._processes: list[subprocess.Popen] = []
         self._qemu: subprocess.Popen | None = None
@@ -585,6 +612,9 @@ class Machine:
                 *["-drive", f"if=none,id=disc{number},media=cdrom,format=raw,readonly=on,file={_option(disc)}"],
                 *["-device", f"ide-cd,drive=disc{number},bus=ide.{number},bootindex={number + 1}"],
             ]
+        forwards = ",".join(
+            f"hostfwd=tcp:127.0.0.1:{port}-:{target}" for port, target in ((self.port, 22), (self.rdp_port, 3389))
+        )
         return [
             *["qemu-system-x86_64", "-nodefaults"],
             *["-machine", "q35,accel=kvm,smm=on" if self._uefi else "q35,accel=kvm"],
@@ -596,7 +626,7 @@ class Machine:
             *["-display", "none", "-vga", "std", "-monitor", "none"],
             *firmware,
             *drives,
-            *["-netdev", f"user,id=net0,hostfwd=tcp:127.0.0.1:{self.port}-:22"],
+            *["-netdev", f"user,id=net0,{forwards}"],
             *["-device", "e1000,netdev=net0,mac=52:54:00:50:56:01,bus=pcie.0,addr=0x10"],
             # ipv6 的案例需要兩張網卡；第二張在另一個網段，沒有對外連線
             *["-netdev", "user,id=net1,net=10.0.3.0/24,restrict=on"],
@@ -613,7 +643,9 @@ class Machine:
         discs 依序接在磁碟之後；state 是 VARS 與 TPM 所在的目錄（會寫入），預設是 self.directory。
         """
         state = state or self.directory
-        self.port = _free_port()
+        self.port = self.rdp_port = _free_port()
+        while self.rdp_port == self.port:  # 前一個埠已放開，可能再次取得
+            self.rdp_port = _free_port()
         command = self.command(disk, discs, state, cache)
         if self._uefi:
             control = self.directory / "tpm.sock"
@@ -796,7 +828,11 @@ class Session:
         self._platform = platform
         self._user = user_name(spec)
         self._deadline = deadline
+        self.test_password = new_password()  # MUST NOT 出現在命令列與輸出
         self._ssh_ready = False
+        self._console_closed = False  # 這次開機後是否已登出本機桌面
+        self._clients: contextlib.ExitStack | None = None  # 執行中的用戶端與虛擬畫面
+        self._client_logs: list[tuple[Path, str]] = []  # 最後一次連線的紀錄檔與要遮蔽的密碼
         self._site: ReleaseSite | None = None
         self._machine = Machine(spec)
         self._agent = self._machine.agent
@@ -817,10 +853,13 @@ class Session:
         self._machine.start(overlay, [disc], deadline, cache="unsafe")
         self._agent.wait_ready(deadline)
 
-    def run(self, path: str, args: list[str], via: str = "serial") -> tuple[int, str]:
+    def run(
+        self, path: str, args: list[str], via: str = "serial", environment: dict[str, str] | None = None
+    ) -> tuple[int, str]:
         """執行 stage 內的腳本；path 以 / 分隔。回傳結束碼與輸出（stdout 之後接 stderr）。
 
         serial 是 SYSTEM，desktop 是已登入的桌面，ssh 由本機登入後執行；結果都經序列埠讀回。
+        environment 併入發佈站台的環境變數，只經序列埠傳入。
         """
         relative = PurePosixPath(path)
         if relative.is_absolute() or ".." in relative.parts or "\\" in path:
@@ -834,14 +873,15 @@ class Session:
             POWERSHELL,
             [*POWERSHELL_FILE, self._agent.stage + str(relative).replace("/", "\\"), *args],
             self._deadline,
-            environment=self._site.env,
+            environment=self._site.env | (environment or {}),
             via=via,
             launch=self._launch_ssh if via == "ssh" else None,
         )
 
     def reboot(self) -> None:
-        """重開機並等到代理程式、光碟與網路就緒。"""
-        self._ssh_ready = False
+        """結束用戶端、重開機並等到代理程式、光碟與網路就緒。"""
+        self._stop_clients()
+        self._ssh_ready = self._console_closed = False  # 重開機後會再次自動登入
         limit = Deadline(min(REBOOT_SECONDS, self._deadline.remaining()))
         try:
             self._agent.reboot(limit)
@@ -855,9 +895,66 @@ class Session:
         """刪除項目的原值記錄檔，保留登錄的狀態。"""
         if not _ITEM.fullmatch(item):
             raise ValueError(f"項目名稱不正確：{item}")
-        code, output = self._agent.control("delete-record", item, self._deadline)
+        self._control("delete-record", item, f"無法刪除 {item} 的記錄")
+
+    def _control(self, action: str, value: str, problem: str) -> str:
+        """執行 control.ps1 的動作並回傳輸出；失敗時丟出以 problem 開頭的 CreateFailed。"""
+        code, output = self._agent.control(action, value, self._deadline)
         if code != 0:
-            raise CreateFailed(f"無法刪除 {item} 的記錄：{output.strip()[-500:]}")
+            raise CreateFailed(f"{problem}：{self._tail(output)}")
+        return output
+
+    def _tail(self, output: str) -> str:
+        """錯誤訊息使用的輸出結尾；先遮蔽測試密碼再截短。"""
+        return output.replace(self.test_password, "***").strip()[-500:]
+
+    def connect(self, logins: list[tuple[str, str]]) -> None:
+        """以（帳號, 密碼）依序啟動遠端桌面用戶端並全部保持連線；不等登入完成，由 remote_sessions 確認。"""
+        if self._clients:
+            self.disconnect()
+        if not self._console_closed:
+            # 本機桌面仍登入時，用戶端版本會詢問是否取代它
+            self._control("logoff-console", "", "無法登出本機桌面")
+            self._console_closed = True
+        directory = self._machine.directory
+        self._client_logs = []
+        try:
+            with contextlib.ExitStack() as stack:  # 途中失敗時結束已啟動的部分
+                display = stack.enter_context(rdp.virtual_display(directory / "display.log", self._deadline))
+                for number, (user, password) in enumerate(logins, 1):
+                    if number > 1:
+                        time.sleep(min(CLIENT_SECONDS, self._deadline.remaining()))
+                    log = directory / f"client-{number}.log"
+                    self._client_logs.append((log, password))
+                    stack.enter_context(
+                        rdp.client(display, self._machine.rdp_port, user, password, log, CLIENT_WAIT_SECONDS)
+                    )
+                self._clients = stack.pop_all()
+        except (OSError, rdp.DesktopFailed) as error:
+            raise CreateFailed(f"無法啟動遠端桌面用戶端：{self._tail(str(error))}") from error
+
+    def remote_sessions(self) -> list[tuple[str, bool]]:
+        """VM 內的遠端工作階段：（帳號, 是否使用中）。"""
+        output = self._control("sessions", "", "無法列舉遠端工作階段")
+        try:
+            return [(item["user"], item["active"]) for item in json.loads(output)]
+        except (ValueError, KeyError, TypeError):
+            raise CreateFailed(f"遠端工作階段的內容不正確：{self._tail(output)}") from None
+
+    def disconnect(self) -> None:
+        """結束全部用戶端，並等 VM 內的遠端工作階段登出；沒有用戶端時也可呼叫。"""
+        self._stop_clients()
+        self._control("logoff-remote", "", "無法登出遠端工作階段")
+
+    def _stop_clients(self) -> None:
+        """只結束本機的用戶端與虛擬畫面，不對 VM 下令。"""
+        clients, self._clients = self._clients, None
+        if clients:
+            clients.close()
+
+    def connection_log(self) -> str:
+        """最後一次連線的用戶端紀錄結尾，已遮蔽密碼；沒有時為空字串。"""
+        return "\n".join(filter(None, (rdp.log_tail(log, password) for log, password in self._client_logs)))
 
     def remote_login_check(self) -> bool:
         """由本機經 22 埠登入並執行一個命令。只放入一次性的金鑰，不改動服務與防火牆。"""
@@ -865,26 +962,57 @@ class Session:
         # sshd 沒有安裝過時不能放入金鑰
         if self._agent.control("authorize-key", public, self._deadline)[0] != 0:
             return False
+        accepted, _ = self._login(
+            self._ssh("hostname"), lambda result: result.returncode == 0 and bool(result.stdout.strip())
+        )
+        return accepted
+
+    def _login(
+        self,
+        command: list[str],
+        accept: Callable[[subprocess.CompletedProcess], bool],
+        keys: bytes = b"",
+    ) -> tuple[bool, subprocess.CompletedProcess | None]:
+        """在 LOGIN_SECONDS 內重試，直到 accept 成立；回傳是否成立與最後一次有結束的結果。
+
+        有 keys 時當成終端機的輸入，並保持開啟到命令結束。
+        """
+        limit = TERMINAL_SECONDS if keys else ATTEMPT_SECONDS
         end = time.monotonic() + LOGIN_SECONDS
+        result = None
         while True:
             try:
-                limit = Deadline(min(ATTEMPT_SECONDS, self._deadline.remaining()))
-                result = execute(self._ssh("hostname"), limit)
-                if result.returncode == 0 and result.stdout.strip():
-                    return True
+                with _typed(keys) as stdin:
+                    result = execute(command, Deadline(min(limit, self._deadline.remaining())), stdin)
+                if accept(result):
+                    return True, result
             except Timeout:
                 self._deadline.remaining()
             self._machine.check_alive()
             if time.monotonic() >= end:
-                return False
+                return False, result
             time.sleep(min(POLL_SECONDS, self._deadline.remaining()))
+
+    def ssh_login(self, user: str) -> str:
+        """以有終端機的 SSH 登入管理帳號 user 再離開；回傳原始輸出，可能含 ANSI 跳脫字元。"""
+        self._prepare_ssh()
+        # 輸入的回顯是 %USERNAME%，所以只有真的執行過才會出現帳號
+        mark = f"provision-{user}".lower()
+        accepted, result = self._login(
+            self._ssh(user=user, tty=True),
+            lambda result: mark in result.stdout.lower(),
+            b"echo provision-%USERNAME%\r\nexit\r\n",
+        )
+        if accepted and result:
+            return result.stdout
+        output = result.stdout + result.stderr if result else "沒有在時限內結束"
+        printable = "".join(character for character in output if character.isprintable() or character == "\n")
+        raise CreateFailed(f"無法以 SSH 登入 {user}：{self._tail(printable)}")
 
     def _prepare_ssh(self) -> None:
         """確認可以登入；不能時以 Windows 內建的能力安裝並啟動 sshd（contracts/test-cases.md 的 via）。"""
         if not self._ssh_ready and not self.remote_login_check():
-            code, output = self._agent.control("install-sshd", "", self._deadline)
-            if code != 0:
-                raise CreateFailed(f"無法在 VM 內準備 sshd：{output.strip()[-500:]}")
+            self._control("install-sshd", "", "無法在 VM 內準備 sshd")
             if not self.remote_login_check():
                 raise CreateFailed("sshd 已啟動，但無法由本機登入")
         self._ssh_ready = True
@@ -895,7 +1023,8 @@ class Session:
         remote = " ".join([POWERSHELL, *POWERSHELL_FILE, rf"{AGENT_ROOT}\runner.ps1", directory])
         return _spawn(self._ssh(remote), self._machine.directory / "ssh.log")
 
-    def _ssh(self, remote: str) -> list[str]:
+    def _ssh(self, remote: str = "", user: str = "", tty: bool = False) -> list[str]:
+        """省略 user 時是自動登入的管理員；tty 要求終端機並使用標準輸入，省略 remote 時進入預設的 shell。"""
         options = [
             "BatchMode=yes",
             "ConnectTimeout=5",
@@ -907,20 +1036,23 @@ class Session:
             "IdentitiesOnly=yes",
         ]
         return [
-            *["ssh", "-n", "-T", "-F", "/dev/null"],
+            *["ssh", *(["-tt"] if tty else ["-n", "-T"]), "-F", "/dev/null"],
             *["-i", str(self._machine.directory / "key"), "-p", str(self._machine.port)],
             *[argument for option in options for argument in ("-o", option)],
-            *[f"{self._user}@127.0.0.1", remote],
+            *[f"{user or self._user}@127.0.0.1", *([remote] if remote else [])],
         ]
 
     def close(self) -> None:
         """MUST 能在任何狀態下呼叫，且不受總時限影響。"""
         try:
-            self._machine.close()
+            self._stop_clients()
         finally:
-            site, self._site = self._site, None
-            if site:
-                site.close()
+            try:
+                self._machine.close()
+            finally:
+                site, self._site = self._site, None
+                if site:
+                    site.close()
 
     def __enter__(self) -> "Session":
         return self
@@ -935,14 +1067,16 @@ class WindowsMachine:
     def __init__(self, root: Path = ROOT):
         self._root = root
 
-    def missing_tools(self, platforms: list[str] | None = None) -> list[str]:
-        """實測 platforms 缺少的工具，省略為全部系統；只確認是否存在，不執行。"""
+    def missing_tools(self, platforms: list[str] | None = None, rdp: bool = False) -> list[str]:
+        """實測 platforms 缺少的工具，省略為全部系統；rdp 表示案例需要遠端桌面。只確認是否存在，不執行。"""
         specs = load_platforms(self._root)
         missing = absent(TOOLS)
         if any(specs[platform]["firmware"] == TPM_FIRMWARE for platform in (specs if platforms is None else platforms)):
             missing += absent(TPM_TOOLS)
             if ovmf() is None:
                 missing.append("OVMF（Secure Boot）")
+        if rdp:
+            missing += absent(RDP_TOOLS)
         return missing + ([] if os.access(KVM, os.R_OK | os.W_OK) else [KVM])
 
     def base_problem(self, platform: str) -> str | None:

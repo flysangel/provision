@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "cases": [
+    {"name": "clean", "flow": "roundtrip", "change": true},
+    {"name": "changed", "flow": "roundtrip", "setup": true},
+    {"name": "record-lost", "flow": "roundtrip", "lose_record": true},
+    {
+      "name": "default-password",
+      "flow": "steps",
+      "steps": [
+        {"run": "apply"},
+        {"connect": [{"user": "bigred", "password": "default"}]},
+        {"run": "reminded"},
+        {"run": "rerun"},
+        {"disconnect": true},
+        {"ssh": "bigred", "expect": "reminder"},
+        {"run": "changed"},
+        {"connect": ["bigred"]},
+        {"run": "quiet"},
+        {"disconnect": true},
+        {"ssh": "bigred", "expect": "no-reminder"},
+        {"run": "default-again"},
+        {"ssh": "bigred", "expect": "reminder"}
+      ]
+    },
+    {
+      "name": "provided-password",
+      "flow": "steps",
+      "steps": [
+        {"run": "provided"},
+        {"connect": ["bigred"]},
+        {"run": "quiet"},
+        {"run": "equal-default"},
+        {"connect": [{"user": "bigred", "password": "default"}]},
+        {"run": "reminded"},
+        {"run": "updated"},
+        {"connect": ["bigred"]}
+      ]
+    },
+    {
+      "name": "own-list",
+      "flow": "steps",
+      "steps": [
+        {"run": "apply"},
+        {"connect": [{"user": "alice", "password": "default"}]},
+        {"run": "reminded"},
+        {"connect": ["bob"]},
+        {"run": "quiet"}
+      ]
+    },
+    {"name": "invalid", "flow": "script", "setup": true},
+    {
+      "name": "existing",
+      "flow": "steps",
+      "steps": [
+        {"run": "apply"},
+        {"connect": ["dave"]},
+        {"run": "signed-in"},
+        {"disconnect": true},
+        {"run": "last-administrator"}
+      ]
+    },
+    {"name": "lockout", "flow": "script", "setup": true}
+  ]
+}

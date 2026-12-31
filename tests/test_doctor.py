@@ -111,14 +111,19 @@ class DoctorTest(unittest.TestCase):
             self.assertTrue(line.startswith(f"提示：缺少實測工具 {name}，"), line)
 
     def test_missing_rdp_tools_are_only_hints(self):
-        """遠端桌面登入的工具缺少時只提示，結束碼仍是 0。"""
+        """遠端桌面登入的工具缺少時只提示，結束碼仍是 0；xfreerdp3 與 Xvfb 也用於 Windows 實測。"""
         for name in RDP_TOOLS:
             (self.bin / name).unlink()
         code, lines = self.doctor()
         self.assertEqual(code, 0)
         self.assertEqual(
             lines,
-            [f"提示：缺少 {name}，使用遠端桌面登入的案例無法實測" for name in RDP_TOOLS] + ["環境檢查通過"],
+            [
+                "提示：缺少 xfreerdp3，使用遠端桌面登入的案例與 Windows 實測都無法進行",
+                "提示：缺少 Xvfb，使用遠端桌面登入的案例與 Windows 實測都無法進行",
+                "提示：缺少 xdotool，使用遠端桌面登入的案例無法實測",
+                "環境檢查通過",
+            ],
         )
 
     def test_missing_windows_tools_are_only_hints(self):

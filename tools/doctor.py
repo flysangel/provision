@@ -70,8 +70,11 @@ def main(args: argparse.Namespace) -> int:
         print(f"提示：缺少實測工具 {tool}，需要它的那一層無法實測")
     for tool in missing_windows_tools():
         print(f"提示：缺少 {tool}，Windows 實測無法進行")
-    # 遠端桌面登入需要的本機工具；缺少時只提示，不影響結束碼
+    # 遠端桌面登入需要的本機工具；缺少時只提示，不影響結束碼。xdotool 只用於遠端桌面登入
     for tool in rdp.missing_tools():
-        print(f"提示：缺少 {tool}，使用遠端桌面登入的案例無法實測")
+        if tool == "xdotool":
+            print(f"提示：缺少 {tool}，使用遠端桌面登入的案例無法實測")
+        else:
+            print(f"提示：缺少 {tool}，使用遠端桌面登入的案例與 Windows 實測都無法進行")
     print("環境檢查未通過" if failed else "環境檢查通過")
     return 1 if failed else 0

@@ -9,7 +9,21 @@ from pathlib import Path
 
 from tools import windows_check
 from tools.scripts import ROOT
-from tools.windows_scripts import COMMON, FLAGS, MENU, PLATFORMS
+from tools.windows_scripts import (
+    COMMON,
+    COMMON_END,
+    FLAGS,
+    ITEM_PLATFORMS,
+    ITEMS,
+    MENU,
+    PLATFORMS,
+    REMOTE_DESKTOP,
+    REMOTE_DESKTOP_BEGIN,
+    REMOTE_DESKTOP_END,
+    REMOTE_DESKTOP_SCRIPTS,
+    script_path,
+    verify_path,
+)
 
 BOM = codecs.BOM_UTF8
 # 沒有其他規則依賴內容的 .ps1
@@ -101,7 +115,147 @@ class HeaderAndCommonTest(WindowsCheckTest):
         self.assert_found(COMMON, "windows-common", "檔案不存在")
 
 
+class RemoteDesktopTest(WindowsCheckTest):
+    def setUp(self):
+        super().setUp()
+        # 副本不含 repo 已有的使用者，各測試自行建立
+        for name in REMOTE_DESKTOP_SCRIPTS:
+            (self.root / script_path(name)).unlink(missing_ok=True)
+
+    def add_script(self, name, section=None):
+        """以 power.ps1 為底，在共用區段之後加上遠端桌面區段。"""
+        if section is None:
+            section = self.read(REMOTE_DESKTOP).removeprefix(BOM)
+        end = f"{COMMON_END}\n".encode()
+        block = f"{REMOTE_DESKTOP_BEGIN}\n".encode() + section + f"{REMOTE_DESKTOP_END}\n".encode()
+        content = self.read("windows/power.ps1")
+        self.assertIn(end, content)
+        self.write(script_path(name), content.replace(end, end + block, 1))
+
+    def test_same_section(self):
+        for name in REMOTE_DESKTOP_SCRIPTS:
+            self.add_script(name)
+        self.assertEqual(self.found("windows-common"), [])
+
+    def test_section_differs(self):
+        self.add_script("accounts", b"# x\n")
+        reason = f"遠端桌面區段與 {REMOTE_DESKTOP} 不同，請執行 tools embed"
+        self.assertEqual(self.found("windows-common"), [("windows/accounts.ps1", "windows-common", reason)])
+
+    def test_section_missing(self):
+        self.write("windows/accounts.ps1", self.read("windows/power.ps1"))
+        self.assertEqual(
+            self.found("windows-common"), [("windows/accounts.ps1", "windows-common", "沒有完整的遠端桌面區段")]
+        )
+
+    def test_section_in_other_script(self):
+        self.add_script("power")
+        expected = [("windows/power.ps1", "windows-common", "不得有遠端桌面區段")]
+        self.assertEqual(self.found("windows-common"), expected)
+
+    def test_single_marker_in_other_script(self):
+        self.write("windows/tls.ps1", self.read("windows/tls.ps1") + f"{REMOTE_DESKTOP_BEGIN}\n".encode())
+        self.assert_found("windows/tls.ps1", "windows-common", "不得有遠端桌面區段")
+
+    def test_section_position(self):
+        self.add_script("accounts")
+        self.replace("windows/accounts.ps1", REMOTE_DESKTOP_BEGIN, f"\n{REMOTE_DESKTOP_BEGIN}")
+        reason = f"{REMOTE_DESKTOP_BEGIN} 必須是 {COMMON_END} 的下一行"
+        self.assertEqual(self.found("windows-common"), [("windows/accounts.ps1", "windows-common", reason)])
+
+    def test_source_missing(self):
+        self.add_script("accounts")
+        (self.root / REMOTE_DESKTOP).unlink()
+        self.assertEqual(self.found("windows-common"), [(REMOTE_DESKTOP, "windows-common", "檔案不存在")])
+
+    def test_source_and_users_missing(self):
+        (self.root / REMOTE_DESKTOP).unlink()
+        self.assertEqual(self.found("windows-common"), [])
+
+    def test_source_invalid_without_users(self):
+        self.write(REMOTE_DESKTOP, self.read(REMOTE_DESKTOP).removesuffix(b"\n"))
+        self.assert_found(REMOTE_DESKTOP, "windows-common", "換行")
+
+
 class ItemsTest(WindowsCheckTest):
+    def add_item(self, name, platforms=None, flag=None):
+        """在副本加入或覆寫一個項目；內容只保證 windows-items 需要的部分。"""
+        if platforms is None:
+            platforms = ITEM_PLATFORMS.get(name, ITEM_PLATFORMS["accounts"])
+        if flag is None:
+            flag = name not in windows_check.DISABLED
+        self.add_files(name)
+        self.edit_json(FLAGS, lambda flags: flags.update({name: flag}))
+
+        def change(menu):
+            menu[:] = [e for e in menu if e["name"] != name]
+            menu.append({"name": name, "summary": "x", "platforms": list(platforms)})
+            # 依套用順序排列，才不會多出順序的問題；不認得的項目排在最後
+            menu.sort(key=lambda e: ITEMS.index(e["name"]) if e["name"] in ITEMS else len(ITEMS))
+
+        self.edit_json(MENU, change)
+
+    def add_files(self, name):
+        self.write(script_path(name), "# provision:summary x\n# provision:reboot no\n")
+        self.write(verify_path(name), "1\n")
+        self.write(f"cases/windows/{name}.json", "{}")
+
+    def test_new_items(self):
+        for name in ITEM_PLATFORMS:
+            self.add_item(name)
+        self.add_files("remote-desktop-status")
+        self.assertEqual(self.found("windows-items"), [])
+
+    def test_disabled_flag_must_be_false(self):
+        for name in ("termwrap", "rds-host"):
+            with self.subTest(name):
+                self.add_item(name, flag=True)
+                reason = f"項目 {name} 的旗標必須是 false"
+                self.assertEqual(self.found("windows-items"), [(FLAGS, "windows-items", reason)])
+                # 改回正確的值，下一個項目才只有自己的問題
+                self.add_item(name)
+
+    def test_new_item_flag_must_be_true(self):
+        self.add_item("accounts", flag=False)
+        self.assertEqual(self.found("windows-items"), [(FLAGS, "windows-items", "項目 accounts 的旗標必須是 true")])
+
+    def test_item_platforms(self):
+        every = ITEM_PLATFORMS["accounts"]
+        for name, wrong in (
+            ("termwrap", every),
+            ("termwrap", ITEM_PLATFORMS["termwrap"][:1]),
+            ("rds-host", ITEM_PLATFORMS["termwrap"]),
+            ("accounts", every[:-1]),
+        ):
+            with self.subTest(name=name, platforms=wrong):
+                self.add_item(name, wrong)
+                reason = f"項目 {name} 的 platforms 必須是 {'、'.join(ITEM_PLATFORMS[name])}"
+                self.assertEqual(self.found("windows-items"), [(MENU, "windows-items", reason)])
+                # 順序不拘
+                self.add_item(name, ITEM_PLATFORMS[name][::-1])
+                self.assertEqual(self.found("windows-items"), [])
+
+    def test_item_order(self):
+        names = ("accounts", "termwrap", "rds-host")
+        for name in names:
+            self.add_item(name)
+        entries = {e["name"]: e for e in json.loads(self.read(MENU))}
+        others = [e for n, e in entries.items() if n not in names]
+        cases = (
+            (("termwrap", "accounts", "rds-host"), "accounts 必須在 termwrap 之前"),
+            (("accounts", "rds-host", "termwrap"), "termwrap 必須在 rds-host 之前"),
+            # 只比對存在的
+            (("rds-host", "accounts"), "accounts 必須在 rds-host 之前"),
+        )
+        for order, text in cases:
+            with self.subTest(order):
+                self.write(MENU, json.dumps(others + [entries[n] for n in order], ensure_ascii=False))
+                self.assert_found(MENU, "windows-items", f"項目 {text}")
+
+    def test_unknown_item(self):
+        self.add_item("extra")
+        self.assertEqual(self.found("windows-items"), [("windows/extra.ps1", "windows-items", "不認得的項目 extra")])
+
     def test_removed_flag(self):
         self.edit_json(FLAGS, lambda flags: flags.pop("tls"))
         self.assertEqual(self.found(), [(FLAGS, "windows-items", "缺少項目 tls 的旗標")])
@@ -146,15 +300,7 @@ class ItemsTest(WindowsCheckTest):
 
     def test_item_only_in_flags(self):
         self.edit_json(FLAGS, lambda flags: flags.update(extra=True))
-        self.assertEqual(
-            [(f, c) for f, c, _ in self.found()],
-            [
-                ("cases/windows/extra.json", "windows-items"),
-                ("windows/extra.ps1", "windows-items"),
-                ("windows/extra.verify.ps1", "windows-items"),
-                (MENU, "windows-items"),
-            ],
-        )
+        self.assertEqual(self.found(), [("windows/extra.ps1", "windows-items", "不認得的項目 extra")])
 
     def test_entry_point_in_flags_and_menu(self):
         self.edit_json(FLAGS, lambda flags: flags.update(provision=True))
@@ -244,6 +390,21 @@ class ForbiddenTest(WindowsCheckTest):
                 self.assertEqual({file for file, _ in found}, {SETUP})
                 self.assertIn("第 2 行", found[0][1])
 
+    def test_tampering(self):
+        cases = (
+            (r"reg.exe delete 'HKLM\SYSTEM\x\Terminal Server\RCM\GracePeriod' /f", "RCM\\GracePeriod"),
+            (r"$key = 'rcm\\graceperiod'", "RCM\\GracePeriod"),
+            ("$key = 'x/RCM/GracePeriod'", "RCM\\GracePeriod"),
+            ("Set-MpPreference -DisableRealtimeMonitoring $true", "Set-MpPreference"),
+            ("add-mppreference -ExclusionPath C:\\", "Add-MpPreference"),
+            ("takeown /f x", "takeown"),
+            ("& takeown.exe /f x", "takeown"),
+        )
+        for line, label in cases:
+            with self.subTest(line):
+                reason = f"第 2 行：不得更動防毒、檔案擁有權或 RDS 寬限期（{label}）"
+                self.assertEqual(self.reasons(line), [(SETUP, reason)])
+
     def test_allowed(self):
         lines = (
             "$process.StandardOutput.ReadToEnd()",
@@ -254,6 +415,9 @@ class ForbiddenTest(WindowsCheckTest):
             "Restart-Service -Name 'sshd'",
             "Read-ProvisionResult $file",
             "$redirected = [Console]::IsOutputRedirected",
+            "Get-MpPreference",
+            "$takeOwnership = $true",
+            "Get-Item 'HKLM:\\SYSTEM\\x\\Terminal Server\\RCM'",
         )
         for line in lines:
             with self.subTest(line):

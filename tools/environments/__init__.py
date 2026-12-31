@@ -44,18 +44,21 @@ class Deadline:
         return left
 
 
-def execute(command: list[str], deadline: Deadline, stdin: bytes | None = None) -> subprocess.CompletedProcess:
-    """執行本機命令並擷取輸出；逾時就終止整個程序群組並丟出 Timeout。"""
+def execute(command: list[str], deadline: Deadline, stdin: bytes | int | None = None) -> subprocess.CompletedProcess:
+    """執行本機命令並擷取輸出；逾時就終止整個程序群組並丟出 Timeout。
+
+    stdin 是 bytes 時送完就關閉標準輸入；是檔案描述子時直接交給命令，由呼叫端關閉。
+    """
     timeout = deadline.remaining()
     process = subprocess.Popen(
         command,
-        stdin=subprocess.DEVNULL if stdin is None else subprocess.PIPE,
+        stdin=subprocess.DEVNULL if stdin is None else subprocess.PIPE if isinstance(stdin, bytes) else stdin,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         start_new_session=True,
     )
     try:
-        stdout, stderr = process.communicate(stdin, timeout=timeout)
+        stdout, stderr = process.communicate(stdin if isinstance(stdin, bytes) else None, timeout=timeout)
     except BaseException as error:
         # 子程序可能仍持有輸出的管道，所以終止整個群組
         try:

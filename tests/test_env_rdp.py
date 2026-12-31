@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
@@ -282,6 +283,88 @@ class ArgumentTest(Case):
         with mock.patch.dict(os.environ, {"PATH": str(self.bin)}):
             self.assertEqual(rdp.missing_tools(), ["xdotool"])
         self.assertEqual(list(self.log.iterdir()), [])
+
+
+def running(pid: int) -> bool:
+    """程序仍在執行；已經結束但還沒有被回收的不算。"""
+    try:
+        os.kill(pid, 0)
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
+    except ProcessLookupError:
+        return False
+    except OSError:  # 沒有 /proc 的系統
+        return True
+    return stat.rpartition(")")[2].split()[0] != "Z"
+
+
+@posix_only
+class ClientTest(Case):
+    """windows_vm.py 也使用的公開部分。"""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.patch(mock.patch.dict(os.environ, {"PATH": f"{self.bin}{os.pathsep}{os.environ.get('PATH', os.defpath)}"}))
+        # 子程序代表用戶端啟動的其他程序；紀錄檔都寫好後才讓 stdin 出現
+        self.stub(
+            "xfreerdp3",
+            'echo "$*" >"$LOG/arguments"\necho "$DISPLAY" >"$LOG/display"\ncat >"$LOG/stdin.new"\n'
+            'sleep 60 &\necho $! >"$LOG/child"\nmv "$LOG/stdin.new" "$LOG/stdin"\nwait',
+        )
+
+    def read(self, name: str) -> str:
+        return (self.log / name).read_text(encoding="utf-8")
+
+    def wait_until(self, check: Callable[[], bool]) -> None:
+        limit = time.monotonic() + 10
+        while not check():
+            self.assertLess(time.monotonic(), limit)
+            time.sleep(0.01)
+
+    def test_arguments_and_end(self) -> None:
+        with rdp.client(":7", 1234, "bigred", PASSWORD, self.root / "client.log") as process:
+            self.wait_until((self.log / "stdin").exists)
+            self.assertIsNone(process.poll())
+            child = int(self.read("child"))
+        self.assertIsNotNone(process.poll())
+        self.wait_until(lambda: not running(child))
+
+        arguments = self.read("stdin").splitlines()
+        for expected in ("/v:127.0.0.1:1234", "/u:bigred", f"/p:{PASSWORD}"):
+            self.assertIn(expected, arguments)
+        self.assertFalse([argument for argument in arguments if argument.startswith("/timeout")])
+        self.assertEqual(self.read("arguments"), "/args-from:stdin\n")
+        self.assertEqual(self.read("display"), ":7\n")
+        self.assertNotIn(PASSWORD, repr(process.args))
+
+    def test_invalid_values(self) -> None:
+        cases = [("bigred", ""), ("bigred\n/v:other", PASSWORD)]
+        cases += [("bigred", f"{PASSWORD}{separator}/v:other") for separator in "\r\n\0"]
+        for index, (user, password) in enumerate(cases):
+            with self.subTest(index=index), self.assertRaises(ValueError) as caught:
+                with rdp.client(":7", 1234, user, password, self.root / "client.log"):
+                    self.fail("不可啟動用戶端")
+            for value in (PASSWORD, "bigred", "other"):
+                self.assertNotIn(value, str(caught.exception))
+        self.assertFalse((self.root / "client.log").exists())
+
+    def test_display_failure_is_public(self) -> None:
+        self.stub("Xvfb", "echo 'no display' >&2\nexit 1")
+        with self.assertRaisesRegex(rdp.DesktopFailed, "no display"):
+            with rdp.virtual_display(self.root / "display.log", Deadline(10)):
+                self.fail("虛擬畫面不應啟動")
+
+
+class LogTailTest(Case):
+    def test_password_is_masked_before_truncation(self) -> None:
+        log = self.root / "client.log"
+        log.write_text(f"/p:{PASSWORD}\n", encoding="utf-8")
+        self.assertEqual(rdp.log_tail(log, PASSWORD), "/p:***")
+        # 截短的位置落在密碼中間時，也不可留下半個密碼
+        log.write_text(PASSWORD + "x" * (rdp.LOG_CHARACTERS - 5), encoding="utf-8")
+        self.assertEqual(rdp.log_tail(log, PASSWORD), "***" + "x" * (rdp.LOG_CHARACTERS - 5))
+
+    def test_missing_log(self) -> None:
+        self.assertEqual(rdp.log_tail(self.root / "none", PASSWORD), "")
 
 
 @posix_only

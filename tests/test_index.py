@@ -136,6 +136,7 @@ class WindowsIndexTest(RepoTestCase):
         self.windows_script("ipv6", "停用 IPv6")
         self.windows_script("menu", "選單")
         self.windows_script("provision", "整批")
+        self.windows_script("remote-desktop-status", "狀態檢查")
         self.menu(("tls", ["windows-11-24h2"]), ("ipv6", list(self.PLATFORMS)))
         platforms = {name: {} for name in self.PLATFORMS}
         self.write(windows_scripts.PLATFORMS, json.dumps({"schema": 1, "platforms": platforms}))
@@ -150,6 +151,7 @@ class WindowsIndexTest(RepoTestCase):
             f"| `windows/ipv6.ps1` | 停用 IPv6 | {every} |\n"
             f"| `windows/provision.ps1` | 整批 | {every} |\n"
             f"| `windows/menu.ps1` | 選單 | {every} |\n"
+            f"| `windows/remote-desktop-status.ps1` | 狀態檢查 | {every} |\n"
         )
         document = self.read("docs/scripts.md")
         self.assertTrue(document.endswith("## ubuntu\n\n沒有腳本。\n" + expected), document)
