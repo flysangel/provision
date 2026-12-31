@@ -442,7 +442,7 @@ function Initialize-ProvisionServiceMemory {
 }
 
 # 生效的三個條件（research.md R8）；呼叫前已確認檔案完整。輸出 Active 與 Reason。
-# 待實測：系統管理員能否讀取這個服務的記憶體
+# 實測（Windows 10 22H2、Windows 11 24H2）：SYSTEM 可以讀取這個服務的記憶體
 function Get-ProvisionTermWrapActive {
     try {
         $service = Get-CimInstance -ClassName Win32_Service -Filter "Name='TermService'" -ErrorAction Stop
