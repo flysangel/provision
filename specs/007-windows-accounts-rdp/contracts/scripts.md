@@ -70,6 +70,10 @@ Remove-Item Env:PROVISION_BIGRED_PASSWORD
 
 登入時的提醒同時寫中文與英文，內容是目前使用公開的預設密碼，以及更改的方式。
 
+- 英文 MUST 含 `public default password`。
+- 小程式 `password-reminder.ps1` 沒有參數時以 `msg.exe` 在自己的工作階段顯示視窗；`-Terminal` 時只寫到標準輸出（SSH）。
+- 機器層級沒有自己的紀錄（不在清單中）時不做任何事。小程式一律以 0 結束，不影響登入。
+
 ## 重開機
 
 `rds-host` 套用或還原而有改動時，結尾印出「需要重開機後才會生效」。其他新項目不需要重開機；

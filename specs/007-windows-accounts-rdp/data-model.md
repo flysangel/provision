@@ -51,7 +51,9 @@
 | 位置 | 內容 | 權限 |
 |---|---|---|
 | `HKLM\SOFTWARE\provision-password\<SID>` | `Checked`：密碼變更時間的 ticks（字串）；`IsDefault`：0 或 1 | SYSTEM 與 Administrators 可寫；該帳號可讀 |
-| `HKCU\Software\provision` | `PasswordChecked`、`PasswordIsDefault`，意義相同 | 使用者自己 |
+| `HKCU\Software\provision` | `PasswordChecked`、`PasswordIsDefault`，意義相同；`RemindedAt`：最後一次顯示提醒的 UTC 時間（字串 ticks） | 使用者自己 |
+
+`RemindedAt` 只供查核與實測：每次真的顯示提醒（視窗或 SSH）才更新，沒有提醒時不建立也不更新。
 
 判斷的順序，第一個成立的就是結果：
 
