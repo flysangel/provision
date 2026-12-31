@@ -24,7 +24,7 @@ from unittest import mock
 
 from tests import support
 from tools import records, windows_scripts
-from tools.environments import CreateFailed, Deadline, RebootFailed, Timeout, windows_vm
+from tools.environments import CreateFailed, Deadline, RebootFailed, Timeout, rdp, windows_vm
 
 END = "--END--\n"
 ISO = "a" * 64
@@ -250,6 +250,42 @@ class WindowsMachineTest(unittest.TestCase):
             'echo $$ >>"$LOG/pids"\nexec sleep 60',
         )
 
+    def stub_terminal(self, body: str) -> None:
+        """hostname 以外的登入先記錄輸入的內容，再執行 body。"""
+        self.stub(
+            "ssh",
+            'for last; do :; done\nif [ "$last" = hostname ]; then echo provision-test; exit; fi\n'
+            f'cat >"$LOG/typed"\n{body}',
+        )
+
+    def stub_rdp(self) -> None:
+        """虛擬畫面與用戶端；用戶端把收到的參數存成 client.<PID>，並把密碼印到紀錄。"""
+        # dash 的 >&N 只接受一位數的 N
+        self.stub("Xvfb", 'echo $$ >>"$LOG/pids"\necho 7 >"/dev/fd/$2"\nexec sleep 60')
+        self.stub(
+            "xfreerdp3",
+            'echo $$ >>"$LOG/pids"\ncat >"$LOG/new.$$"\ngrep "^/p:" "$LOG/new.$$"\n'
+            'mv "$LOG/new.$$" "$LOG/client.$$"\nexec sleep 60',
+        )
+
+    def clients(self, count: int) -> list[list[str]]:
+        """等到共有 count 個用戶端收完參數；回傳各自的參數，順序不固定。"""
+        end = time.monotonic() + 10
+        while len(files := list(self.log.glob("client.*"))) < count and time.monotonic() < end:
+            time.sleep(0.005)
+        self.assertEqual(len(files), count)
+        return [file.read_text(encoding="utf-8").splitlines() for file in files]
+
+    def alive(self, session: windows_vm.Session) -> int:
+        """仍在執行的用戶端與虛擬畫面的數量。"""
+        count = 0
+        for pid in {int(line) for line in (self.log / "pids").read_text(encoding="utf-8").split()}:
+            if pid != session._machine._qemu.pid:
+                with contextlib.suppress(ProcessLookupError):
+                    os.kill(pid, 0)
+                    count += 1
+        return count
+
     def calls(self, name: str) -> list[list[str]]:
         file = self.log / name
         if not file.exists():
@@ -301,6 +337,8 @@ class WindowsMachineTest(unittest.TestCase):
                 self.assertEqual(machine.missing_tools(), every)
                 self.assertEqual(machine.missing_tools([CLIENT]), every)
                 self.assertEqual(machine.missing_tools([SERVER]), ["genisoimage", *expected])
+                remote = ["genisoimage", "xfreerdp3", "Xvfb", *expected]
+                self.assertEqual(machine.missing_tools([SERVER], rdp=True), remote)
         self.assertEqual(self.calls("qemu-img"), [], "不可執行實測工具")
 
     def test_base_problem(self) -> None:
@@ -344,13 +382,19 @@ class WindowsMachineTest(unittest.TestCase):
         self.assertIn("ide-hd,drive=disk0,bus=ide.0,bootindex=1", qemu)
         self.assertIn(f"media=cdrom,format=raw,readonly=on,file={directory}/stage.iso", text)
         self.assertEqual(text.count("e1000,"), 2)
-        self.assertRegex(text, r"user,id=net0,hostfwd=tcp:127\.0\.0\.1:[0-9]+-:22 ")
+        forward = r"hostfwd=tcp:127\.0\.0\.1:[0-9]+-"
+        self.assertRegex(text, rf" user,id=net0,{forward}:22,{forward}:3389 ")
+        self.assertEqual(text.count("hostfwd="), 2)
         self.assertNotIn(str(disk), text)
         for word in ("tpm", "pflash"):
             self.assertNotIn(word, text)
         session.close()
         self.assert_clean()
         session.close()
+
+    def test_ports_are_different(self) -> None:
+        with mock.patch.object(windows_vm, "_free_port", side_effect=[5000, 5000, 5001]), self.open() as session:
+            self.assertEqual((session._machine.port, session._machine.rdp_port), (5000, 5001))
 
     def test_uefi(self) -> None:
         base = self.base(CLIENT)
@@ -388,6 +432,102 @@ class WindowsMachineTest(unittest.TestCase):
                     session.run(path, [])
             with self.assertRaises(ValueError):
                 session.run("power.ps1", [], via="rdp")
+
+    def test_run_environment(self) -> None:
+        with self.open() as session:
+            password = session.test_password
+            session.run("power.ps1", [], environment={"PROVISION_TEST_PASSWORD": password})
+            [item] = self.guest.items.values()
+            self.assertEqual(item["environment"], session._site.env | {"PROVISION_TEST_PASSWORD": password})
+            self.assertNotIn(password, " ".join(item["arguments"]))
+            with windows_vm.Session(SERVER, self.specs[SERVER], Deadline(5)) as other:
+                self.assertNotEqual(other.test_password, password)
+
+    def test_connect(self) -> None:
+        self.stub_rdp()
+        with self.open() as session:
+            password = session.test_password
+            self.assertEqual(session.connection_log(), "")
+            session.connect([("bigred", password), ("alice", "other-value")])
+            server = f"/v:127.0.0.1:{session._machine.rdp_port}"
+            self.assertEqual(
+                sorted(client[:3] for client in self.clients(2)),
+                [[server, "/u:alice", "/p:other-value"], [server, "/u:bigred", f"/p:{password}"]],
+            )
+            self.assertEqual(self.alive(session), 3)
+            self.assertEqual(session.connection_log(), "/p:***\n/p:***")
+            self.assertEqual(self.guest.arguments, [["logoff-console"]])
+
+            # 先結束舊的連線；同一次開機不再登出本機桌面
+            session.connect([("bigred", password)])
+            self.clients(3)
+            self.assertEqual(self.alive(session), 2)
+            self.assertEqual(self.guest.arguments, [["logoff-console"], ["logoff-remote"]])
+
+            session.reboot()
+            self.assertEqual(self.alive(session), 0)
+            self.assertEqual(len(self.guest.arguments), 2, "重開機前不需要登出")
+            session.connect([("bigred", password)])
+            self.clients(4)
+            self.assertEqual(self.guest.arguments[2:], [["logoff-console"]])
+            for file in self.log.iterdir():
+                if file.is_file() and not file.name.startswith("client."):
+                    self.assertNotIn(password, file.read_text(encoding="utf-8"), file.name)
+        self.assertEqual(len(self.guest.arguments), 3, "清除時不可對 VM 下令")
+        self.assertEqual(session.connection_log(), "")
+        self.assert_clean()
+
+    def test_disconnect(self) -> None:
+        self.stub_rdp()
+        remaining = []
+
+        def handler(item: dict) -> tuple[int, bytes]:
+            if "logoff-remote" in item["arguments"]:
+                remaining.append(self.alive(session))
+            return 0, b""
+
+        with self.open() as session:
+            session.connect([("bigred", session.test_password)])
+            self.clients(1)
+            self.guest.handler = handler
+            for _ in range(2):  # 第二次已沒有用戶端
+                session.disconnect()
+            self.assertEqual(remaining, [0, 0])
+            self.assertEqual(session.connection_log(), "/p:***")
+
+    def test_connect_failure(self) -> None:
+        self.stub_rdp()
+        with self.open() as session:
+            with (
+                mock.patch.object(rdp, "CLIENT", ["provision-absent-client"]),
+                self.assertRaisesRegex(CreateFailed, "provision-absent-client") as caught,
+            ):
+                session.connect([("bigred", session.test_password)])
+            self.assertNotIn(session.test_password, str(caught.exception))
+            self.assertEqual(self.alive(session), 0, "虛擬畫面也要結束")
+            self.stub("Xvfb", "echo 'no screen' >&2\nexit 1")
+            with self.assertRaisesRegex(CreateFailed, "no screen"):
+                session.connect([("bigred", session.test_password)])
+            self.assertEqual(self.guest.arguments, [["logoff-console"]])
+
+    def test_remote_sessions(self) -> None:
+        with self.open() as session:
+            for output, expected in (
+                ('[{"id":2,"user":"bigred","active":true,"logon_ticks":"1"}]\r\n', [("bigred", True)]),
+                ('[{"user":"a","active":false},{"user":"a","active":true}]', [("a", False), ("a", True)]),
+                ("[]\r\n", []),
+            ):
+                with self.subTest(output=output):
+                    self.guest.handler = lambda item, output=output: (0, output.encode())
+                    self.assertEqual(session.remote_sessions(), expected)
+            self.assertEqual(self.guest.arguments, [["sessions"]] * 3)
+            for code, output in ((1, "denied"), (0, "null"), (0, "[1]"), (0, "not json")):
+                with self.subTest(output=output):
+                    content = f"{output} {session.test_password}" if code else output
+                    self.guest.handler = lambda item, result=(code, content.encode()): result
+                    with self.assertRaisesRegex(CreateFailed, re.escape(output)) as caught:
+                        session.remote_sessions()
+                    self.assertNotIn(session.test_password, str(caught.exception))
 
     def test_large_output(self) -> None:
         content = random.Random(1).randbytes(1_500_000).hex().encode()
@@ -524,6 +664,41 @@ class WindowsMachineTest(unittest.TestCase):
             self.assertFalse(session.remote_login_check())
             with self.assertRaisesRegex(CreateFailed, "登入"):
                 session.run("power.ps1", [], via="ssh")
+
+    def test_ssh_login(self) -> None:
+        self.stub_terminal(r"printf '\033[2Jecho provision-%%USERNAME%%\r\nprovision-BigRed\r\n\377'")
+        with self.open() as session:
+            output = session.ssh_login("bigred")
+            self.assertEqual(output, "\x1b[2Jecho provision-%USERNAME%\r\nprovision-BigRed\r\n\ufffd")
+            self.assertEqual((self.log / "typed").read_bytes(), b"echo provision-%USERNAME%\r\nexit\r\n")
+            check, login = self.calls("ssh")
+            self.assertEqual(check[-2:], ["Administrator@127.0.0.1", "hostname"])
+            self.assertEqual((login[0], login[-1]), ("-tt", "bigred@127.0.0.1"))
+            self.assertFalse({"-n", "-T"} & set(login))
+            self.assertEqual(login[login.index("-p") + 1], str(session._machine.port))
+            self.assertIn("BatchMode=yes", login)
+
+    def test_ssh_login_is_retried(self) -> None:
+        self.stub_terminal(
+            'if [ ! -e "$LOG/again" ]; then : >"$LOG/again"; echo "echo provision-%USERNAME%"; exit; fi\n'
+            "echo provision-alice"
+        )
+        with mock.patch.object(windows_vm, "LOGIN_SECONDS", 10), self.open() as session:
+            self.assertEqual(session.ssh_login("alice"), "provision-alice\n")
+            self.assertEqual(len(self.calls("ssh")), 3)
+
+    def test_ssh_login_failure(self) -> None:
+        self.stub_terminal(r"printf 'echo provision-%%USERNAME%%\r\n\033[1mdenied\r\n'")
+        with self.open() as session:
+            with self.assertRaisesRegex(CreateFailed, "alice(?s:.*)denied") as caught:
+                session.ssh_login("alice")
+            self.assertNotRegex(str(caught.exception), r"[\x1b\r]")
+            self.stub_terminal("exec sleep 60")
+            with (
+                mock.patch.object(windows_vm, "ATTEMPT_SECONDS", 0.05),
+                self.assertRaisesRegex(CreateFailed, "時限"),
+            ):
+                session.ssh_login("alice")
 
     def test_delete_record(self) -> None:
         with self.open() as session:

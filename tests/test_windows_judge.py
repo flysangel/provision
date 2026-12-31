@@ -22,6 +22,22 @@ FAIL = (1, "詳細輸出\n")
 CHANGED = (0, "state: value=changed\n")
 SILENT = (0, "xstate: value=1\n")
 NOT_SKIPPED = (0, "成功：已還原\n")
+PASSWORD = "Fake-Test-Value"
+ALICE, BOB = ("alice", True), ("bob", True)
+ALICE_OFF, BOB_OFF = ("alice", False), ("bob", False)
+
+
+class FakeClock:
+    """取代 windows_judge 的 time；sleep 只把時間往前。"""
+
+    def __init__(self):
+        self.now = 1000
+
+    def monotonic(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
 
 
 class FakeSession:
@@ -29,7 +45,10 @@ class FakeSession:
 
     每個動作依種類編號（例如 apply2 是第 2 次套用）並記入 events；faults 以編號指定要注入的結果：
     例外會丟出，函式會先執行再照常進行，其他值直接當成結果。
+    遠端工作階段依 machine.timeline：每次 connect 之後第幾秒起是哪些。
     """
+
+    test_password = PASSWORD
 
     def __init__(self, machine, stage, faults):
         self.machine = machine
@@ -37,6 +56,9 @@ class FakeSession:
         self.faults = faults
         self.events = []
         self.runs = []
+        self.options = []  # 每次 run 另外傳入的參數
+        self.connected = []
+        self.connected_at = 0
         self.closed = False
         self.counts = Counter()
         self.value = "old"
@@ -64,12 +86,16 @@ class FakeSession:
             fault = None
         return action() if fault is None else fault
 
-    def run(self, path, args, via="serial"):
+    def run(self, path, args, via="serial", **options):
         self.runs.append((path, args, via))
+        self.options.append(options)
         if not (self.stage / path).is_file():
             raise AssertionError(f"stage 沒有 {path}")
         kind = args[0] if args and args[0] in ("apply", "restore") else path.split(".")[-2]
-        return self._do(kind, lambda: getattr(self, f"_{kind}")(args))
+        return self._do(kind, lambda: getattr(self, f"_{kind}", self._step)(args))
+
+    def _step(self, args):
+        return 0, ""
 
     def _setup(self, args):
         self.value = "custom"
@@ -106,9 +132,31 @@ class FakeSession:
     def remote_login_check(self):
         return self._do("login", lambda: True)
 
+    def connect(self, logins):
+        self.connected.append(logins)
+        self.connected_at = self.machine.clock.now
+        self._do("connect", lambda: None)
+
+    def remote_sessions(self):
+        elapsed = self.machine.clock.now - self.connected_at
+        return next((found for start, found in reversed(self.machine.timeline) if start <= elapsed), [])
+
+    def connection_log(self):
+        return f"用戶端紀錄 {PASSWORD}"
+
+    def disconnect(self):
+        self._do("disconnect", lambda: None)
+
+    def ssh_login(self, user):
+        self.connected.append(user)
+        return self._do("ssh", lambda: "Microsoft Windows\r\n")
+
 
 class FakeMachine:
-    def __init__(self, *faults, missing=(), problem=None, open_errors=()):
+    def __init__(self, *faults, missing=(), problem=None, open_errors=(), timeline=()):
+        self.clock = FakeClock()
+        self.timeline = list(timeline)
+        self.tools = []  # 每次 missing_tools 的參數
         self.faults = list(faults)  # 依序用於每個工作階段
         self.missing = list(missing)
         self.problem = problem
@@ -119,7 +167,8 @@ class FakeMachine:
         self.stages = []
         self.deleted = []
 
-    def missing_tools(self, platforms=None):
+    def missing_tools(self, platforms=None, **options):
+        self.tools.append((platforms, options))
         return self.missing
 
     def base_problem(self, platform):
@@ -174,6 +223,12 @@ class WindowsJudgeTest(unittest.TestCase):
             for kind in ("setup", "change"):
                 if item.get(kind):
                     self.write(f"cases/windows/{name}.{item['name']}.{kind}.ps1", f"# {kind}\n")
+            for step in item.get("steps", ()):
+                if "run" in step:
+                    self.write(f"cases/windows/{name}.{item['name']}.{step['run']}.ps1", "# run\n")
+
+    def add_steps(self, *steps, **fields):
+        self.add(case("multi", "steps", steps=steps, **fields))
 
     def capture(self, function, *args):
         out, err = io.StringIO(), io.StringIO()
@@ -185,7 +240,8 @@ class WindowsJudgeTest(unittest.TestCase):
 
     def judge(self, machine, name="power", platform=FIRST, timeout=None):
         try:
-            return self.capture(windows_judge.judge, self.root, name, platform, machine, timeout)
+            with mock.patch.object(windows_judge, "time", machine.clock):
+                return self.capture(windows_judge.judge, self.root, name, platform, machine, timeout)
         finally:
             self.assertTrue(all(session.closed for session in machine.sessions))
 
@@ -303,7 +359,7 @@ class WindowsJudgeTest(unittest.TestCase):
 
     def test_stage(self):
         self.add(case(setup=True, change=True))
-        self.add(case(setup=True), name="openssh")
+        self.add(case(setup=True), case("multi", "steps", steps=[{"run": "prepare"}]), name="openssh")
         self.write("windows/flags.json", "{}")
         self.write("windows/menu.json", "[]")
         self.write("windows/lib/common.ps1", "# 共用\n")
@@ -312,10 +368,187 @@ class WindowsJudgeTest(unittest.TestCase):
         self.assertEqual(
             set(machine.stages[0]),
             {"power.ps1", "power.verify.ps1", "openssh.ps1", "openssh.verify.ps1", "flags.json", "menu.json"}
-            | {f"cases/{name}.ps1" for name in ("power.basic.setup", "power.basic.change", "openssh.basic.setup")},
+            | {f"cases/{name}.ps1" for name in ("power.basic.setup", "power.basic.change", "openssh.basic.setup")}
+            | {"cases/openssh.multi.prepare.ps1"},
         )
         self.assertEqual(machine.stages[0]["power.ps1"], (self.root / "windows/power.ps1").read_bytes())
         self.assertFalse(machine.sessions[0].stage.exists())
+
+    def test_environment(self):
+        extra = {"PROVISION_DEMO": "yes"}
+        password = {"PROVISION_TEST_PASSWORD": PASSWORD}
+        for fields, base in (({}, {}), ({"environment": {}}, {}), ({"environment": extra}, extra)):
+            for item, expected in (
+                (case(setup=True, change=True, **fields), base),
+                (case("menu", "script", setup=True, **fields), base),
+                (case("multi", "steps", steps=[{"run": "prepare"}, {"run": "check"}], **fields), base | password),
+            ):
+                with self.subTest(item["flow"], fields=fields):
+                    self.add(item)
+                    machine = FakeMachine()
+                    self.assert_pass(machine)
+                    # 沒有內容時不傳這個參數
+                    options = {"environment": expected} if expected else {}
+                    session = machine.sessions[0]
+                    self.assertEqual(session.options, [options] * len(session.runs))
+                    self.assertTrue(session.runs)
+
+    # steps 流程
+
+    def test_steps(self):
+        self.add_steps(
+            {"run": "prepare"},
+            {"connect": ["Alice", {"user": "bob", "password": "default"}]},
+            {"run": "check"},
+            {"reboot": True},
+            {"connect": ["alice"]},
+            {"disconnect": True},
+            {"ssh": "carol", "expect": "no-reminder"},
+        )
+        machine = FakeMachine(timeline=[(0, [("ALICE", True), BOB])])
+        self.assert_pass(machine)
+        session = machine.sessions[0]
+        self.assertEqual(
+            session.events, ["prepare1", "connect1", "check1", "reboot1", "connect2", "disconnect1", "ssh1"]
+        )
+        self.assertEqual(
+            session.runs, [(f"cases/power.multi.{name}.ps1", [], "serial") for name in ("prepare", "check")]
+        )
+        self.assertEqual(
+            session.connected, [[("Alice", PASSWORD), ("bob", "Provision-2026")], [("alice", PASSWORD)], "carol"]
+        )
+
+    def assert_connect(self, users, expect, cases):
+        """cases 是工作階段的時間表、預期的原因（通過時為空字串）與 connect 之後結束的秒數。"""
+        self.add_steps({"connect": users, "expect": expect})
+        for timeline, reason, seconds in cases:
+            with self.subTest(expect, timeline=timeline):
+                machine = FakeMachine(timeline=timeline)
+                record = self.judge(machine)
+                self.assertEqual(record.reason, reason, self.err)
+                self.assertEqual(machine.clock.now - machine.sessions[0].connected_at, seconds)
+
+    def test_together(self):
+        failed, mismatch = records.RDP_LOGIN_FAILED, records.SESSIONS_MISMATCH
+        self.assert_connect(
+            ["alice", "bob"],
+            "together",
+            (
+                ([(10, [ALICE]), (20, [ALICE, BOB])], "", 50),
+                # 中途不成立就重新計算
+                ([(0, [ALICE, BOB]), (20, [ALICE, BOB_OFF]), (40, [ALICE, BOB])], "", 70),
+                # 期限內開始成立就走完
+                ([(180, [ALICE, BOB])], "", 210),
+                ([(182, [ALICE, BOB])], failed, 180),
+                ([], failed, 180),
+                ([(0, [ALICE_OFF, BOB_OFF, ("provision", True)])], failed, 180),
+                ([(0, [ALICE])], mismatch, 180),
+                ([(10, [ALICE]), (20, [])], mismatch, 180),
+                ([(170, [ALICE, BOB]), (190, [ALICE])], mismatch, 190),
+            ),
+        )
+        # 同一個帳號列兩次時要有兩個
+        self.assert_connect(
+            ["alice", "Alice"],
+            "together",
+            (([(0, [ALICE, ALICE])], "", 30), ([(0, [ALICE, ALICE_OFF, BOB])], mismatch, 180)),
+        )
+
+    def test_not_together(self):
+        self.assert_connect(
+            ["alice", "bob"],
+            "not-together",
+            (
+                ([(0, [ALICE])], "", 90),
+                ([(30, [ALICE, BOB_OFF]), (60, [ALICE_OFF, BOB]), (80, [])], "", 120),
+                ([(180, [ALICE])], "", 270),
+                ([(10, [ALICE]), (50, [ALICE, BOB]), (52, [ALICE])], records.SESSIONS_MISMATCH, 50),
+                ([(182, [ALICE])], records.RDP_LOGIN_FAILED, 180),
+                ([(0, [ALICE_OFF, ("provision", True)])], records.RDP_LOGIN_FAILED, 180),
+            ),
+        )
+
+    def test_one_session(self):
+        self.assert_connect(
+            ["alice", "alice"],
+            "one-session",
+            (
+                ([(0, [ALICE, BOB])], "", 90),
+                ([(20, [ALICE]), (40, [ALICE_OFF]), (42, [ALICE])], "", 110),
+                ([(10, [ALICE]), (40, [ALICE, ("ALICE", False)])], records.SESSIONS_MISMATCH, 40),
+                ([(10, [ALICE]), (40, [ALICE, ALICE])], records.SESSIONS_MISMATCH, 40),
+                ([(0, [ALICE_OFF])], records.RDP_LOGIN_FAILED, 180),
+                ([], records.RDP_LOGIN_FAILED, 180),
+            ),
+        )
+
+    def test_connect_failure_details(self):
+        self.add_steps({"connect": ["alice", "bob"]})
+        self.assert_failed(self.judge(FakeMachine(timeline=[(0, [ALICE, BOB_OFF])])), records.SESSIONS_MISMATCH)
+        self.assertIn("第 1 步：connect", self.err)
+        self.assertIn("最後的工作階段：alice（使用中）、bob（已中斷）\n用戶端紀錄 ***\n", self.err)
+        self.assert_failed(self.judge(FakeMachine()), records.RDP_LOGIN_FAILED)
+        self.assertIn("最後的工作階段：沒有\n", self.err)
+
+    def test_ssh_reminder(self):
+        reminders = (
+            "WARNING: this account still uses the public default password.\r\n",
+            "\x1b[2J\x1b[31mThe Public Default pass\x1b[0m\r\n\x1b[5;1Hword is in use",
+            "public \x1b]0;C:\\Windows\\cmd.exe\x07default\x1b(B password",
+        )
+        for output in (*reminders, "", "default password\r\n", "\x1b]0;public default password\x07C:\\>"):
+            for expect in ("reminder", "no-reminder"):
+                with self.subTest(expect, output=output):
+                    self.add_steps({"ssh": "alice", "expect": expect})
+                    machine = FakeMachine({"ssh1": output})
+                    if (output in reminders) == (expect == "reminder"):
+                        self.assert_pass(machine)
+                    else:
+                        self.assert_failed(self.judge(machine), records.REMINDER_MISMATCH)
+                        self.assertIn(f"{records.REMINDER_MISMATCH}（預期 {expect}）", self.err)
+
+    def test_steps_failures(self):
+        self.add_steps(
+            {"run": "prepare"},
+            {"reboot": True},
+            {"disconnect": True},
+            {"ssh": "alice", "expect": "no-reminder"},
+            {"connect": ["alice"]},
+        )
+        self.assert_fault("prepare1", FAIL, records.SETUP_FAILED)
+        self.assert_fault("reboot1", RebootFailed("沒有回應"), records.REBOOT_FAILED)
+        for label in ("prepare1", "reboot1", "disconnect1", "ssh1", "connect1"):
+            self.assert_fault(label, Timeout(), records.TIMEOUT)
+            self.assert_fault(label, CreateFailed("代理程式沒有回應"), records.CREATE_FAILED)
+
+    def test_password_is_masked(self):
+        self.add_steps({"run": "prepare"}, {"reboot": True})
+        faults = {
+            "prepare1": (1, f"password={PASSWORD};\n"),
+            "reboot1": RebootFailed(f"password={PASSWORD};"),
+        }
+        for label, fault in faults.items():
+            with self.subTest(label):
+                self.judge(FakeMachine({label: fault}))
+                self.assertIn("password=***;", self.err)
+                self.assertNotIn(PASSWORD, self.err)
+        # 空字串不取代
+        with mock.patch.object(FakeSession, "test_password", ""):
+            self.judge(FakeMachine({"prepare1": FAIL}))
+        self.assertIn("詳細輸出", self.err)
+        self.assertNotIn("***", self.err)
+
+    def test_rdp_tools_only_for_connect(self):
+        self.add(
+            case(),
+            case("local", "steps", steps=[{"run": "prepare"}]),
+            case("remote", "steps", steps=[{"connect": ["alice"]}], platforms=[SECOND]),
+        )
+        for platform, options in ((FIRST, {}), (SECOND, {"rdp": True})):
+            with self.subTest(platform):
+                machine = FakeMachine(missing=("xfreerdp3",))
+                self.assert_failed(self.judge(machine, platform=platform), records.MISSING_TOOL, "")
+                self.assertEqual(machine.tools, [([platform], options)])
 
     # 每一步的失敗
 

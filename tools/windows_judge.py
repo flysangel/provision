@@ -1,4 +1,5 @@
-"""Windows 實機驗證的判定（specs/006-windows-system-settings/contracts/test-cases.md）。
+"""Windows 實機驗證的判定（specs/006-windows-system-settings/contracts/test-cases.md；steps 流程與 environment 見
+specs/007-windows-accounts-rdp/contracts/test-cases.md）。
 
 環境只透過 tasks.md「實測工具的介面」使用，實作在 tools/environments/windows_vm.py。
 
@@ -14,6 +15,12 @@
     8 改變後套用            SECOND_RUN_FAILED   SECOND_VERIFY_FAILED  -
     8 改變後還原            RESTORE_FAILED      RESTORE_FAILED        RESTORE_STATE_CHANGED
     script 流程             SETUP_FAILED        -                     -
+    steps 流程的 run        SETUP_FAILED        -                     -
+
+steps 流程的其他動作：
+    connect                 列出的帳號都沒有登入是 RDP_LOGIN_FAILED，登入了但不符 expect 是 SESSIONS_MISMATCH
+    ssh                     提醒與 expect 不符是 REMINDER_MISMATCH
+    reboot、disconnect      只有下列任何一步都適用的原因
 
 任何一步：重開機失敗是 REBOOT_FAILED，重開機後讀回失敗是 REBOOT_VERIFY_FAILED，沒有 state 行是 NO_STATE，
 沒有標明略過是 NOT_SKIPPED，逾時是 TIMEOUT，環境無法使用是 CREATE_FAILED。
@@ -22,7 +29,10 @@ openssh 在步驟 3 另外由維護者的機器登入，失敗是 REMOTE_LOGIN_F
 
 import argparse
 import importlib
+import re
 import tempfile
+import time
+from collections import Counter
 from pathlib import Path
 from typing import NoReturn
 
@@ -45,6 +55,18 @@ SKIPPED_PREFIX = "略過："
 DONE_PREFIX = "成功："
 REMOTE_LOGIN = "openssh"  # 需要由維護者的機器登入 22 埠的項目
 
+# connect 的判定；秒數是沒有量測依據的初始值
+LOGIN_SECONDS = 180  # 等登入（together 是等條件開始成立）的上限
+HOLD_SECONDS = 30  # together 要連續成立的時間
+WATCH_SECONDS = 90  # not-together 與 one-session 從第一次登入起觀察的時間
+POLL_SECONDS = 2
+
+DEFAULT_PASSWORD = "Provision-2026"  # accounts 的公開預設值，不是秘密
+TEST_PASSWORD = "PROVISION_TEST_PASSWORD"  # 傳給 run 腳本的環境變數
+REMINDER_TEXT = "publicdefaultpassword"  # 提醒固定含有的英文，去掉空白後比對
+# 終端機的跳脫字元：CSI、OSC，以及其他短的序列
+_ESCAPE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[ -/]*[0-~])")
+
 
 class _Failed(Exception):
     """案例的一步失敗；reason 是 records 的固定原因。"""
@@ -61,6 +83,11 @@ def _skipped(output: str) -> bool:
     )
 
 
+def _reminded(output: str) -> bool:
+    """SSH 登入的輸出是否含預設密碼的提醒；終端機可能在任何位置折行。"""
+    return REMINDER_TEXT in re.sub(r"\s+", "", _ESCAPE.sub("", output)).lower()
+
+
 class _CaseRun:
     """在一個工作階段執行一個案例；任一步失敗就印出詳情並丟出 _Failed。"""
 
@@ -72,22 +99,27 @@ class _CaseRun:
         self._step = ""
 
     def report(self, message: str) -> None:
-        """只給維護者看，MUST NOT 寫入紀錄。"""
+        """只給維護者看，MUST NOT 寫入紀錄；測試密碼以 *** 取代。"""
+        if password := getattr(self._session, "test_password", ""):
+            message = message.replace(password, "***")
         _error(f"{script_path(self._name)}（案例 {self._case.name}，{self._step}）：{message}".rstrip())
 
     def _fail(self, reason: str, detail: str = "") -> NoReturn:
         self.report(f"{reason}{detail}")
         raise _Failed(reason)
 
-    def _run(self, path: str, args: list[str], via: str, failure: str) -> str:
-        code, output = self._session.run(path, args, via=via)
+    def _run(self, path: str, args: list[str], via: str, failure: str, extra: dict[str, str] | None = None) -> str:
+        """執行 stage 內的腳本，帶入案例的 environment 與 extra。"""
+        environment = self._case.environment | (extra or {})
+        options = {"environment": environment} if environment else {}
+        code, output = self._session.run(path, args, via=via, **options)
         if code != 0:
             self._fail(failure, f"（{path}，結束碼 {code}）\n{output}")
         return output
 
-    def _prepare(self, kind: str, via: str = "serial") -> None:
-        """執行案例的 setup 或 change 腳本。"""
-        self._run(f"cases/{self._name}.{self._case.name}.{kind}.ps1", [], via, records.SETUP_FAILED)
+    def _prepare(self, kind: str, via: str = "serial", extra: dict[str, str] | None = None) -> None:
+        """執行案例的腳本；kind 是 setup、change 或 run 的名稱。"""
+        self._run(f"cases/{self._name}.{self._case.name}.{kind}.ps1", [], via, records.SETUP_FAILED, extra)
 
     def _script(self, action: str, failure: str) -> str:
         return self._run(f"{self._name}.ps1", [action], self._case.via, failure)
@@ -161,6 +193,63 @@ class _CaseRun:
             self._step = "步驟 8：改變後還原"
             self._restore(changed)
 
+    def _connect(self, step: windows_cases.Step) -> None:
+        """啟動用戶端並輪詢 VM 內的工作階段，直到符合 expect；用戶端保持連線到之後的步驟。"""
+        password = self._session.test_password
+        self._session.connect(
+            [(login.user, DEFAULT_PASSWORD if login.default_password else password) for login in step.logins]
+        )
+        needed = Counter(login.user.lower() for login in step.logins)
+        together = step.expect == windows_cases.TOGETHER
+        duration = HOLD_SECONDS if together else WATCH_SECONDS
+        end = time.monotonic() + LOGIN_SECONDS
+        seen = False  # 期限內曾有列出的帳號登入
+        since: float | None = None  # 開始成立或開始觀察的時間
+        while True:
+            sessions = self._session.remote_sessions()
+            now = time.monotonic()
+            active = Counter(user.lower() for user, is_active in sessions if is_active)
+            seen = seen or (now <= end and any(active[user] for user in needed))
+            # 一個帳號只能有一個工作階段時，已中斷的也算
+            only_one = step.expect == windows_cases.ONE_SESSION
+            found = Counter(user.lower() for user, _ in sessions) if only_one else active
+            complete = all(found[user] >= count for user, count in needed.items())
+            if complete and not together:
+                self._fail_connect(records.SESSIONS_MISMATCH, sessions)
+            if not (complete if together else seen):
+                since = None
+            elif since is None and now <= end:
+                since = now
+            if since is None:
+                if now >= end:
+                    self._fail_connect(records.SESSIONS_MISMATCH if seen else records.RDP_LOGIN_FAILED, sessions)
+            elif now - since >= duration:
+                return
+            time.sleep(POLL_SECONDS)
+
+    def _fail_connect(self, reason: str, sessions: list[tuple[str, bool]]) -> NoReturn:
+        shown = "、".join(f"{user}（{'使用中' if active else '已中斷'}）" for user, active in sessions)
+        self._fail(reason, f"\n最後的工作階段：{shown or '沒有'}\n{self._session.connection_log()}")
+
+    def _ssh(self, step: windows_cases.Step) -> None:
+        output = self._session.ssh_login(step.logins[0].user)
+        if _reminded(output) != (step.expect == windows_cases.REMINDER):
+            self._fail(records.REMINDER_MISMATCH, f"（預期 {step.expect}）\n{output}")
+
+    def _sequence(self) -> None:
+        for number, step in enumerate(self._case.steps, 1):
+            self._step = f"第 {number} 步：{step.action} {step.name}".rstrip()
+            if step.action == "run":
+                self._prepare(step.name, extra={TEST_PASSWORD: self._session.test_password})
+            elif step.action == "connect":
+                self._connect(step)
+            elif step.action == "ssh":
+                self._ssh(step)
+            elif step.action == "disconnect":
+                self._session.disconnect()
+            else:
+                self._session.reboot()
+
     def steps(self) -> str:
         """執行全部步驟；回傳失敗的原因，通過時為空字串。"""
         try:
@@ -168,6 +257,8 @@ class _CaseRun:
                 self._step = "script"
                 # 這個流程由 via 決定誰啟動前置腳本
                 self._prepare("setup", self._case.via)
+            elif self._case.flow == "steps":
+                self._sequence()
             else:
                 self._roundtrip()
         except _Failed as error:
@@ -193,11 +284,10 @@ def run_case(session, name: str, reboot: bool, case: windows_cases.Case) -> str:
 
 
 def build_stage(root: Path, stage: Path) -> None:
-    """送進 VM 的目錄：發佈檔案與驗證腳本在同一層，cases/ 是全部案例的前置與改變腳本。"""
+    """送進 VM 的目錄：發佈檔案與驗證腳本在同一層，cases/ 是全部案例的前置、改變與步驟的腳本。"""
     files = {file.removeprefix("windows/"): root / file for file in published_files(root)}
     files |= {file.name: file for file in (root / "windows").glob(f"*{VERIFY_SUFFIX}")}
-    for kind in ("setup", "change"):
-        files |= {f"cases/{file.name}": file for file in (root / windows_cases.CASES).glob(f"*.{kind}.ps1")}
+    files |= {f"cases/{file.name}": file for file in (root / windows_cases.CASES).glob("*.*.*.ps1")}
     (stage / "cases").mkdir(parents=True, exist_ok=True)
     for name, source in files.items():
         (stage / name).write_bytes(source.read_bytes())
@@ -265,7 +355,9 @@ def judge(root: Path, script_name: str, platform: str, environment, timeout: flo
         result = records.FAIL if reason else records.PASS
         return records.Record(path, ENVIRONMENT, platform, result, reason, before, image, records.now())
 
-    if missing := environment.missing_tools([platform]):
+    # 只有 connect 需要遠端桌面用戶端
+    connects = any(step.action == "connect" for case in selected for step in case.steps)
+    if missing := environment.missing_tools([platform], **({"rdp": True} if connects else {})):
         _error(f"{records.MISSING_TOOL}：{'、'.join(missing)}")
         return record(records.MISSING_TOOL)
     if problem := environment.base_problem(platform):

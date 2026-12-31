@@ -1,4 +1,4 @@
-"""Windows 的離線檢查（specs/006-windows-system-settings/contracts/tools-cli.md「check」）。
+"""Windows 的離線檢查（specs/006-windows-system-settings 與 007-windows-accounts-rdp 的 contracts/tools-cli.md「check」）。
 
 不連網、不需要 Windows，也不檢查 PowerShell 語法。一次回報全部問題；壞掉或缺少的檔案是問題，不是例外。
 """
@@ -12,31 +12,62 @@ from pathlib import Path
 
 from tools import windows_cases, windows_scripts
 from tools.scripts import _NAME, Problem, ScriptError
-from tools.windows_scripts import BUNDLES, COMMON, ENTRIES, FLAGS, MENU, PLATFORMS, VERIFY_SUFFIX
+from tools.windows_scripts import (
+    BUNDLES,
+    COMMON,
+    COMMON_END,
+    ENTRIES,
+    FLAGS,
+    ITEM_PLATFORMS,
+    ITEMS,
+    MENU,
+    PLATFORMS,
+    REMOTE_DESKTOP,
+    REMOTE_DESKTOP_BEGIN,
+    REMOTE_DESKTOP_SCRIPTS,
+    VERIFY_SUFFIX,
+)
 
 _MENU_FIELDS = {"name", "summary", "platforms"}
+# 旗標必須是 false 的項目；其他都必須是 true
+DISABLED = ("termwrap", "rds-host")
+# 選單中必須依序排列的項目；只比對存在的
+_ORDERS = (("openssh", "windows-update"), ("accounts", "termwrap", "rds-host"))
+
+
+def _patterns(*pairs: tuple[str, str]) -> tuple[tuple[str, re.Pattern[str]], ...]:
+    return tuple((label, re.compile(pattern, re.IGNORECASE)) for label, pattern in pairs)
+
 
 # 等待輸入、開啟視窗或重開機的寫法；PowerShell 不分大小寫，註解行也算
-_FORBIDDEN = tuple(
-    (label, re.compile(pattern, re.IGNORECASE))
-    for label, pattern in (
-        ("Read-Host", r"\bRead-Host\b"),
-        ("pause", r"(?<![\w$.:-])pause(?![\w.-])"),
-        ("ReadKey", r"\bReadKey\b"),
-        # 只認主控台與 $Host.UI 的讀取；讀取檔案或子行程的 ReadToEnd、ReadAllLines 不算
-        ("讀取主控台", r"(?:\[(?:System\.)?Console\]::(?:In\.)?|\$Host\.UI\.)Read\w*\s*\("),
-        ("PromptForChoice", r"\bPromptFor(?:Choice|Credential)\b"),
-        ("Out-GridView", r"\bOut-GridView\b"),
-        ("Show-Command", r"\bShow-Command\b"),
-        ("Get-Credential", r"\bGet-Credential\b"),
-        ("MessageBox", r"\bMessageBox\b"),
-        ("ShowDialog", r"\bShowDialog\b"),
-        ("Restart-Computer", r"\bRestart-Computer\b"),
-        ("Stop-Computer", r"\bStop-Computer\b"),
-        ("shutdown", r"(?<![\w$-])shutdown(?![\w-])"),
-        ("/reboot", r"/(?:reboot|forcerestart)(?![\w-])"),
-        ("-Restart", r"(?<![\w-])-Restart(?![\w-])"),
-    )
+_INTERACTIVE = _patterns(
+    ("Read-Host", r"\bRead-Host\b"),
+    ("pause", r"(?<![\w$.:-])pause(?![\w.-])"),
+    ("ReadKey", r"\bReadKey\b"),
+    # 只認主控台與 $Host.UI 的讀取；讀取檔案或子行程的 ReadToEnd、ReadAllLines 不算
+    ("讀取主控台", r"(?:\[(?:System\.)?Console\]::(?:In\.)?|\$Host\.UI\.)Read\w*\s*\("),
+    ("PromptForChoice", r"\bPromptFor(?:Choice|Credential)\b"),
+    ("Out-GridView", r"\bOut-GridView\b"),
+    ("Show-Command", r"\bShow-Command\b"),
+    ("Get-Credential", r"\bGet-Credential\b"),
+    ("MessageBox", r"\bMessageBox\b"),
+    ("ShowDialog", r"\bShowDialog\b"),
+    ("Restart-Computer", r"\bRestart-Computer\b"),
+    ("Stop-Computer", r"\bStop-Computer\b"),
+    ("shutdown", r"(?<![\w$-])shutdown(?![\w-])"),
+    ("/reboot", r"/(?:reboot|forcerestart)(?![\w-])"),
+    ("-Restart", r"(?<![\w-])-Restart(?![\w-])"),
+)
+# 更動防毒、檔案擁有權或 RDS 寬限期的寫法；只比對文字，不能證明腳本沒有這樣做
+_TAMPERING = _patterns(
+    ("RCM\\GracePeriod", r"RCM[\\/]+GracePeriod"),
+    ("Set-MpPreference", r"\bSet-MpPreference\b"),
+    ("Add-MpPreference", r"\bAdd-MpPreference\b"),
+    ("takeown", r"(?<![\w$-])takeown(?![\w-])"),
+)
+_FORBIDDEN = (
+    ("不得等待輸入、開啟視窗或重開機", _INTERACTIVE),
+    ("不得更動防毒、檔案擁有權或 RDS 寬限期", _TAMPERING),
 )
 
 _BINARY_SUFFIXES = frozenset(
@@ -139,6 +170,47 @@ def _common(root: Path) -> list[Problem]:
     return problems
 
 
+def _remote_desktop(root: Path) -> list[Problem]:
+    """第二個內嵌區段；還沒有原稿也沒有使用它的腳本時不回報。"""
+    names = windows_scripts.script_names(root)
+    problems: list[Problem] = []
+
+    def bad(file: str, reason: str) -> None:
+        problems.append(Problem(file, "windows-common", reason))
+
+    source = None
+    needed = (root / REMOTE_DESKTOP).exists() or any(name in REMOTE_DESKTOP_SCRIPTS for name in names)
+    try:
+        source = windows_scripts.remote_desktop_text(root).encode()
+    except ScriptError as error:
+        if needed:
+            problems += error.problems
+    except OSError:
+        if needed:
+            bad(REMOTE_DESKTOP, "無法讀取")
+
+    for name in names:
+        file = windows_scripts.script_path(name)
+        try:
+            text = (root / file).read_bytes().decode("utf-8-sig", "replace")
+        except OSError:
+            bad(file, "無法讀取")
+            continue
+        if name not in REMOTE_DESKTOP_SCRIPTS:
+            if windows_scripts.has_remote_desktop(text):
+                bad(file, "不得有遠端桌面區段")
+            continue
+        section = windows_scripts.remote_desktop_section(text)
+        if section is None:
+            bad(file, "沒有完整的遠端桌面區段")
+            continue
+        if source is not None and section.encode() != source:
+            bad(file, f"遠端桌面區段與 {REMOTE_DESKTOP} 不同，請執行 tools embed")
+        if f"\n{COMMON_END}\n{REMOTE_DESKTOP_BEGIN}\n" not in text:
+            bad(file, f"{REMOTE_DESKTOP_BEGIN} 必須是 {COMMON_END} 的下一行")
+    return problems
+
+
 def _flags(root: Path) -> tuple[set[str] | None, list[Problem]]:
     """旗標列出的項目；檔案無法使用時是 None。"""
     value, problems = _read_json(root, FLAGS, "windows-items")
@@ -147,9 +219,9 @@ def _flags(root: Path) -> tuple[set[str] | None, list[Problem]]:
     if not isinstance(value, dict):
         return None, [Problem(FLAGS, "windows-items", "必須是物件")]
     problems = [
-        Problem(FLAGS, "windows-items", f"項目 {name} 的旗標必須是 true")
+        Problem(FLAGS, "windows-items", f"項目 {name} 的旗標必須是 {'false' if name in DISABLED else 'true'}")
         for name, flag in value.items()
-        if flag is not True
+        if flag is not (name not in DISABLED)
     ]
     return set(value), problems
 
@@ -198,10 +270,15 @@ def _menu(root: Path, scripts: dict[str, windows_scripts.Script]) -> tuple[set[s
         for platform in platforms:
             if known is not None and platform not in known:
                 bad(f"項目 {name} 有不認得的系統：{platform}")
+        if name in ITEM_PLATFORMS and set(platforms) != set(ITEM_PLATFORMS[name]):
+            bad(f"項目 {name} 的 platforms 必須是 {'、'.join(ITEM_PLATFORMS[name])}")
 
     # 套用順序就是元素順序
-    if "openssh" in names and "windows-update" in names and names.index("openssh") > names.index("windows-update"):
-        bad("項目 openssh 必須在 windows-update 之前")
+    for order in _ORDERS:
+        present = [name for name in order if name in names]
+        for first, second in zip(present, present[1:]):
+            if names.index(first) > names.index(second):
+                bad(f"項目 {first} 必須在 {second} 之前")
     return set(names), problems
 
 
@@ -219,6 +296,9 @@ def _items(root: Path, scripts: dict[str, windows_scripts.Script], cases: list[P
         problems.append(Problem(file, "windows-items", reason))
 
     for name in names:
+        if name not in ITEMS and name not in ENTRIES:
+            bad(windows_scripts.script_path(name), f"不認得的項目 {name}")
+            continue
         for present, file, kind in ((flags, FLAGS, "旗標"), (menu, MENU, "選單元素")):
             if present is None:
                 continue
@@ -251,9 +331,10 @@ def _forbidden(root: Path, files: list[str]) -> list[Problem]:
             # 由 windows-encoding 回報
             continue
         for number, line in enumerate(lines, 1):
-            for label, pattern in _FORBIDDEN:
-                if pattern.search(line):
-                    bad(file, f"第 {number} 行：不得等待輸入、開啟視窗或重開機（{label}）")
+            for reason, patterns in _FORBIDDEN:
+                for label, pattern in patterns:
+                    if pattern.search(line):
+                        bad(file, f"第 {number} 行：{reason}（{label}）")
 
     for directory in ("windows", windows_cases.CASES):
         for path in (root / directory).rglob("*"):
@@ -363,6 +444,7 @@ def check(root: Path) -> list[Problem]:
     ps1 = windows_scripts.all_ps1_files(root)
     scripts, problems = _headers(root)
     cases = _cases(root)
-    problems = problems + cases + _encoding(root, ps1) + _common(root) + _items(root, scripts, cases)
+    problems = problems + cases + _encoding(root, ps1) + _common(root) + _remote_desktop(root)
+    problems += _items(root, scripts, cases)
     problems += _forbidden(root, ps1) + _platforms(root) + _binary(root)
     return sorted(set(problems))
