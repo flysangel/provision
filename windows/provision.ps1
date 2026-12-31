@@ -1272,8 +1272,41 @@ function New-ProvisionRestoreJob {
 
 $OnlyGiven = $PSBoundParameters.ContainsKey('Only')
 $PackageName = 'provision-windows'
+# 整批執行時各項目的提醒；暫存目錄在結束時刪除，所以先讀到這裡，最後才印出
+$NoticeLines = @()
 
 # ---- 整批執行 ----
+
+# 輸出提醒檔中非空白的行；沒有檔案時不輸出。讀取失敗只警告，不改變結果
+function Read-BatchNotice {
+    param([string]$Path)
+    if (-not [IO.File]::Exists($Path)) { return }
+    try {
+        [IO.File]::ReadAllLines($Path, $ProvisionUtf8Strict) | Where-Object { $_.Trim() }
+    } catch {
+        Write-ProvisionWarning "無法讀取提醒：$(Get-ProvisionErrorText $_.Exception)"
+    }
+}
+
+# 在 Invoke-ProvisionMain 之後呼叫；它已還原主控台的編碼，這裡要再設定一次
+function Write-BatchNotice {
+    if ($script:NoticeLines.Count -eq 0) { return }
+    $saved = $null
+    try {
+        $saved = [Console]::OutputEncoding
+        [Console]::OutputEncoding = $ProvisionUtf8
+    } catch {
+        # 沒有主控台；重新導向時的輸出仍是 UTF-8
+        $saved = $null
+    }
+    try {
+        foreach ($line in $script:NoticeLines) { Write-ProvisionLine $line }
+    } finally {
+        if ($null -ne $saved) {
+            try { [Console]::OutputEncoding = $saved } catch { $saved = $null }
+        }
+    }
+}
 
 function Read-PackageJson {
     param([object]$Run, [string]$Name)
@@ -1325,12 +1358,14 @@ function Get-FlagTable {
 
 # 在獨立的行程執行一個項目，把結果寫回 $Item；不丟出例外，其他項目才會繼續
 function Invoke-BatchItem {
-    param([object]$Run, [string]$Mode, [object]$Item)
+    param([object]$Run, [string]$Mode, [object]$Item, [string]$NoticeFile)
     $Item.Result = '失敗'
     try {
         $file = Join-Path (Get-ProvisionTemp) "$($Item.Name).result.json"
         $code = Invoke-ProvisionScript -Path (Get-ProvisionFile $Run "$($Item.Name).ps1") -Arguments @($Mode) `
-            -Environment @{ PROVISION_RUN_DIR = $Run.Directory; PROVISION_RESULT_FILE = $file }
+            -Environment @{
+                PROVISION_RUN_DIR = $Run.Directory; PROVISION_RESULT_FILE = $file; PROVISION_NOTICE_FILE = $NoticeFile
+            }
         $outcome = Read-ProvisionResult $file
         if ($null -eq $outcome) {
             $Item.Reason = "沒有回報結果，結束碼為 $code"
@@ -1376,10 +1411,13 @@ function Invoke-Batch {
     $selected = @($items | Where-Object { -not $_.Result })
     # 全部取得並比對後才執行第一項
     foreach ($item in $selected) { [void](Get-ProvisionFile $Run "$($item.Name).ps1") }
+    # 各項目附加到同一個檔案；一律指定自己的，不沿用呼叫端的值
+    $noticeFile = Join-Path (Get-ProvisionTemp) 'notice.txt'
     foreach ($item in $selected) {
         Write-ProvisionLine "執行：$($item.Name)"
-        Invoke-BatchItem $Run $Mode $item
+        Invoke-BatchItem $Run $Mode $item $noticeFile
     }
+    $script:NoticeLines = @(Read-BatchNotice $noticeFile)
 
     foreach ($item in $items) {
         $detail = if ($item.Result -ceq '成功') { '' } else { "（$($item.Reason)）" }
@@ -1606,26 +1644,31 @@ function Install-Package {
 
 # ---- 入口 ----
 
-Invoke-ProvisionMain {
-    $mode = $script:Action.ToLowerInvariant()
-    if (@('apply', 'restore', 'download') -cnotcontains $mode) {
-        Stop-Provision 2 ('用法：provision.ps1 <apply|restore> [-Only <項目,項目>] [-Version <版本>]，' +
-            '或 provision.ps1 download [-Version <版本>] [-Force]')
-    }
-    # 以 -File 執行時，a,b 是一個字串；在 PowerShell 內呼叫時是陣列
-    $names = @($script:Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-    $download = $mode -ceq 'download'
-    if ($script:OnlyGiven -and $download) { Stop-Provision 2 'download 不能搭配 -Only' }
-    if ($script:OnlyGiven -and $names.Count -eq 0) { Stop-Provision 2 '-Only 至少要有一個項目' }
-    if ($script:Force -and -not $download) { Stop-Provision 2 '-Force 只能搭配 download' }
+# Invoke-ProvisionMain 以 exit 結束，finally 仍會執行；提醒因此在錯誤訊息之後，是最後的輸出
+try {
+    Invoke-ProvisionMain {
+        $mode = $script:Action.ToLowerInvariant()
+        if (@('apply', 'restore', 'download') -cnotcontains $mode) {
+            Stop-Provision 2 ('用法：provision.ps1 <apply|restore> [-Only <項目,項目>] [-Version <版本>]，' +
+                '或 provision.ps1 download [-Version <版本>] [-Force]')
+        }
+        # 以 -File 執行時，a,b 是一個字串；在 PowerShell 內呼叫時是陣列
+        $names = @($script:Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        $download = $mode -ceq 'download'
+        if ($script:OnlyGiven -and $download) { Stop-Provision 2 'download 不能搭配 -Only' }
+        if ($script:OnlyGiven -and $names.Count -eq 0) { Stop-Provision 2 '-Only 至少要有一個項目' }
+        if ($script:Force -and -not $download) { Stop-Provision 2 '-Force 只能搭配 download' }
 
-    $arguments = @($mode)
-    if ($names.Count -gt 0) { $arguments += @('-Only', ($names -join ',')) }
-    if ($script:Force) { $arguments += '-Force' }
-    $run = Initialize-ProvisionRun -Name 'provision' -Version $script:Version -Arguments $arguments -ForDownload:$download
-    if ($download) {
-        Install-Package $run ([bool]$script:Force)
-    } else {
-        Invoke-Batch $run $mode $names
+        $arguments = @($mode)
+        if ($names.Count -gt 0) { $arguments += @('-Only', ($names -join ',')) }
+        if ($script:Force) { $arguments += '-Force' }
+        $run = Initialize-ProvisionRun -Name 'provision' -Version $script:Version -Arguments $arguments -ForDownload:$download
+        if ($download) {
+            Install-Package $run ([bool]$script:Force)
+        } else {
+            Invoke-Batch $run $mode $names
+        }
     }
+} finally {
+    Write-BatchNotice
 }

@@ -91,9 +91,9 @@
 
 **Independent Test**: 帶入密碼、不帶密碼、自訂清單、改過密碼後重跑四種情況執行，以遠端桌面登入核對能否登入與是否提醒。
 
-- [ ] T013 [P] [US1] 帳號項目（research.md R3、R4、R5；FR-001 到 FR-005）：新檔 `windows/accounts.ps1`、`windows/accounts.verify.ps1`、`tests/test_windows_accounts.py`。清單依 `data-model.md` 帳號清單.name 與 帳號清單.groups；狀態轉換依 `data-model.md`「帳號的狀態」；密碼狀態依 `data-model.md` 密碼狀態.`Checked`、密碼狀態.`IsDefault`、密碼狀態.`PasswordChecked`、密碼狀態.`PasswordIsDefault` 與其判斷順序；含提醒的排程工作、`password-reminder.ps1`／`.cmd`、`AutoRun`、`PROVISION_NOTICE_FILE` 與單獨執行時的結尾提醒、`contracts/scripts.md`「停止的條件」。需要 PowerShell 5.1 的測試涵蓋清單解析、密碼狀態判斷順序與結束時仍印出提醒，在 Linux 標為 skip
-- [ ] T014 [P] [US1] 帳號的案例（contracts/test-cases.md「必要的案例」的 `accounts` 六列，含 `roundtrip`）：新檔 `cases/windows/accounts.json` 與它使用的 `cases/windows/accounts.*.ps1`；驗證腳本與 `run` 腳本 MUST NOT 輸出密碼、密碼變更時間或工作階段編號
-- [ ] T015 [P] [US1] 在 `windows/provision.ps1` 設定 `PROVISION_NOTICE_FILE`，在全部結果與錯誤之後印出提醒，有項目失敗時也一樣（research.md R4；contracts/scripts.md「結尾的提醒」）。測試寫在 `tests/test_windows_provision.py`
+- [X] T013 [P] [US1] 帳號項目（research.md R3、R4、R5；FR-001 到 FR-005）：新檔 `windows/accounts.ps1`、`windows/accounts.verify.ps1`、`tests/test_windows_accounts.py`。清單依 `data-model.md` 帳號清單.name 與 帳號清單.groups；狀態轉換依 `data-model.md`「帳號的狀態」；密碼狀態依 `data-model.md` 密碼狀態.`Checked`、密碼狀態.`IsDefault`、密碼狀態.`PasswordChecked`、密碼狀態.`PasswordIsDefault` 與其判斷順序；含提醒的排程工作、`password-reminder.ps1`／`.cmd`、`AutoRun`、`PROVISION_NOTICE_FILE` 與單獨執行時的結尾提醒、`contracts/scripts.md`「停止的條件」。需要 PowerShell 5.1 的測試涵蓋清單解析、密碼狀態判斷順序與結束時仍印出提醒，在 Linux 標為 skip
+- [X] T014 [P] [US1] 帳號的案例（contracts/test-cases.md「必要的案例」的 `accounts` 六列，含 `roundtrip`）：新檔 `cases/windows/accounts.json` 與它使用的 `cases/windows/accounts.*.ps1`；驗證腳本與 `run` 腳本 MUST NOT 輸出密碼、密碼變更時間或工作階段編號
+- [X] T015 [P] [US1] 在 `windows/provision.ps1` 設定 `PROVISION_NOTICE_FILE`，在全部結果與錯誤之後印出提醒，有項目失敗時也一樣（research.md R4；contracts/scripts.md「結尾的提醒」）。測試寫在 `tests/test_windows_provision.py`
 - [ ] T016 [US1] 收尾：在 `windows/flags.json`、`windows/menu.json` 加入 `accounts`，執行 `uv run python -m tools embed` 寫入 `windows/*.ps1`，修正 `check` 與單元測試的問題（依賴 T013 到 T015）
 - [ ] T017 [US1] 執行 `uv run python -m tools test windows-vm --script windows/accounts.ps1`，修正 `windows/accounts.ps1`、`windows/accounts.verify.ps1`、`cases/windows/accounts*` 直到四個系統通過，commit `records/windows/accounts/`（SC-001 到 SC-004；依賴 T016）
 
