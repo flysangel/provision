@@ -207,6 +207,7 @@ class WindowsMachineTest(unittest.TestCase):
             "OVMF": [firmware],
             "ANSWER_SECONDS": 0.2,
             "POLL_SECONDS": 0.01,
+            "CLIENT_SECONDS": 0.01,
             "SOCKET_SECONDS": 0.05,
             "NETWORK_SECONDS": 0.1,
             "RESEND_SECONDS": 0.1,

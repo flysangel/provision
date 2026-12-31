@@ -85,6 +85,7 @@ RESEND_SECONDS = 60  # 要求重開機後仍是同一次開機時，再次要求
 REBOOT_SECONDS = 900
 LOGIN_SECONDS = 60  # 重開機後 sshd 可能較晚啟動
 ATTEMPT_SECONDS = 20
+CLIENT_SECONDS = 5  # 兩個遠端桌面用戶端的間隔；同一瞬間連線時 Windows 10 偶爾會拒絕其中一個
 STOP_SECONDS = 5
 
 VIAS = ("serial", "desktop", "ssh")
@@ -887,7 +888,7 @@ class Session:
         return output.replace(self.test_password, "***").strip()[-500:]
 
     def connect(self, logins: list[tuple[str, str]]) -> None:
-        """以（帳號, 密碼）同時啟動遠端桌面用戶端並保持連線；不等登入完成，由 remote_sessions 確認。"""
+        """以（帳號, 密碼）依序啟動遠端桌面用戶端並全部保持連線；不等登入完成，由 remote_sessions 確認。"""
         if self._clients:
             self.disconnect()
         if not self._console_closed:
@@ -900,6 +901,8 @@ class Session:
             with contextlib.ExitStack() as stack:  # 途中失敗時結束已啟動的部分
                 display = stack.enter_context(rdp.virtual_display(directory / "display.log", self._deadline))
                 for number, (user, password) in enumerate(logins, 1):
+                    if number > 1:
+                        time.sleep(min(CLIENT_SECONDS, self._deadline.remaining()))
                     log = directory / f"client-{number}.log"
                     self._client_logs.append((log, password))
                     stack.enter_context(rdp.client(display, self._machine.rdp_port, user, password, log))
