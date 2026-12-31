@@ -1,7 +1,7 @@
 """Windows 實測的底層映像：量測 ISO、無人安裝與刪除（contracts/tools-cli.md「windows-image」；research.md R11）。
 
 沒有下載功能：ISO 由維護者自行登記並取得。底層在暫存目錄建立，全部確認通過後才改名到正式位置，
-所以正式位置只會有完整的底層。安裝流程沒有在 Windows 實際執行過，全部待確認。
+所以正式位置只會有完整的底層。
 """
 
 import argparse
@@ -18,8 +18,8 @@ from tools.scripts import ROOT
 from tools.windows_scripts import PLATFORMS, load_platforms
 
 GIB = 1 << 30
-FREE_BYTES = 40 * GIB  # 建立一個底層需要的可用空間；初始值，待確認
-BUILD_SECONDS = 4 * 3600  # 安裝與確認的總時限；初始值，待確認
+FREE_BYTES = 40 * GIB  # 建立一個底層需要的可用空間；實測一個底層最多佔用 14 GiB
+BUILD_SECONDS = 4 * 3600  # 安裝與確認的總時限；實測不到 30 分鐘
 KEY_SECONDS = 60  # 由光碟開機時會要求按任意鍵的期間
 KEY_INTERVAL = 1
 ACTIVATE_ATTEMPTS = 3

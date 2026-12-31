@@ -3,7 +3,6 @@
 底層由 tools/windows_image.py 以本模組的 Machine、Agent、answer_disc 等建立；實測只把它當作唯讀底層，
 每個工作階段使用全新的 overlay、光碟、SSH 金鑰與發佈站台。
 VM 內的程式在 tools/environments/windows/；序列埠協定寫在 agent.ps1 開頭，兩端 MUST 一致。
-這些流程還沒有在 Windows 上執行過。
 """
 
 import base64

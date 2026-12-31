@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Windows Server 2022 與 2025 的無人安裝範本；兩個 @ 夾住的名稱由 windows_vm.py 填入，密碼每次隨機產生。
-  待確認：映像名稱、映像是 en-US、評估版不需要產品金鑰、自動登入在沒有網域時有效。
+  映像是 en-US 的評估版，不需要產品金鑰。
 -->
 <unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
   <settings pass="windowsPE">

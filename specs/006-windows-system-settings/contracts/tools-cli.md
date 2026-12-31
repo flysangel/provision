@@ -45,7 +45,7 @@
 - `--script` 例如 `windows/openssh.ps1`；沒有時測全部，含 `provision.ps1` 與 `menu.ps1`。
 - 依 [test-cases.md](./test-cases.md) 判定並寫入紀錄。以 `--platform` 只測部分系統時，只寫那些系統的紀錄。
 - 沒有底層、底層過期或缺少工具時，結果是失敗。
-- 一次執行一台 VM。`--timeout` 是每個案例的總時限，預設 7200 秒（初始值，待確認）。
+- 一次執行一台 VM。`--timeout` 是每個案例的總時限，預設 7200 秒。
 
 ## `verify`、`doctor`
 

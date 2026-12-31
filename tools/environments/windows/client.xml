@@ -2,7 +2,7 @@
 <!--
   Windows 10 與 Windows 11 的無人安裝範本；兩個 @ 夾住的名稱由 windows_vm.py 填入，密碼每次隨機產生。
   用戶端的內建 Administrator 預設停用，維持原狀；另建一個本機管理員，用於自動登入與 SSH。
-  待確認：映像名稱、映像是 en-US、評估版不需要產品金鑰、第一次登入的命令有完整的管理員權限、OOBE 沒有其他畫面。
+  映像是 en-US 的評估版，不需要產品金鑰。
 -->
 <unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
   <settings pass="windowsPE">

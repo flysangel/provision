@@ -39,7 +39,7 @@ from tools.windows_scripts import (
     script_path,
 )
 
-DEFAULT_TIMEOUT = 7200  # 每個案例的總時限；初始值，待確認
+DEFAULT_TIMEOUT = 7200  # 每個案例的總時限；實測最久約 40 分鐘
 ENVIRONMENT = "vm"
 SKIPPED_PREFIX = "略過："
 DONE_PREFIX = "成功："

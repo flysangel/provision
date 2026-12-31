@@ -1,5 +1,5 @@
 ﻿# 無人安裝完成後，第一次登入時執行一次：安裝代理程式，並讓之後每次開機都自動登入桌面。
-# 只在建立底層時使用。這個流程沒有在 Windows 執行過，全部待確認
+# 只在建立底層時使用
 param()
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest

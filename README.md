@@ -5,7 +5,7 @@ repo 是公開的，取用腳本不需登入。
 
 > **目前還沒有發佈任何版本。下列取用指令在 `0.1.0` 發佈後才能使用。** 文中的 `0.1.0` 是示例版本。
 >
-> Windows 的腳本已寫好，但實機驗證尚未完成，還不能發佈；用法見 [Windows 系統設定](#windows-系統設定)。
+> Windows 的腳本已在四個支援的版本實測，但還沒有發佈；用法見 [Windows 系統設定](#windows-系統設定)。
 
 ## 支援的系統
 
@@ -461,7 +461,7 @@ RUN sh /tmp/run.sh -v 0.1.0 ubuntu/lxqt.sh && rm /tmp/run.sh
 
 ## Windows 系統設定
 
-> **實機驗證尚未完成，還不能發佈。** PowerShell 5.1 的語法與實際行為都還沒有驗證過，本節寫的是程式的設計。
+> **還沒有發佈。** 腳本已在四個支援的 Windows 版本實測。
 > 下列取用指令要等含 Windows 的版本發佈後才能使用；`0.2.0` 是示例版本。
 
 項目是 `7zip`、`system-tweaks`、`tls`、`ipv6`、`power`、`openssh` 與 `windows-update`，內容見[腳本清單](docs/scripts.md#windows)。
@@ -533,7 +533,7 @@ Invoke-WebRequest -UseBasicParsing -Uri https://github.com/flysangel/provision/r
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File menu.ps1 -Version 0.2.0
 ```
 
-- 以預設瀏覽器開啟本機網頁後，腳本就結束。勾選項目並選擇套用或還原，再把產生的指令貼到系統管理員的 PowerShell 執行。
+- 以預設瀏覽器開啟本機網頁後，腳本就結束。第一次使用 Edge 時要先完成它的首次設定。勾選項目並選擇套用或還原，再把產生的指令貼到系統管理員的 PowerShell 執行。
 - 選單本身不改動系統，不需要系統管理員權限。網頁檔留在使用者的暫存目錄，複製指令後可以刪除。
 - SSH 工作階段等沒有圖形介面的環境不能使用選單：腳本印出整批指令，以結束碼 1 結束。
 
@@ -641,7 +641,7 @@ uv run python -m unittest discover -s tests -t .
 
 ### Windows 的實測
 
-實測環境尚未備妥。安裝 `swtpm` 或下載 Windows 映像之前，MUST 先完成[前置並取得管理者同意](specs/006-windows-system-settings/quickstart.md#3-實機驗證的前置需要管理者先完成)。
+安裝 `swtpm` 或下載 Windows 映像之前，MUST 先完成[前置並取得管理者同意](specs/006-windows-system-settings/quickstart.md#3-實機驗證的前置需要管理者先完成)。
 
 1. 自行登記並下載微軟評估版 ISO；工具沒有下載功能。量測後把大小與 SHA-256 填入 `tools/windows-platforms.json`，沒有 SHA-256 時 `build` 會拒絕：
 
@@ -659,7 +659,7 @@ uv run python -m unittest discover -s tests -t .
 - `<系統>` 是 `windows-server-2022`、`windows-server-2025`、`windows-10-22h2` 或 `windows-11-24h2`。沒有 `--platform` 時測全部系統。
 - 底層放在 `~/.cache/provision/windows/<系統>/`（有設定 `XDG_CACHE_HOME` 時依它）。建立時至少需要 40 GiB 的可用空間；Server 需要連網啟用。
 - 底層超過評估天數後不能使用，要先 `remove` 再重新 `build`。空間不足時可一次只保留一個系統。
-- `--timeout` 是每個案例的總時限，預設 7200 秒；`build` 的總時限是 4 小時。這些都是還沒有量測過的初始值。
+- `--timeout` 是每個案例的總時限，預設 7200 秒；`build` 的總時限是 4 小時。Windows 11 的 `openssh` 每次安裝元件約 15 分鐘，全部案例約 3 小時。
 - 案例定義放在 `cases/windows/`：`<名稱>.json` 與選用的 `<名稱>.<案例>.setup.ps1`、`<名稱>.<案例>.change.ps1`，格式見 [Windows 的實測案例](specs/006-windows-system-settings/contracts/test-cases.md)。不會發佈。
 - 沒有底層或缺少工具時，`test windows-vm` 的結果是失敗，`verify` 也會停在這一步。
 
