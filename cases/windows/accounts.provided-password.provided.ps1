@@ -30,4 +30,13 @@ if ($null -ne (Get-LocalUser | Where-Object { $_.Name -eq 'bigred' })) { throw '
 $output = Invoke-Accounts 'apply' $password
 if ($output -notmatch '(?m)^成功：') { throw "沒有回報成功：`n$output" }
 if ($output -match '(?m)^提醒：') { throw "帶入非預設的密碼時不應該提醒：`n$output" }
+
+# 供 quiet 步驟確認登入後提醒的工作執行完；這個記錄預設關閉
+$log = New-Object System.Diagnostics.Eventing.Reader.EventLogConfiguration 'Microsoft-Windows-TaskScheduler/Operational'
+try {
+    $log.IsEnabled = $true
+    $log.SaveChanges()
+} finally {
+    $log.Dispose()
+}
 exit 0

@@ -51,4 +51,13 @@ if (Test-Member 'S-1-5-32-544' $bob) { throw 'bob 不應該在 Administrators' }
 foreach ($sid in $alice, $bob) {
     if (-not (Test-Member 'S-1-5-32-555' $sid)) { throw "$sid 不在 Remote Desktop Users" }
 }
+
+# 供 quiet 步驟確認登入後提醒的工作執行完；這個記錄預設關閉
+$log = New-Object System.Diagnostics.Eventing.Reader.EventLogConfiguration 'Microsoft-Windows-TaskScheduler/Operational'
+try {
+    $log.IsEnabled = $true
+    $log.SaveChanges()
+} finally {
+    $log.Dispose()
+}
 exit 0

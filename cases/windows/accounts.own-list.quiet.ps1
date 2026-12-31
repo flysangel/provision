@@ -28,11 +28,15 @@ function Get-LogonStart {
     }
 }
 
-# 先讀執行時間再讀狀態，才不會把剛開始的執行當成已結束
+# 由排程器的事件判斷：Windows 10 回報的上次執行時間可能比實際早 30 秒。
+# 事件記錄由先前的步驟開啟；100 是開始，102 是執行完
 function Test-TaskFinished {
-    $last = (Get-ScheduledTask -TaskName $task -ErrorAction Stop | Get-ScheduledTaskInfo -ErrorAction Stop).LastRunTime
-    $state = [string](Get-ScheduledTask -TaskName $task -ErrorAction Stop).State
-    return $null -ne $last -and $last -ge $start -and $state -ne 'Running'
+    $query = "*[System[(EventID=100 or EventID=102) and TimeCreated[@SystemTime>='$($start.ToUniversalTime().ToString('o'))']] and " +
+        "EventData[Data[@Name='TaskName']='\$task' and Data[@Name='UserContext']='$([Environment]::MachineName)\$user']]"
+    $events = @(Get-WinEvent -LogName 'Microsoft-Windows-TaskScheduler/Operational' -FilterXPath $query -ErrorAction SilentlyContinue)
+    $started = @($events | Where-Object { $_.Id -eq 100 })
+    $finished = @($events | Where-Object { $_.Id -eq 102 })
+    return $started.Count -gt 0 -and $finished.Count -ge $started.Count
 }
 
 $start = Wait-Until 180 { Get-LogonStart }

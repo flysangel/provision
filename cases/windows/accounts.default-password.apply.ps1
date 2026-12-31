@@ -39,4 +39,13 @@ if (-not $user.Enabled) { throw 'bigred 沒有啟用' }
 foreach ($group in 'S-1-5-32-544', 'S-1-5-32-555') {
     if (-not (Test-Member $group $user.SID.Value)) { throw "bigred 不在群組 $group" }
 }
+
+# 供 quiet 步驟確認登入後提醒的工作執行完；這個記錄預設關閉
+$log = New-Object System.Diagnostics.Eventing.Reader.EventLogConfiguration 'Microsoft-Windows-TaskScheduler/Operational'
+try {
+    $log.IsEnabled = $true
+    $log.SaveChanges()
+} finally {
+    $log.Dispose()
+}
 exit 0
