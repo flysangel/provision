@@ -69,10 +69,10 @@
 **Purpose**: 全部 User Story 共用的維護工具、共用區段與會影響設計的實測。完成前不開始 User Story。
 
 - [X] T001 在 `tools/windows_scripts.py`：`ITEMS` 依 `data-model.md`「設定項目」的順序加入五項；`ENTRIES` 加入 `remote-desktop-status`；新增各新項目適用系統的常數（`data-model.md` 設定項目.適用的系統）；`embed` 依 `contracts/scripts.md`「撰寫腳本的約定」把 `windows/lib/remote-desktop.ps1` 寫入有 `# provision:remote-desktop` 標記的腳本；內容指紋納入 `steps` 使用的 `cases/windows/<項目>.<案例>.<名稱>.ps1`，`remote-desktop-status` 只看自己的檔案，`provision`、`menu` 的算法不變。測試寫在 `tests/test_windows_scripts.py`，並確認 006 七個項目的指紋不變、`tests/test_windows_set_refresh.py` 仍通過
-- [ ] T002 [P] 在 `tools/records.py` 加入原因 `遠端桌面登入失敗`、`同時連線的結果不符`、`登入提醒不符`；在 `tools/doctor.py` 缺少遠端桌面用戶端（`xfreerdp3`、`Xvfb`）時說明它也用於 Windows 實測（contracts/tools-cli.md）。測試寫在 `tests/test_records.py`、`tests/test_doctor.py`
-- [ ] T003 [P] 新檔 `windows/lib/remote-desktop.ps1`：開啟遠端桌面與防火牆規則 `provision-rdp-<項目>`、群組原則禁止時停止、還原只刪自己的規則（research.md R5；`data-model.md`「各項目的預期狀態」的「遠端桌面已開啟」）；讀取 TermWrap 與工作階段主機的狀態；`data-model.md`「TermWrap 的固定值」的網址、大小與雜湊。函式以註解寫明介面
-- [ ] T004 [P] 在 `tools/environments/rdp.py` 開放用戶端與虛擬畫面的啟動部分供 `windows_vm.py` 使用（research.md R11），005 的行為不變；密碼仍只由標準輸入傳入。測試寫在 `tests/test_env_rdp.py`
-- [ ] T005 [P] 在 `tools/environments/windows/control.ps1` 加入動作：列舉遠端工作階段（以 `Add-Type` 呼叫 WTS API，輸出一行 JSON，不解析會隨語言改變的文字）、登出遠端工作階段、登出本機桌面
+- [X] T002 [P] 在 `tools/records.py` 加入原因 `遠端桌面登入失敗`、`同時連線的結果不符`、`登入提醒不符`；在 `tools/doctor.py` 缺少遠端桌面用戶端（`xfreerdp3`、`Xvfb`）時說明它也用於 Windows 實測（contracts/tools-cli.md）。測試寫在 `tests/test_records.py`、`tests/test_doctor.py`
+- [X] T003 [P] 新檔 `windows/lib/remote-desktop.ps1`：開啟遠端桌面與防火牆規則 `provision-rdp-<項目>`、群組原則禁止時停止、還原只刪自己的規則（research.md R5；`data-model.md`「各項目的預期狀態」的「遠端桌面已開啟」）；讀取 TermWrap 與工作階段主機的狀態；`data-model.md`「TermWrap 的固定值」的網址、大小與雜湊。函式以註解寫明介面
+- [X] T004 [P] 在 `tools/environments/rdp.py` 開放用戶端與虛擬畫面的啟動部分供 `windows_vm.py` 使用（research.md R11），005 的行為不變；密碼仍只由標準輸入傳入。測試寫在 `tests/test_env_rdp.py`
+- [X] T005 [P] 在 `tools/environments/windows/control.ps1` 加入動作：列舉遠端工作階段（以 `Add-Type` 呼叫 WTS API，輸出一行 JSON，不解析會隨語言改變的文字）、登出遠端工作階段、登出本機桌面
 - [ ] T006 在 `tools/windows_cases.py` 依 `contracts/test-cases.md` 加入 `steps` 流程（每個動作、`expect`、帳號的 `password: default`）與 `environment` 欄位；`cases` 檢查改為新項目「適用的系統至少一個 `roundtrip`，不適用的系統至少一個 `script`」。測試寫在 `tests/test_windows_cases.py`，涵蓋每個格式錯誤與案例檔含密碼（依賴 T001）
 - [ ] T007 [P] 在 `tools/windows_check.py` 依 `contracts/tools-cli.md`「check」更新 `windows-common`（第二個區段）、`windows-items`（12 個項目、3 個入口、`data-model.md` 設定項目.旗標、適用系統、`accounts`→`termwrap`→`rds-host` 順序）與 `windows-forbidden`。測試寫在 `tests/test_windows_check.py`（依賴 T001）
 - [ ] T008 [P] 在 `tools/windows_judge.py` 依「實測工具的介面」與 `contracts/test-cases.md` 執行 `steps` 流程與 `environment`，`build_stage` 納入 `steps` 的 `.ps1`，詳情印出前遮蔽測試密碼。測試寫在 `tests/test_windows_judge.py`，以假的工作階段與假時鐘涵蓋每個動作、三種 `expect` 與每個失敗原因（依賴 T002、T006）

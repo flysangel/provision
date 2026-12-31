@@ -97,7 +97,7 @@ class RecordsTest(unittest.TestCase):
     def test_accepts_every_reason_and_empty_image(self):
         for reason in records.REASONS:
             replace(PASSED, result=records.FAIL, reason=reason, image="")
-        self.assertEqual(len(records.REASONS), 22)
+        self.assertEqual(len(records.REASONS), 25)
 
     def test_accepts_linux_system_settings_reasons(self):
         for reason in (
@@ -121,6 +121,9 @@ class RecordsTest(unittest.TestCase):
             records.NOT_SKIPPED: "沒有套用卻未略過",
             records.REMOTE_LOGIN_FAILED: "遠端連線檢查失敗",
             records.BASE_EXPIRED: "底層過期",
+            records.RDP_LOGIN_FAILED: "遠端桌面登入失敗",
+            records.SESSIONS_MISMATCH: "同時連線的結果不符",
+            records.REMINDER_MISMATCH: "登入提醒不符",
         }
         for constant, text in expected.items():
             with self.subTest(text):

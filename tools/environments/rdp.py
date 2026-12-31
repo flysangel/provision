@@ -162,8 +162,11 @@ print "other\n";
 """
 
 
-class _Failed(Exception):
-    """登入或輸入失敗；轉成結束碼不是 0 的結果，不會離開這個模組。"""
+class DesktopFailed(Exception):
+    """虛擬畫面、登入或輸入失敗。
+
+    login 把它轉成結束碼不是 0 的結果；直接使用 virtual_display 的呼叫端要自己處理。
+    """
 
 
 def missing_tools() -> list[str]:
@@ -305,7 +308,7 @@ def virtual_display(log: Path, deadline: Deadline) -> Iterator[str]:
                     raise Timeout
                 chunk = os.read(reader, 64)
                 if not chunk:
-                    raise _Failed(f"Xvfb 無法啟動\n{_tail(log)}")
+                    raise DesktopFailed(f"Xvfb 無法啟動\n{log_tail(log)}")
                 number += chunk
             yield f":{int(number)}"
         finally:
@@ -314,9 +317,16 @@ def virtual_display(log: Path, deadline: Deadline) -> Iterator[str]:
         os.close(reader)
 
 
+def _check_credentials(user: str, password: str) -> None:
+    """用戶端的參數每行一個，所以換行會變成另一個參數；訊息不得含有值。"""
+    if not password or any(character in value for value in (user, password) for character in "\r\n\0"):
+        raise ValueError("rdp 需要密碼，且使用者名稱與密碼不得含有換行")
+
+
 @contextmanager
-def _client(display: str, port: int, user: str, password: str, log: Path) -> Iterator[subprocess.Popen]:
-    """啟動用戶端；全部參數由標準輸入傳入，每行一個。"""
+def client(display: str, port: int, user: str, password: str, log: Path) -> Iterator[subprocess.Popen]:
+    """啟動用戶端，連到 127.0.0.1 的 port；全部參數由標準輸入傳入，每行一個。離開時結束整個程序群組。"""
+    _check_credentials(user, password)
     arguments = [
         f"/v:127.0.0.1:{port}",
         f"/u:{user}",
@@ -345,7 +355,7 @@ def _client(display: str, port: int, user: str, password: str, log: Path) -> Ite
         _stop(process)
 
 
-def _tail(log: Path, password: str = "") -> str:
+def log_tail(log: Path, password: str = "") -> str:
     """紀錄檔的結尾；先遮蔽密碼再截短，才不會留下半個密碼。"""
     try:
         text = log.read_text(encoding="utf-8", errors="replace")
@@ -389,13 +399,13 @@ class _Desktop:
         command = ["bash", "-c", RUN, "bash", self._user, self._pid, f"{self._work}/{name}", *commands]
         result = self._session.run(command, {}, deadline or self._deadline)
         if result.returncode != 0:
-            raise _Failed(f"無法在桌面執行命令：{result.stderr.strip()}")
+            raise DesktopFailed(f"無法在桌面執行命令：{result.stderr.strip()}")
         return result.stdout
 
     def _xdotool(self, *arguments: str) -> str:
         result = execute(["env", f"DISPLAY={self._display}", "xdotool", *arguments], self._deadline)
         if result.returncode != 0:
-            raise _Failed(f"xdotool {arguments[0]} 失敗：{result.stderr.strip()}")
+            raise DesktopFailed(f"xdotool {arguments[0]} 失敗：{result.stderr.strip()}")
         return result.stdout
 
     def _focus(self, mark: str, limit: Deadline) -> list[str]:
@@ -423,10 +433,10 @@ class _Desktop:
         # 虛擬畫面沒有視窗管理員，要自己把焦點交給用戶端
         windows = self._xdotool("search", "--onlyvisible", "--name", f"^{WINDOW}$").split()
         if not windows:
-            raise _Failed("找不到用戶端的視窗")
+            raise DesktopFailed("找不到用戶端的視窗")
         self._xdotool("windowfocus", windows[0])
         if not _until(focused, WINDOW_SECONDS, self._deadline):
-            raise _Failed(f"文字輸入視窗沒有出現或沒有取得焦點\n{content(self._deadline)}".rstrip())
+            raise DesktopFailed(f"文字輸入視窗沒有出現或沒有取得焦點\n{content(self._deadline)}".rstrip())
         _pause(SETTLE_SECONDS, self._deadline)
         for key in keys:
             self._xdotool("key", key)
@@ -439,9 +449,9 @@ class _Desktop:
                 break
         if found is None:
             state = "有焦點" if "focused" in self._focus(mark, self._deadline) else "沒有焦點"
-            raise _Failed(f"送出確認後，文字輸入視窗沒有結束（{state}）")
+            raise DesktopFailed(f"送出確認後，文字輸入視窗沒有結束（{state}）")
         if found[1] != "=":
-            raise _Failed(f"文字輸入視窗沒有送出文字\n{content(self._deadline)}".rstrip())
+            raise DesktopFailed(f"文字輸入視窗沒有送出文字\n{content(self._deadline)}".rstrip())
         return found[2]
 
 
@@ -450,7 +460,7 @@ def _wait_desktop(session: Session, client: subprocess.Popen, user: str, deadlin
 
     def find(limit: Deadline) -> str | None:
         if client.poll() is not None:
-            raise _Failed(f"用戶端提早結束（結束碼 {client.returncode}）")
+            raise DesktopFailed(f"用戶端提早結束（結束碼 {client.returncode}）")
         result = session.run(["sh", "-c", FIND, "sh", user], {}, limit)
         return (result.stdout.strip() or None) if result.returncode == 0 else None
 
@@ -459,7 +469,7 @@ def _wait_desktop(session: Session, client: subprocess.Popen, user: str, deadlin
     except Timeout:
         pid = None
     if pid is None:
-        raise _Failed("時限內沒有進入桌面")
+        raise DesktopFailed("時限內沒有進入桌面")
     return pid
 
 
@@ -478,9 +488,7 @@ def login(
     stdout 是 commands 的輸出，以及有 keys 時的一行 `input: <收到的文字>`。登入、輸入或結束工作階段失敗時
     結束碼不是 0，原因在 stderr；commands 的結束碼不影響結果。登入後總時限用完時丟出 Timeout。
     """
-    # 每行一個參數，所以換行會變成另一個參數；訊息不得含有值
-    if not password or any(character in value for value in (user, password) for character in "\r\n\0"):
-        raise ValueError("rdp 需要密碼，且使用者名稱與密碼不得含有換行")
+    _check_credentials(user, password)
     deadline.remaining()
     output = ""
     with tempfile.TemporaryDirectory(prefix="provision-rdp-") as directory:
@@ -489,11 +497,11 @@ def login(
             with (
                 Forward(forward_command, logs / "forward.log") as forward,
                 virtual_display(logs / "display.log", deadline) as display,
-                _client(display, forward.port, user, password, logs / "client.log") as client,
+                client(display, forward.port, user, password, logs / "client.log") as process,
             ):
                 work = f"{session.base}/rdp-{secrets.token_hex(4)}"
                 try:
-                    pid = _wait_desktop(session, client, user, deadline)
+                    pid = _wait_desktop(session, process, user, deadline)
                     desktop = _Desktop(session, user, pid, work, display, deadline)
                     if commands:
                         output = desktop.run("commands", commands)
@@ -503,10 +511,10 @@ def login(
                         output += f"{separator}input: {text}\n"
                 finally:
                     finished = session.run(["sh", "-c", FINISH, "sh", user, work], {}, Deadline(CLEANUP_SECONDS))
-        except _Failed as error:
+        except DesktopFailed as error:
             details = [str(error)]
             for name in ("client", "forward"):
-                if text := _tail(logs / f"{name}.log", password):
+                if text := log_tail(logs / f"{name}.log", password):
                     details.append(f"{name}：\n{text}")
             return subprocess.CompletedProcess(CLIENT, 1, output, "\n".join(details) + "\n")
     # 工作階段沒有結束就會影響之後的登入與驗證，所以也算失敗

@@ -40,6 +40,9 @@ RESTORE_STATE_CHANGED = "還原後狀態不同"
 NOT_SKIPPED = "沒有套用卻未略過"
 REMOTE_LOGIN_FAILED = "遠端連線檢查失敗"
 BASE_EXPIRED = "底層過期"
+RDP_LOGIN_FAILED = "遠端桌面登入失敗"
+SESSIONS_MISMATCH = "同時連線的結果不符"
+REMINDER_MISMATCH = "登入提醒不符"
 REASONS = frozenset(
     {
         NOT_DECLARED,
@@ -64,6 +67,9 @@ REASONS = frozenset(
         NOT_SKIPPED,
         REMOTE_LOGIN_FAILED,
         BASE_EXPIRED,
+        RDP_LOGIN_FAILED,
+        SESSIONS_MISMATCH,
+        REMINDER_MISMATCH,
     }
 )
 
