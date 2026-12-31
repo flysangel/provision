@@ -95,7 +95,7 @@
 - [X] T014 [P] [US1] 帳號的案例（contracts/test-cases.md「必要的案例」的 `accounts` 六列，含 `roundtrip`）：新檔 `cases/windows/accounts.json` 與它使用的 `cases/windows/accounts.*.ps1`；驗證腳本與 `run` 腳本 MUST NOT 輸出密碼、密碼變更時間或工作階段編號
 - [X] T015 [P] [US1] 在 `windows/provision.ps1` 設定 `PROVISION_NOTICE_FILE`，在全部結果與錯誤之後印出提醒，有項目失敗時也一樣（research.md R4；contracts/scripts.md「結尾的提醒」）。測試寫在 `tests/test_windows_provision.py`
 - [X] T016 [US1] 收尾：在 `windows/flags.json`、`windows/menu.json` 加入 `accounts`，執行 `uv run python -m tools embed` 寫入 `windows/*.ps1`，修正 `check` 與單元測試的問題（依賴 T013 到 T015）
-- [ ] T017 [US1] 執行 `uv run python -m tools test windows-vm --script windows/accounts.ps1`，修正 `windows/accounts.ps1`、`windows/accounts.verify.ps1`、`cases/windows/accounts*` 直到四個系統通過，commit `records/windows/accounts/`（SC-001 到 SC-004；依賴 T016）
+- [X] T017 [US1] 執行 `uv run python -m tools test windows-vm --script windows/accounts.ps1`，修正 `windows/accounts.ps1`、`windows/accounts.verify.ps1`、`cases/windows/accounts*` 直到四個系統通過，commit `records/windows/accounts/`（SC-001 到 SC-004；依賴 T016）
 
 **Checkpoint**: `accounts` 可單獨套用與還原，四個系統有通過紀錄。
 
