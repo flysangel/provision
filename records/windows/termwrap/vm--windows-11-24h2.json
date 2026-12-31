@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "windows/termwrap.ps1",
+  "environment": "vm",
+  "platform": "windows-11-24h2",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "11feac590f77ec8d4ae61050920d0db4d77747bac147f6540533531e68ee6f19",
+  "image": "755a90d43e826a74b9e1932a34788b898e028272439b777e5593dee8d53622ae",
+  "finished_at": "2026-12-31T12:18:28Z"
+}
