@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "windows/openssh.ps1",
+  "environment": "vm",
+  "platform": "windows-11-24h2",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "597e5e335b1a14a3b526a76c3384e6415ed60a1971d6faf0dd6665dd48d9700d",
+  "image": "755a90d43e826a74b9e1932a34788b898e028272439b777e5593dee8d53622ae",
+  "finished_at": "2026-12-31T03:56:47Z"
+}

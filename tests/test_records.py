@@ -97,7 +97,7 @@ class RecordsTest(unittest.TestCase):
     def test_accepts_every_reason_and_empty_image(self):
         for reason in records.REASONS:
             replace(PASSED, result=records.FAIL, reason=reason, image="")
-        self.assertEqual(len(records.REASONS), 17)
+        self.assertEqual(len(records.REASONS), 22)
 
     def test_accepts_linux_system_settings_reasons(self):
         for reason in (
@@ -113,6 +113,48 @@ class RecordsTest(unittest.TestCase):
                 self.assertEqual(record.reason, reason)
                 records.write(self.root, record)
                 self.assertEqual(records.read(self.root, *KEY), record)
+
+    def test_windows_reasons(self):
+        expected = {
+            records.RESTORE_FAILED: "還原失敗",
+            records.RESTORE_STATE_CHANGED: "還原後狀態不同",
+            records.NOT_SKIPPED: "沒有套用卻未略過",
+            records.REMOTE_LOGIN_FAILED: "遠端連線檢查失敗",
+            records.BASE_EXPIRED: "底層過期",
+        }
+        for constant, text in expected.items():
+            with self.subTest(text):
+                self.assertEqual(constant, text)
+                self.assertIn(text, records.REASONS)
+
+    def test_windows_roundtrip(self):
+        key = ("windows/tls.ps1", "vm", "windows-server-2025")
+        record = replace(PASSED, script=key[0], environment=key[1], platform=key[2], image="a" * 64)
+        path = self.root / "records/windows/tls/vm--windows-server-2025.json"
+        self.assertEqual(records.record_path(self.root, *key), path)
+        self.assertIsNone(records.read(self.root, *key))
+        self.assertEqual(records.write(self.root, record), path)
+        self.assertEqual(records.read(self.root, *key), record)
+        self.assertEqual(json.loads(path.read_bytes())["script"], "windows/tls.ps1")
+        self.assertIsNone(records.missing_reason(self.root, *key, record.fingerprint))
+        self.assertEqual(records.missing_reason(self.root, *key, "0" * 64), records.OUTDATED)
+        # 內容與所在位置不符時不算
+        path.write_bytes(path.read_bytes().replace(b"windows/tls.ps1", b"windows/ipv6.ps1"))
+        self.assertIsNone(records.read(self.root, *key))
+
+    def test_rejects_bad_windows_records(self):
+        windows = {"script": "windows/tls.ps1", "environment": "vm"}
+        cases = {
+            "容器": {"environment": "container"},
+            "系統容器": {"environment": "system-container"},
+            "驗證腳本": {"script": "windows/tls.verify.ps1"},
+            "子目錄": {"script": "windows/lib/common.ps1"},
+            "副檔名": {"script": "windows/tls.sh"},
+            "名稱大寫": {"script": "windows/Tls.ps1"},
+        }
+        for name, changes in cases.items():
+            with self.subTest(name), self.assertRaises(ValueError):
+                replace(PASSED, **{**windows, **changes})
 
     def test_schema_and_fields_are_unchanged(self):
         self.assertEqual(records.SCHEMA, 1)

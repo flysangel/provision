@@ -63,3 +63,34 @@ jobs:
       - name: 單元測試
         if: ${{ !cancelled() }}
         run: uv run python -m unittest discover -s tests -t .
+
+  # 發佈工具依 check run 名稱核對結果，因此 job id 即顯示名稱，不另設 name。
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      # Windows 主控台的預設編碼可能不是 UTF-8，強制 Python 以 UTF-8 輸出中文。
+      PYTHONUTF8: "1"
+    steps:
+      # Git for Windows 可能在取出時把 LF 轉成 CRLF。.gitattributes 只固定部分副檔名，
+      # 其餘檔案（*.py、*.yml、*.xml 等）也必須與 Linux 上的位元組相同。
+      - name: 停用換行字元轉換
+        run: git config --global core.autocrlf false
+
+      - name: 取出原始碼
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 安裝 uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.6"
+          enable-cache: false
+
+      - name: Windows 腳本語法檢查
+        run: uv run python -m tools windows-syntax
+
+      - name: 單元測試
+        if: ${{ !cancelled() }}
+        run: uv run python -m unittest discover -s tests -t .

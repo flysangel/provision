@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 from tests import support
-from tools import check, index
+from tools import check, index, windows_check, windows_scripts
 
 BASE = "linux/ubuntu/demo-base.sh"
 BASE_VERIFY = "linux/ubuntu/demo-base.verify.sh"
@@ -38,8 +38,10 @@ class RepoCopy(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name) / "repo"
         shutil.copytree(support.REPO / "linux", self.root / "linux")
-        for path in (PLATFORMS, index.DOCUMENT):
-            (self.root / path).parent.mkdir(parents=True)
+        shutil.copytree(support.REPO / "windows", self.root / "windows")
+        shutil.copytree(support.REPO / "cases" / "windows", self.root / "cases" / "windows")
+        for path in (PLATFORMS, windows_scripts.PLATFORMS, index.DOCUMENT):
+            (self.root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(support.REPO / path, self.root / path)
 
     def write(self, path, text):
@@ -79,10 +81,9 @@ class RepoCopy(unittest.TestCase):
 @unittest.skipUnless(not MISSING, f"缺少命令：{'、'.join(MISSING)}")
 class CheckTest(RepoCopy):
     def test_repo_is_clean(self):
-        if (support.REPO / "cases").is_dir():
-            shutil.copytree(support.REPO / "cases", self.root / "cases")
+        shutil.copytree(support.REPO / "cases", self.root / "cases", dirs_exist_ok=True)
         self.assertEqual(check.run(self.root), [])
-        self.assertEqual(self.call(check.main), (0, "離線檢查通過\n"))
+        self.assertEqual(self.call(check.main), (0, "離線檢查通過（不含 PowerShell 語法）\n"))
 
     def test_syntax(self):
         # 語法錯誤的檔案不再回報 lint 與 format
@@ -284,6 +285,56 @@ class CheckTest(RepoCopy):
         self.assertEqual(status, 1)
         self.assertEqual(lines, [f"{p.file}: {p.code}: {p.reason}" for p in problems])
         self.assertEqual(summary, f"離線檢查未通過：{len(problems)} 個問題")
+
+
+class WindowsTest(RepoCopy):
+    """Windows 的規則已接上；各規則的內容由 tests/test_windows_check.py 驗證。"""
+
+    def setUp(self):
+        super().setUp()
+        # 只測 Windows 的部分，不需要外部檢查工具
+        patcher = mock.patch.object(check, "_external", return_value=[])
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_problems_are_reported_once(self):
+        self.write("windows/x.exe", "MZ")
+        self.write("cases/windows/power.json", "{")
+        self.replace("windows/menu.json", '"name": "tls"', '"name": "tls2"')
+        problems = self.assert_problems(
+            ("windows/x.exe", "binary"),
+            ("cases/windows/power.json", "cases"),
+            ("windows/menu.json", "windows-items"),
+            ("windows/tls2.ps1", "windows-items"),
+            ("windows/tls2.verify.ps1", "windows-items"),
+            ("cases/windows/tls2.json", "windows-items"),
+            ("windows/flags.json", "windows-items"),
+        )
+        self.assertEqual(problems, sorted(set(problems)))
+        self.assertEqual(sum(problem.code == "cases" for problem in problems), 1)
+
+    def test_problems_that_prevent_the_document_are_reported(self):
+        # 算不出 docs/scripts.md 時不回報 index，所以原因 MUST 由其他規則回報
+        for path, code in (
+            ("windows/menu.json", "windows-items"),
+            (windows_scripts.PLATFORMS, "windows-platforms"),
+            ("windows/power.ps1", "windows-header"),
+        ):
+            with self.subTest(path):
+                original = self.read(path)
+                self.write(path, "{")
+                self.assertIn((path, code), {(p.file, p.code) for p in check.run(self.root)})
+                self.write(path, original)
+        self.assert_problems()
+
+    def test_index_includes_windows(self):
+        self.replace("windows/power.ps1", "# provision:summary ", "# provision:summary 新的")
+        self.assert_problems(("windows/menu.json", "windows-items"), (index.DOCUMENT, "index"))
+
+    def test_missing_directory_never_passes(self):
+        shutil.rmtree(self.root / "windows")
+        self.assertTrue(windows_check.check(self.root))
+        self.assertEqual(self.call(check.main)[0], 1)
 
 
 class MissingCommandTest(RepoCopy):

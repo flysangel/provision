@@ -35,6 +35,11 @@ REBOOT_FAILED = "重開機失敗"
 REBOOT_VERIFY_FAILED = "重開機後驗證失敗"
 LOGIN_FAILED = "登入檢查失敗"
 IMAGE_COMPARE_FAILED = "映像比較失敗"
+RESTORE_FAILED = "還原失敗"
+RESTORE_STATE_CHANGED = "還原後狀態不同"
+NOT_SKIPPED = "沒有套用卻未略過"
+REMOTE_LOGIN_FAILED = "遠端連線檢查失敗"
+BASE_EXPIRED = "底層過期"
 REASONS = frozenset(
     {
         NOT_DECLARED,
@@ -54,6 +59,11 @@ REASONS = frozenset(
         REBOOT_VERIFY_FAILED,
         LOGIN_FAILED,
         IMAGE_COMPARE_FAILED,
+        RESTORE_FAILED,
+        RESTORE_STATE_CHANGED,
+        NOT_SKIPPED,
+        REMOTE_LOGIN_FAILED,
+        BASE_EXPIRED,
     }
 )
 
@@ -63,13 +73,15 @@ OUTDATED = "內容已改變"
 WAS_SKIPPED = "結果為略過"
 WAS_FAILED = "結果為失敗"
 
-_SCRIPT = re.compile(r"linux/(?:alpine|ubuntu)/[a-z0-9][a-z0-9-]*\.sh")
+# Windows 只有 windows/ 直接底下的腳本；名稱不含點，所以驗證腳本（.verify.ps1）不符合
+_SCRIPT = re.compile(r"linux/(?:alpine|ubuntu)/[a-z0-9][a-z0-9-]*\.sh|windows/[a-z0-9][a-z0-9-]*\.ps1")
+_WINDOWS = "windows/"
 _PATH_OR_SPACE = re.compile(r"[\s/\\]")
 
 
 @dataclass(frozen=True)
 class Record:
-    script: str  # 相對於 repo，例如 linux/ubuntu/demo-base.sh
+    script: str  # 相對於 repo，例如 linux/ubuntu/demo-base.sh、windows/tls.ps1
     environment: str
     platform: str
     result: str
@@ -83,9 +95,11 @@ class Record:
         if not all(isinstance(getattr(self, field.name), str) for field in fields(self)):
             raise ValueError("紀錄的欄位必須是字串")
         if not _SCRIPT.fullmatch(self.script):
-            raise ValueError("script 必須是 linux/<發行版>/<名稱>.sh")
+            raise ValueError("script 必須是 linux/<發行版>/<名稱>.sh 或 windows/<名稱>.ps1")
         if self.environment not in scripts.ENVIRONMENTS:
             raise ValueError("不認得的 environment")
+        if self.script.startswith(_WINDOWS) and self.environment != "vm":
+            raise ValueError("Windows 腳本的 environment 必須是 vm")
         if _PATH_OR_SPACE.search(self.platform):
             raise ValueError("platform 必須是系統版本識別字")
         if self.result not in LABELS:
@@ -102,8 +116,9 @@ def now() -> str:
 
 
 def record_path(root: Path, script: str, environment: str, platform: str) -> Path:
-    """script 是相對於 linux/ 的識別字，例如 ubuntu/demo-base.sh。"""
-    return root / "records" / "linux" / script.removesuffix(".sh") / f"{environment}--{platform}.json"
+    """script 是相對於 linux/ 的識別字（ubuntu/demo-base.sh），或完整的 windows/<名稱>.ps1。"""
+    name = script.removesuffix(".ps1") if script.startswith(_WINDOWS) else f"linux/{script.removesuffix('.sh')}"
+    return root / "records" / name / f"{environment}--{platform}.json"
 
 
 def write(root: Path, record: Record) -> Path:
@@ -127,7 +142,7 @@ def read(root: Path, script: str, environment: str, platform: str) -> Record | N
         record = Record(**data)
     except (OSError, ValueError, TypeError):
         return None
-    location = (f"linux/{script}", environment, platform)
+    location = (script if script.startswith(_WINDOWS) else f"linux/{script}", environment, platform)
     return record if (record.script, record.environment, record.platform) == location else None
 
 

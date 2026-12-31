@@ -1,0 +1,9 @@
+{
+  "7zip": true,
+  "system-tweaks": true,
+  "tls": true,
+  "ipv6": true,
+  "power": true,
+  "openssh": true,
+  "windows-update": true
+}

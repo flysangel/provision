@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "windows/tls.ps1",
+  "environment": "vm",
+  "platform": "windows-server-2022",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "e162526b6943d487bdc2b46f2b4c79fa21ff9b0cb5788181f29d09feb9c8b174",
+  "image": "3e4fa6d8507b554856fc9ca6079cc402df11a8b79344871669f0251535255325",
+  "finished_at": "2026-12-30T22:00:35Z"
+}

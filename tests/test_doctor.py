@@ -11,7 +11,7 @@ from unittest import mock
 
 from tests import support
 from tools import doctor
-from tools.environments import vm
+from tools.environments import vm, windows_vm
 
 VERSIONS = {
     "git": "git version 2.43.0",
@@ -23,6 +23,8 @@ VERSIONS = {
 TOOLS = ["podman", "incus", "qemu-system-x86_64", "qemu-img", "cloud-localds", "ssh", "ssh-keygen"]
 # 遠端桌面登入需要的本機工具，依 rdp.missing_tools() 的順序
 RDP_TOOLS = ["xfreerdp3", "Xvfb", "xdotool"]
+# Windows 實測另外需要的命令
+WINDOWS_TOOLS = ["genisoimage", "swtpm"]
 
 
 @support.posix_only
@@ -35,14 +37,18 @@ class DoctorTest(unittest.TestCase):
         self.executed = Path(directory.name) / "executed"
         for name, output in VERSIONS.items():
             self.command(name, f"cat <<'EOF'\n{output}\nEOF")
-        for name in [*TOOLS, *RDP_TOOLS]:
+        for name in [*TOOLS, *RDP_TOOLS, *WINDOWS_TOOLS]:
             # 實測工具一執行就留下紀錄
             self.command(name, f"echo {name} >>'{self.executed}'")
         kvm = Path(directory.name) / "kvm"
         kvm.touch()
+        self.firmware = {name: Path(directory.name) / name for name in ("OVMF_CODE", "OVMF_VARS")}
+        for path in self.firmware.values():
+            path.touch()
         for patcher in (
             mock.patch.dict(os.environ, {"PATH": str(self.bin)}),
             mock.patch.object(vm, "KVM", str(kvm)),
+            mock.patch.object(windows_vm, "OVMF", [tuple(self.firmware.values())]),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -114,6 +120,26 @@ class DoctorTest(unittest.TestCase):
             lines,
             [f"提示：缺少 {name}，使用遠端桌面登入的案例無法實測" for name in RDP_TOOLS] + ["環境檢查通過"],
         )
+
+    def test_missing_windows_tools_are_only_hints(self):
+        """Windows 實測的工具缺少時只提示，結束碼仍是 0。"""
+        for name in WINDOWS_TOOLS:
+            (self.bin / name).unlink()
+        self.firmware["OVMF_CODE"].unlink()
+        self.firmware["OVMF_VARS"].unlink()
+        code, lines = self.doctor()
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            lines,
+            [f"提示：缺少 {name}，Windows 實測無法進行" for name in [*WINDOWS_TOOLS, "OVMF"]] + ["環境檢查通過"],
+        )
+
+    def test_either_missing_firmware_is_missing_ovmf(self):
+        for name, path in self.firmware.items():
+            with self.subTest(name):
+                path.unlink()
+                self.assertEqual(self.doctor(), (0, ["提示：缺少 OVMF，Windows 實測無法進行", "環境檢查通過"]))
+                path.touch()
 
 
 if __name__ == "__main__":

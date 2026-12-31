@@ -1,0 +1,37 @@
+[
+  {
+    "name": "7zip",
+    "summary": "安裝 7-Zip",
+    "platforms": ["windows-server-2022", "windows-server-2025", "windows-10-22h2", "windows-11-24h2"]
+  },
+  {
+    "name": "system-tweaks",
+    "summary": "隱藏最近使用項目與 OneDrive 側邊欄、關閉休眠並固定 pagefile 大小",
+    "platforms": ["windows-server-2022", "windows-server-2025", "windows-10-22h2", "windows-11-24h2"]
+  },
+  {
+    "name": "tls",
+    "summary": "以 IIS Crypto 的最佳實務範本調整 TLS 通訊協定與加密套件",
+    "platforms": ["windows-server-2022", "windows-server-2025", "windows-10-22h2", "windows-11-24h2"]
+  },
+  {
+    "name": "ipv6",
+    "summary": "停用現有網路介面的 IPv6",
+    "platforms": ["windows-server-2022", "windows-server-2025", "windows-10-22h2", "windows-11-24h2"]
+  },
+  {
+    "name": "power",
+    "summary": "啟用平衡電源計劃，並停用顯示、睡眠與休眠逾時",
+    "platforms": ["windows-server-2022", "windows-server-2025", "windows-10-22h2", "windows-11-24h2"]
+  },
+  {
+    "name": "openssh",
+    "summary": "安裝 OpenSSH 並開放 22 埠",
+    "platforms": ["windows-server-2022", "windows-server-2025", "windows-10-22h2", "windows-11-24h2"]
+  },
+  {
+    "name": "windows-update",
+    "summary": "停用自動更新",
+    "platforms": ["windows-server-2022", "windows-server-2025", "windows-10-22h2", "windows-11-24h2"]
+  }
+]

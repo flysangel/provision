@@ -1,4 +1,7 @@
-"""離線檢查：檢查完全部檔案才結束（contracts/script-contract.md「離線檢查的規則」）。"""
+"""離線檢查：檢查完全部檔案才結束（contracts/script-contract.md「離線檢查的規則」）。
+
+Windows 的規則在 tools/windows_check.py，已包含 cases/windows/ 的案例檔；不檢查 PowerShell 語法。
+"""
 
 import argparse
 import os
@@ -8,7 +11,7 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from tools import cases, index
+from tools import cases, index, windows_check
 from tools.scripts import (
     DISTROS,
     ROOT,
@@ -230,6 +233,7 @@ def run(root: Path) -> list[Problem]:
     problems += _extension(files) + _pairs(root) + _platforms(root)
     shell = [file for file in files + _files(root, "cases") if file.endswith(".sh")]
     problems += _external(root, sorted(shell))
+    problems += windows_check.check(root)
     return sorted(set(problems))
 
 
@@ -237,5 +241,5 @@ def main(args: argparse.Namespace, root: Path = ROOT) -> int:
     problems = run(root)
     for problem in problems:
         print(problem)
-    print(f"離線檢查未通過：{len(problems)} 個問題" if problems else "離線檢查通過")
+    print(f"離線檢查未通過：{len(problems)} 個問題" if problems else "離線檢查通過（不含 PowerShell 語法）")
     return 1 if problems else 0

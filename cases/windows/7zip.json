@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "cases": [
+    {"name": "clean", "flow": "roundtrip"},
+    {"name": "record-lost", "flow": "roundtrip", "lose_record": true},
+    {"name": "installed", "flow": "script", "setup": true},
+    {"name": "old-version", "flow": "script", "setup": true},
+    {"name": "bad-checksum", "flow": "script", "setup": true},
+    {"name": "reapply", "flow": "script", "setup": true},
+    {"name": "replaced", "flow": "script", "setup": true}
+  ]
+}

@@ -1,22 +1,26 @@
 # provision
 
-在 Linux（Alpine、Ubuntu LTS）主機上安裝軟體與設定系統的腳本。下游是 `images`（建置映像時執行）與 `infra`（VM 首次開機時執行）。
+在 Linux（Alpine、Ubuntu LTS）主機上安裝軟體與設定系統，以及設定 Windows 的腳本。下游是 `images`（建置映像時執行）與 `infra`（VM 首次開機時執行）。
 repo 是公開的，取用腳本不需登入。
 
 > **目前還沒有發佈任何版本。下列取用指令在 `0.1.0` 發佈後才能使用。** 文中的 `0.1.0` 是示例版本。
 >
-> Windows 尚未提供（由 spec 006 加入）。
+> Windows 的腳本已在四個支援的版本實測，但還沒有發佈；用法見 [Windows 系統設定](#windows-系統設定)。
 
 ## 支援的系統
 
 只支援 x86-64：
 
-| 發行版 | 版本 |
+| 系統 | 版本 |
 |---|---|
 | Alpine | 3.25 |
 | Ubuntu | 22.04、24.04、26.04 |
+| Windows Server | 2022、2025（Standard、Datacenter，含桌面體驗；不支援 Server Core） |
+| Windows | 10 22H2、11 24H2（Pro、Enterprise、Education） |
 
 其他系統版本、架構，或腳本的發行版與系統不符時，會在改動系統前拒絕執行。
+
+Windows 需要內建的 64 位元 Windows PowerShell 5.1（不支援 PowerShell 7），並以系統管理員或 SYSTEM 執行。四個 Windows 版本都還沒有實機驗證過。
 
 ## 取用單支腳本
 
@@ -455,6 +459,125 @@ RUN sh /tmp/run.sh -v 0.1.0 ubuntu/lxqt.sh && rm /tmp/run.sh
 - **既有的套件庫**：主機已由其他方式加入相同的套件庫時，腳本會停止並寫明檔案，由使用者決定是否移除。
 - **重設設定**：重設 Chrome 或 VS Code 會刪除該使用者的全部內容（例如書籤、擴充功能與設定）。執行前要先關閉軟體。
 
+## Windows 系統設定
+
+> **還沒有發佈。** 腳本已在四個支援的 Windows 版本實測。
+> 下列取用指令要等含 Windows 的版本發佈後才能使用；`0.2.0` 是示例版本。
+
+項目是 `7zip`、`system-tweaks`、`tls`、`ipv6`、`power`、`openssh` 與 `windows-update`，內容見[腳本清單](docs/scripts.md#windows)。
+腳本不等待操作，也不會自行重開機。
+
+指令都在系統管理員的 PowerShell 執行，並先切換到要存放檔案的資料夾。
+
+### 單項取用
+
+指定版本時，下載網址與 `-Version` 都要寫；腳本不會從網址推得版本：
+
+```powershell
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+Invoke-WebRequest -UseBasicParsing -Uri https://github.com/flysangel/provision/releases/download/v0.2.0/power.ps1 -OutFile power.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File power.ps1 apply -Version 0.2.0
+```
+
+最新的已發佈版本只用於手動執行：
+
+```powershell
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+Invoke-WebRequest -UseBasicParsing -Uri https://github.com/flysangel/provision/releases/latest/download/power.ps1 -OutFile power.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File power.ps1 apply
+```
+
+- 動作是 `apply` 或 `restore`，省略時為 `apply`。
+- 版本的格式與 `PROVISION_VERSION` 的規則同 [Linux](#指定版本)，以 `-Version` 優先。
+
+### 整批套用
+
+```powershell
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+Invoke-WebRequest -UseBasicParsing -Uri https://github.com/flysangel/provision/releases/download/v0.2.0/provision.ps1 -OutFile provision.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision.ps1 apply -Version 0.2.0
+```
+
+只執行部分項目：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision.ps1 apply -Only 'power,openssh' -Version 0.2.0
+```
+
+- 沒有 `-Only` 時執行全部項目。順序固定，與 `-Only` 的寫法無關。
+- 一項失敗時仍執行其他項目；結尾列出每項成功、略過或失敗與原因，有任何失敗時結束碼為 1。
+
+### 下載整包
+
+沿用上面取得的 `provision.ps1`，結果放在目前目錄的 `provision-windows\`：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision.ps1 download -Version 0.2.0
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision-windows\provision.ps1 apply
+```
+
+- 整包內的腳本使用下載時的版本，不再下載 provision 的檔案；指定不同的版本會停止。
+- 離線時仍有項目需要連網，見 [Windows 的限制](#windows-的限制)。
+- 把整包內 `flags.json` 的項目改成 `false`，整批套用與還原就會略過它；有 `-Only` 時不看旗標。
+- 舊複本有修改（包含 `flags.json`）、缺少或多出檔案時，再次下載會以結束碼 5 停止並逐一列出。確定要覆蓋才加 `-Force`：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision.ps1 download -Version 0.2.0 -Force
+```
+
+### 勾選選單
+
+```powershell
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+Invoke-WebRequest -UseBasicParsing -Uri https://github.com/flysangel/provision/releases/download/v0.2.0/menu.ps1 -OutFile menu.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File menu.ps1 -Version 0.2.0
+```
+
+- 以預設瀏覽器開啟本機網頁後，腳本就結束。第一次使用 Edge 時要先完成它的首次設定。勾選項目並選擇套用或還原，再把產生的指令貼到系統管理員的 PowerShell 執行。
+- 選單本身不改動系統，不需要系統管理員權限。網頁檔留在使用者的暫存目錄，複製指令後可以刪除。
+- SSH 工作階段等沒有圖形介面的環境不能使用選單：腳本印出整批指令，以結束碼 1 結束。
+
+### 還原
+
+把動作換成 `restore`，單項與整批都可以：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File power.ps1 restore -Version 0.2.0
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File provision.ps1 restore -Version 0.2.0
+```
+
+- 設回第一次套用前的值，不是一律改成 Windows 預設值。沒有套用過或已還原的項目會略過。
+- 整批還原的順序與套用相反，使用同一份旗標。
+- 不移除套用前就有的軟體。
+- 原值記在 `%ProgramData%\provision\state\` 與登錄 `HKLM\SOFTWARE\provision`，還原前不要刪除。
+- 記錄遺失或損壞時，改用該 Windows 版本的預設值並說明。
+
+### Windows 的結束碼
+
+| 結束碼 | 意義 |
+|---|---|
+| 0 | 成功或略過 |
+| 1 | 套用、還原或整批中有項目失敗；沒有系統管理員權限；無法開啟選單 |
+| 2 | 用法或版本格式錯誤，或指定的版本與整包不同 |
+| 3 | 不支援的系統版本、版次、架構或 PowerShell |
+| 4 | 版本不存在、無法得知最新版本、下載失敗、校驗碼不符，或該版沒有這支腳本 |
+| 5 | `download` 因舊複本有修改、缺少或多出檔案而停止 |
+
+- 7-Zip 與 IIS Crypto 的下載失敗或校驗碼不符是 1。
+- 需要重開機時只以文字說明，不影響結束碼。
+
+### Windows 的限制
+
+| 項目 | 限制 |
+|---|---|
+| `7zip` | 需要連網下載固定版本。已有其他來源安裝的 7-Zip 時略過，還原也保留它 |
+| `system-tweaks` | pagefile 固定為 128 到 512 MB，套用與還原都要重開機才生效。只寫機器層級的設定；已登入 OneDrive 的使用者，側邊欄是否隱藏沒有實測。不支援休眠的機器略過休眠 |
+| `tls` | 需要連網下載 IIS Crypto；上游換版時會因校驗碼不符而停止，要等新的 provision 版本。套用與還原都要重開機才生效。會停用 TLS 1.0 與 1.1，只支援它們的程式將無法連線 |
+| `ipv6` | 只處理執行當時存在的網卡；之後新增的網卡要再套用一次 |
+| `power` | 平衡電源計劃不存在，或還原時原本的計劃已被刪除，都會失敗 |
+| `openssh` | 系統沒有內建時由 Windows Update 安裝，需要連網；機器指向 WSUS 時可能無法取得。在所有網路設定檔開放 22 埠。還原由排程工作執行，經由 SSH 還原時連線可能中斷；`%ProgramData%\ssh` 會保留 |
+| `windows-update` | 移除 WSUS 伺服器設定，並以政策停用自動更新。網域的群組原則可能重新寫入這些值 |
+
 ## 腳本
 
 現有腳本見[腳本清單](docs/scripts.md)。
@@ -466,6 +589,12 @@ uv run python -m tools index
 uv run python -m tools check
 ```
 
+Windows 腳本依[另一份約定](specs/006-windows-system-settings/contracts/scripts.md#撰寫腳本的約定)撰寫。新增腳本或修改 `windows/lib/common.ps1` 後，先把共用區段寫入每支腳本，再執行上面兩個指令：
+
+```sh
+uv run python -m tools embed
+```
+
 ## 維護
 
 指令都從專案根目錄執行。
@@ -474,20 +603,28 @@ uv run python -m tools check
 
 - 必要：`uv`、`git`、`bash`、`shellcheck`、`shfmt`、`gh`。
 - 實測：Podman、Incus、QEMU（`qemu-system-x86_64`、`qemu-img`）與可讀寫的 `/dev/kvm`、`cloud-localds`、OpenSSH 用戶端（`ssh`、`ssh-keygen`）。遠端桌面登入的案例另需 `xfreerdp3`（套件 `freerdp3-x11`）、`Xvfb`、`xdotool`。
+- Windows 實測：上列的 QEMU、`/dev/kvm` 與 OpenSSH 用戶端，另需 `genisoimage`；Windows 11 再加上 `swtpm` 與帶 Secure Boot 的 OVMF（套件 `ovmf`）。
 
 | 指令 | 用途 |
 |---|---|
-| `uv run python -m tools doctor` | 檢查開發環境，不安裝任何東西 |
-| `uv run python -m tools check` | 離線檢查 |
+| `uv run python -m tools doctor` | 檢查開發環境，不安裝任何東西；缺少實測工具時只提示，不影響結束碼 |
+| `uv run python -m tools check` | 離線檢查，含 Windows 腳本的結構；不檢查 PowerShell 語法 |
+| `uv run python -m tools embed` | 把 `windows/lib/common.ps1` 寫入每支 Windows 腳本 |
+| `uv run python -m tools windows-syntax` | 以 Windows PowerShell 5.1 檢查全部 `.ps1` 的語法；只能在 Windows 執行 |
 | `uv run python -m tools selftest` | 驗證工具的自我檢查，不使用網路、容器或 VM |
-| `uv run python -m tools test <環境> [--script <路徑>]... [--timeout <秒>]` | 一層實測 |
-| `uv run python -m tools verify [--timeout <秒>]` | 依序執行 `check`、`selftest` 與三層實測，任一步失敗就中止 |
+| `uv run python -m tools test <環境> [--script <路徑>]... [--timeout <秒>]` | 一層 Linux 實測 |
+| `uv run python -m tools windows-image measure <ISO>` | 印出 ISO 的大小與 SHA-256 |
+| `uv run python -m tools windows-image build <系統> --iso <ISO>` | 無人安裝並建立 Windows 實測的底層 |
+| `uv run python -m tools windows-image remove <系統>` | 刪除該系統的底層，不刪除 ISO |
+| `uv run python -m tools test windows-vm [--script <路徑>]... [--platform <系統>]... [--timeout <秒>]` | Windows 實測 |
+| `uv run python -m tools verify [--timeout <秒>]` | 依序執行 `check`、`selftest`、三層 Linux 實測與 `test windows-vm`，任一步失敗就中止 |
 | `uv run python -m tools index` | 產生索引與腳本清單 |
 | `uv run python -m tools affected` | 列出相對於上一版受影響的腳本 |
 | `uv run python -m tools release <版本> [--breaking <說明>]... [--dry-run]` | 核對並發佈 |
 
 結束碼：0 為成功，1 為檢查、實測或核對未通過，2 為用法錯誤。
 
+- 下列的環境、時限與案例定義只適用 Linux；Windows 見 [Windows 的實測](#windows-的實測)。
 - `<環境>` 是 `container`、`system-container` 或 `vm`。
 - `--script` 的路徑例如 `ubuntu/demo-base.sh`；沒有指定時測全部腳本。
 - `--timeout` 是每支腳本在每個系統版本的總時限（含建立環境），預設容器 600 秒、系統容器 900 秒、VM 1800 秒；有案例定義的腳本則是每個案例的時限。
@@ -500,10 +637,38 @@ uv run python -m tools check
 uv run python -m unittest discover -s tests -t .
 ```
 
+需要 PowerShell 5.1 的測試在 Linux 會略過。推送後由 GitHub Actions 的 `windows` 工作執行它們與 `windows-syntax`。
+
+### Windows 的實測
+
+安裝 `swtpm` 或下載 Windows 映像之前，MUST 先完成[前置並取得管理者同意](specs/006-windows-system-settings/quickstart.md#3-實機驗證的前置需要管理者先完成)。
+
+1. 自行登記並下載微軟評估版 ISO；工具沒有下載功能。量測後把大小與 SHA-256 填入 `tools/windows-platforms.json`，沒有 SHA-256 時 `build` 會拒絕：
+
+   ```sh
+   uv run python -m tools windows-image measure <ISO 的路徑>
+   ```
+
+2. 建立底層，再測一支腳本確認流程可用：
+
+   ```sh
+   uv run python -m tools windows-image build windows-server-2025 --iso <ISO 的路徑>
+   uv run python -m tools test windows-vm --script windows/power.ps1 --platform windows-server-2025
+   ```
+
+- `<系統>` 是 `windows-server-2022`、`windows-server-2025`、`windows-10-22h2` 或 `windows-11-24h2`。沒有 `--platform` 時測全部系統。
+- 底層放在 `~/.cache/provision/windows/<系統>/`（有設定 `XDG_CACHE_HOME` 時依它）。建立時至少需要 40 GiB 的可用空間；Server 需要連網啟用。
+- 底層超過評估天數後不能使用，要先 `remove` 再重新 `build`。空間不足時可一次只保留一個系統。
+- `--timeout` 是每個案例的總時限，預設 7200 秒；`build` 的總時限是 4 小時。Windows 11 的 `openssh` 每次安裝元件約 15 分鐘，全部案例約 3 小時。
+- 案例定義放在 `cases/windows/`：`<名稱>.json` 與選用的 `<名稱>.<案例>.setup.ps1`、`<名稱>.<案例>.change.ps1`，格式見 [Windows 的實測案例](specs/006-windows-system-settings/contracts/test-cases.md)。不會發佈。
+- 沒有底層或缺少工具時，`test windows-vm` 的結果是失敗，`verify` 也會停在這一步。
+
 ## 發佈步驟
 
-1. 修改腳本。新增、移除腳本或改了檔頭時，執行 `uv run python -m tools index`。
-2. 離線檢查：
+> 在 Windows 腳本取得四個系統的通過紀錄之前，`release` 會拒絕任何含 `windows/` 的發佈，包含只改 Linux 的版本。
+
+1. 修改腳本。新增、移除腳本或改了檔頭時，執行 `uv run python -m tools index`；改了 `windows/lib/common.ps1` 時，執行 `uv run python -m tools embed`。
+2. 離線檢查（PowerShell 語法在推送後由 GitHub Actions 檢查）：
 
    ```sh
    uv run python -m tools check
@@ -513,16 +678,18 @@ uv run python -m unittest discover -s tests -t .
    - 有改動的腳本，以及直接或間接串接它的腳本。
    - 改到 `run.sh` 或 `lib/common.sh` 時是全部腳本；改到其他 `lib/` 檔案時，是載入它的腳本，以及直接或間接串接那些腳本的腳本。
    - 改到案例定義或前置腳本時，是該案例的腳本。
+   - Windows：改到任一設定項目的腳本、`flags.json` 或 `menu.json` 時，也包含 `windows/provision.ps1` 與 `windows/menu.ps1`；改到 `windows/provision.ps1` 時也包含 `windows/menu.ps1`；改到 `windows/lib/common.ps1` 時是全部 Windows 腳本。
 
-   執行 `verify` 測全部，或用 `test` 逐層測指定腳本；腳本宣告的每種環境都要通過：
+   執行 `verify` 測全部，或用 `test` 逐層測指定腳本；腳本宣告的每種環境都要通過，Windows 腳本則是四個系統都要通過：
 
    ```sh
    uv run python -m tools verify
    uv run python -m tools test container --script ubuntu/demo-chain.sh
+   uv run python -m tools test windows-vm --script windows/power.ps1
    ```
 
 4. commit `records/` 的紀錄。
-5. 合併到 `main`。工作目錄要乾淨，且 `HEAD` 等於 `origin/main`。
+5. 合併到 `main`。工作目錄要乾淨，且 `HEAD` 等於 `origin/main`。推送後等 `HEAD` 的 `check` 與 `windows` 兩個 GitHub Actions 工作都成功，否則 `release` 會拒絕。
 6. 列出受影響的腳本，並只做核對：
 
    ```sh

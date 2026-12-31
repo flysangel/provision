@@ -4,7 +4,7 @@ import argparse
 import re
 import subprocess
 
-from tools.environments import absent, rdp
+from tools.environments import absent, rdp, windows_vm
 from tools.environments.vm import VirtualMachine
 
 SECONDS = 10
@@ -47,6 +47,14 @@ def missing_test_tools() -> list[str]:
     return absent(["podman", "incus"]) + VirtualMachine().missing_tools()
 
 
+def missing_windows_tools() -> list[str]:
+    """Windows 實測另外需要、缺少的工具。只確認命令或檔案是否存在，不執行。"""
+    missing = absent(["genisoimage", "swtpm"])
+    if windows_vm.ovmf() is None:
+        missing.append("OVMF")
+    return missing
+
+
 def main(args: argparse.Namespace) -> int:
     failed = False
     for command in REQUIRED:
@@ -60,6 +68,8 @@ def main(args: argparse.Namespace) -> int:
             print(f"提示：{command} 的固定版本是 {PINNED[command]}，檢查結果可能與 GitHub Actions 不同")
     for tool in missing_test_tools():
         print(f"提示：缺少實測工具 {tool}，需要它的那一層無法實測")
+    for tool in missing_windows_tools():
+        print(f"提示：缺少 {tool}，Windows 實測無法進行")
     # 遠端桌面登入需要的本機工具；缺少時只提示，不影響結束碼
     for tool in rdp.missing_tools():
         print(f"提示：缺少 {tool}，使用遠端桌面登入的案例無法實測")
