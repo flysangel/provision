@@ -5,7 +5,7 @@
   "platform": "windows-server-2025",
   "result": "pass",
   "reason": "",
-  "fingerprint": "8db4ece2e9ca07c2302e1cb2619e1f6c603964605b9f177dc63f419d8d197121",
+  "fingerprint": "d290ba70412ef608aa1a998c4eb9e150ed127c825de8f3483c2dc3ab8f0b7631",
   "image": "d0ef4502e350e3c6c53c15b1b3020d38a5ded011bf04998e950720ac8579b23d",
-  "finished_at": "2026-12-30T23:41:16Z"
+  "finished_at": "2026-12-31T14:30:43Z"
 }
