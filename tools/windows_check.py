@@ -12,7 +12,7 @@ from pathlib import Path
 
 from tools import windows_cases, windows_scripts
 from tools.scripts import _NAME, Problem, ScriptError
-from tools.windows_scripts import COMMON, ENTRIES, FLAGS, MENU, PLATFORMS, VERIFY_SUFFIX
+from tools.windows_scripts import BUNDLES, COMMON, ENTRIES, FLAGS, MENU, PLATFORMS, VERIFY_SUFFIX
 
 _MENU_FIELDS = {"name", "summary", "platforms"}
 
@@ -213,7 +213,7 @@ def _items(root: Path, scripts: dict[str, windows_scripts.Script], cases: list[P
     verifies = {f.name.removesuffix(VERIFY_SUFFIX) for f in (root / "windows").glob(f"*{VERIFY_SUFFIX}")}
     case_names = {f.stem for f in (root / windows_cases.CASES).glob("*.json") if _NAME.fullmatch(f.stem)}
     script_names = set(windows_scripts.script_names(root))
-    names = script_names | verifies | case_names | (flags or set()) | (menu or set()) | set(ENTRIES)
+    names = script_names | verifies | case_names | (flags or set()) | (menu or set()) | set(BUNDLES)
 
     def bad(file: str, reason: str) -> None:
         problems.append(Problem(file, "windows-items", reason))

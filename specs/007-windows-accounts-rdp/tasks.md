@@ -68,7 +68,7 @@
 
 **Purpose**: 全部 User Story 共用的維護工具、共用區段與會影響設計的實測。完成前不開始 User Story。
 
-- [ ] T001 在 `tools/windows_scripts.py`：`ITEMS` 依 `data-model.md`「設定項目」的順序加入五項；`ENTRIES` 加入 `remote-desktop-status`；新增各新項目適用系統的常數（`data-model.md` 設定項目.適用的系統）；`embed` 依 `contracts/scripts.md`「撰寫腳本的約定」把 `windows/lib/remote-desktop.ps1` 寫入有 `# provision:remote-desktop` 標記的腳本；內容指紋納入 `steps` 使用的 `cases/windows/<項目>.<案例>.<名稱>.ps1`，`remote-desktop-status` 只看自己的檔案，`provision`、`menu` 的算法不變。測試寫在 `tests/test_windows_scripts.py`，並確認 006 七個項目的指紋不變、`tests/test_windows_set_refresh.py` 仍通過
+- [X] T001 在 `tools/windows_scripts.py`：`ITEMS` 依 `data-model.md`「設定項目」的順序加入五項；`ENTRIES` 加入 `remote-desktop-status`；新增各新項目適用系統的常數（`data-model.md` 設定項目.適用的系統）；`embed` 依 `contracts/scripts.md`「撰寫腳本的約定」把 `windows/lib/remote-desktop.ps1` 寫入有 `# provision:remote-desktop` 標記的腳本；內容指紋納入 `steps` 使用的 `cases/windows/<項目>.<案例>.<名稱>.ps1`，`remote-desktop-status` 只看自己的檔案，`provision`、`menu` 的算法不變。測試寫在 `tests/test_windows_scripts.py`，並確認 006 七個項目的指紋不變、`tests/test_windows_set_refresh.py` 仍通過
 - [ ] T002 [P] 在 `tools/records.py` 加入原因 `遠端桌面登入失敗`、`同時連線的結果不符`、`登入提醒不符`；在 `tools/doctor.py` 缺少遠端桌面用戶端（`xfreerdp3`、`Xvfb`）時說明它也用於 Windows 實測（contracts/tools-cli.md）。測試寫在 `tests/test_records.py`、`tests/test_doctor.py`
 - [ ] T003 [P] 新檔 `windows/lib/remote-desktop.ps1`：開啟遠端桌面與防火牆規則 `provision-rdp-<項目>`、群組原則禁止時停止、還原只刪自己的規則（research.md R5；`data-model.md`「各項目的預期狀態」的「遠端桌面已開啟」）；讀取 TermWrap 與工作階段主機的狀態；`data-model.md`「TermWrap 的固定值」的網址、大小與雜湊。函式以註解寫明介面
 - [ ] T004 [P] 在 `tools/environments/rdp.py` 開放用戶端與虛擬畫面的啟動部分供 `windows_vm.py` 使用（research.md R11），005 的行為不變；密碼仍只由標準輸入傳入。測試寫在 `tests/test_env_rdp.py`

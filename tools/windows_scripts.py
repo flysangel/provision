@@ -17,14 +17,32 @@ from pathlib import Path
 from tools.scripts import _NAME, ROOT, Problem, ScriptError, _sha256
 
 # 設定項目的套用順序；還原順序相反
-ITEMS = ("7zip", "system-tweaks", "tls", "ipv6", "power", "openssh", "windows-update")
-# 整批入口與選單；param 依各自的用法
-ENTRIES = ("provision", "menu")
+ITEMS = (
+    *("7zip", "system-tweaks", "tls", "ipv6", "power", "openssh", "windows-update"),
+    *("logon-settings", "accounts", "hide-shutdown", "termwrap", "rds-host"),
+)
+# 整批入口、選單與狀態檢查；param 依各自的用法
+BUNDLES = ("provision", "menu")
+ENTRIES = (*BUNDLES, "remote-desktop-status")
 COMMON = "windows/lib/common.ps1"
+# 遠端桌面共用的部分；只寫入 REMOTE_DESKTOP_SCRIPTS
+REMOTE_DESKTOP = "windows/lib/remote-desktop.ps1"
+REMOTE_DESKTOP_SCRIPTS = ("accounts", "termwrap", "rds-host", "remote-desktop-status")
 VERIFY_SUFFIX = ".verify.ps1"
 FLAGS = "windows/flags.json"
 MENU = "windows/menu.json"
 PLATFORMS = "tools/windows-platforms.json"
+
+_SERVERS = ("windows-server-2022", "windows-server-2025")
+_CLIENTS = ("windows-10-22h2", "windows-11-24h2")
+# 適用的系統（specs/007-windows-accounts-rdp/data-model.md「設定項目」）；沒有列出的項目適用全部系統
+ITEM_PLATFORMS = {
+    "logon-settings": (*_SERVERS, *_CLIENTS),
+    "accounts": (*_SERVERS, *_CLIENTS),
+    "hide-shutdown": (*_SERVERS, *_CLIENTS),
+    "termwrap": _CLIENTS,
+    "rds-host": _SERVERS,
+}
 
 ITEM_PARAM = (
     "param([Parameter(Position = 0)][ValidateSet('apply', 'restore')][string]$Action = 'apply', "
@@ -33,6 +51,9 @@ ITEM_PARAM = (
 STRICT = ("$ErrorActionPreference = 'Stop'", "Set-StrictMode -Version Latest")
 COMMON_BEGIN = "# provision:common begin"
 COMMON_END = "# provision:common end"
+REMOTE_DESKTOP_BEGIN = "# provision:remote-desktop begin"
+REMOTE_DESKTOP_END = "# provision:remote-desktop end"
+_MARKERS = (COMMON_BEGIN, COMMON_END, REMOTE_DESKTOP_BEGIN, REMOTE_DESKTOP_END)
 
 _HEADER = re.compile(r"# provision:([a-z-]+)(?: (.*))?")
 _PLATFORM_LIST = re.compile(r"^\$ProvisionPlatforms = @\(\n(.*?)^\)$", re.MULTILINE | re.DOTALL)
@@ -106,19 +127,34 @@ def _read(file: Path, errors: str = "strict") -> str:
     return file.read_bytes().decode("utf-8-sig", errors)
 
 
-def _section_lines(lines: list[str]) -> tuple[int, int] | None:
+def _section_lines(lines: list[str], begin: str = COMMON_BEGIN, end: str = COMMON_END) -> tuple[int, int] | None:
     """begin 與 end 標記的行索引；缺少、重複或順序相反時為 None。"""
-    if lines.count(COMMON_BEGIN) != 1 or lines.count(COMMON_END) != 1:
+    if lines.count(begin) != 1 or lines.count(end) != 1:
         return None
-    begin, end = lines.index(COMMON_BEGIN), lines.index(COMMON_END)
-    return (begin, end) if begin < end else None
+    first, last = lines.index(begin), lines.index(end)
+    return (first, last) if first < last else None
+
+
+def _section(text: str, begin: str, end: str) -> str | None:
+    lines = text.split("\n")
+    section = _section_lines(lines, begin, end)
+    return "".join(f"{line}\n" for line in lines[section[0] + 1 : section[1]]) if section else None
 
 
 def common_section(text: str) -> str | None:
     """begin 與 end 兩行之間的內容；標記缺少、重複或順序相反時為 None。"""
+    return _section(text, COMMON_BEGIN, COMMON_END)
+
+
+def remote_desktop_section(text: str) -> str | None:
+    """遠端桌面區段的內容；標記缺少、重複或順序相反時為 None。"""
+    return _section(text, REMOTE_DESKTOP_BEGIN, REMOTE_DESKTOP_END)
+
+
+def has_remote_desktop(text: str) -> bool:
+    """有任何一個遠端桌面區段的標記，包含不完整的。"""
     lines = text.split("\n")
-    section = _section_lines(lines)
-    return "".join(f"{line}\n" for line in lines[section[0] + 1 : section[1]]) if section else None
+    return REMOTE_DESKTOP_BEGIN in lines or REMOTE_DESKTOP_END in lines
 
 
 def _param_lines(lines: list[str]) -> int | None:
@@ -213,8 +249,8 @@ def _verify_script(root: Path, file: str) -> list[Problem]:
     while start < len(lines) and (not lines[start].strip() or lines[start].startswith("#")):
         start += 1
     problems = _strict(file, lines[start:], False)[1]
-    if any(line.strip() in (COMMON_BEGIN, COMMON_END) for line in lines):
-        problems.append(Problem(file, "windows-header", "驗證腳本不得有 common 區段"))
+    if any(line.strip() in _MARKERS for line in lines):
+        problems.append(Problem(file, "windows-header", "驗證腳本不得有 common 或 remote-desktop 區段"))
     return problems
 
 
@@ -238,14 +274,14 @@ def load(root: Path) -> dict[str, Script]:
     return scripts
 
 
-def common_text(root: Path) -> str:
-    """要嵌入的內容：COMMON 去掉 BOM；不能嵌入時丟 ScriptError。"""
+def _library_text(root: Path, file: str) -> str:
+    """要嵌入的內容：原稿去掉 BOM；不能嵌入時丟 ScriptError。"""
 
     def error(reason: str) -> ScriptError:
-        return ScriptError([Problem(COMMON, "windows-common", reason)])
+        return ScriptError([Problem(file, "windows-common", reason)])
 
     try:
-        text = _read(root / COMMON)
+        text = _read(root / file)
     except FileNotFoundError:
         raise error("檔案不存在") from None
     except UnicodeDecodeError:
@@ -254,39 +290,65 @@ def common_text(root: Path) -> str:
         raise error("換行必須是 LF")
     if text and not text.endswith("\n"):
         raise error("最後一行必須有換行")
-    if any(line.strip() in (COMMON_BEGIN, COMMON_END) for line in text.split("\n")):
-        raise error("內容不能有 common begin 或 common end 的標記行")
+    if any(line.strip() in _MARKERS for line in text.split("\n")):
+        raise error("內容不能有 common 或 remote-desktop 的 begin、end 標記行")
     return text
 
 
+def common_text(root: Path) -> str:
+    """COMMON 的內容；不能嵌入時丟 ScriptError。"""
+    return _library_text(root, COMMON)
+
+
+def remote_desktop_text(root: Path) -> str:
+    """REMOTE_DESKTOP 的內容；不能嵌入時丟 ScriptError。"""
+    return _library_text(root, REMOTE_DESKTOP)
+
+
+def _embedded(text: str, begin: str, end: str, content: str) -> str | None:
+    """把 content 寫入一個區段；標記不完整時為 None。"""
+    lines = text.split("\n")
+    section = _section_lines(lines, begin, end)
+    if section is None:
+        return None
+    return "\n".join(lines[: section[0] + 1]) + "\n" + content + "\n".join(lines[section[1] :])
+
+
 def embed(root: Path) -> list[str]:
-    """把 COMMON 寫入每支腳本的共用區段；回傳有改變的檔案。有任何問題時不寫入任何檔案。"""
+    """把 COMMON 寫入每支腳本，REMOTE_DESKTOP 寫入有它的標記的腳本；回傳有改變的檔案。
+
+    有任何問題時不寫入任何檔案。
+    """
     common = common_text(root)
+    remote_desktop: str | None = None  # 有腳本使用時才讀取
     changed: dict[str, bytes] = {}
     problems: list[Problem] = []
     for file in map(script_path, script_names(root)):
         content = (root / file).read_bytes()
         bom = codecs.BOM_UTF8 if content.startswith(codecs.BOM_UTF8) else b""
         try:
-            lines = content.removeprefix(bom).decode("utf-8").split("\n")
+            text = content.removeprefix(bom).decode("utf-8")
         except UnicodeDecodeError:
             problems.append(Problem(file, "windows-common", "不是 UTF-8"))
             continue
-        section = _section_lines(lines)
-        if section is None:
-            problems.append(
-                Problem(file, "windows-common", f"{COMMON_BEGIN} 與 {COMMON_END} 必須依序各有一行，換行是 LF")
-            )
-            continue
-        begin, end = section
-        text = "\n".join(lines[: begin + 1]) + "\n" + common + "\n".join(lines[end:])
-        updated = bom + text.encode()
-        if updated != content:
-            changed[file] = updated
+        sections = [(COMMON_BEGIN, COMMON_END, common)]
+        if has_remote_desktop(text):
+            if remote_desktop is None:
+                remote_desktop = remote_desktop_text(root)
+            sections.append((REMOTE_DESKTOP_BEGIN, REMOTE_DESKTOP_END, remote_desktop))
+        for begin, end, library in sections:
+            updated = _embedded(text, begin, end, library)
+            if updated is None:
+                problems.append(Problem(file, "windows-common", f"{begin} 與 {end} 必須依序各有一行，換行是 LF"))
+                break
+            text = updated
+        else:
+            if bom + text.encode() != content:
+                changed[file] = bom + text.encode()
     if problems:
         raise ScriptError(problems)
-    for file, updated in changed.items():
-        (root / file).write_bytes(updated)
+    for file, data in changed.items():
+        (root / file).write_bytes(data)
     return list(changed)
 
 
@@ -385,15 +447,14 @@ def _own_files(root: Path, name: str) -> set[str]:
     if not (root / script_path(name)).is_file():
         raise FileNotFoundError(f"腳本不存在：{script_path(name)}")
     files = {script_path(name), verify_path(name), f"cases/windows/{name}.json"}
-    for suffix in ("setup", "change"):
-        files |= {f"cases/windows/{f.name}" for f in (root / "cases/windows").glob(f"{name}.*.{suffix}.ps1")}
-    return files
+    # 前置、改變與 steps 流程的腳本：<項目>.<案例>.<名稱>.ps1
+    return files | {f"cases/windows/{f.name}" for f in (root / "cases/windows").glob(f"{name}.*.*.ps1")}
 
 
 def fingerprint_files(root: Path, name: str) -> list[str]:
     """內容指紋的輸入中存在的檔案，路徑相對於 repo；腳本本身不存在時丟 FileNotFoundError。"""
     files = _own_files(root, name)
-    if name in ENTRIES:
+    if name in BUNDLES:
         # menu 的輸入包含 provision 的全部輸入
         files |= _own_files(root, "provision") | {FLAGS, MENU}
         files |= {script_path(item) for item in script_names(root) if item not in ENTRIES}
@@ -407,7 +468,7 @@ def fingerprint(root: Path, name: str) -> str:
 
 
 def published_files(root: Path) -> list[str]:
-    """可取用的檔案，路徑相對於 repo；不含驗證腳本與 COMMON。"""
+    """可取用的檔案，路徑相對於 repo；不含驗證腳本與 lib/。"""
     return sorted([*map(script_path, script_names(root)), *(f for f in (FLAGS, MENU) if (root / f).is_file())])
 
 
