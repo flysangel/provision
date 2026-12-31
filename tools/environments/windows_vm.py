@@ -23,7 +23,7 @@ import threading
 import time
 import uuid
 import zlib
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
@@ -85,6 +85,7 @@ RESEND_SECONDS = 60  # 要求重開機後仍是同一次開機時，再次要求
 REBOOT_SECONDS = 900
 LOGIN_SECONDS = 60  # 重開機後 sshd 可能較晚啟動
 ATTEMPT_SECONDS = 20
+TERMINAL_SECONDS = 60  # 有終端機的 SSH 登入，包含登入時執行的提醒
 CLIENT_SECONDS = 5  # 兩個遠端桌面用戶端的間隔；同一瞬間連線時 Windows 10 偶爾會拒絕其中一個
 STOP_SECONDS = 5
 
@@ -528,6 +529,24 @@ class Agent:
 # ---- QEMU ----
 
 
+@contextlib.contextmanager
+def _typed(keys: bytes) -> Iterator[int | None]:
+    """內容是 keys 的標準輸入，離開 with 才關閉；keys 是空的時不提供。
+
+    提早關閉時，Windows 11 的 sshd 會結束終端機，還沒執行的輸入就不會執行。
+    """
+    if not keys:
+        yield None
+        return
+    reader, writer = os.pipe()
+    try:
+        os.write(writer, keys)
+        yield reader
+    finally:
+        os.close(reader)
+        os.close(writer)
+
+
 def _spawn(command: list[str], log: Path) -> subprocess.Popen:
     with log.open("ab") as output:
         return subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
@@ -948,14 +967,19 @@ class Session:
         self,
         command: list[str],
         accept: Callable[[subprocess.CompletedProcess], bool],
-        stdin: bytes | None = None,
+        keys: bytes = b"",
     ) -> tuple[bool, subprocess.CompletedProcess | None]:
-        """在 LOGIN_SECONDS 內重試，直到 accept 成立；回傳是否成立與最後一次有結束的結果。"""
+        """在 LOGIN_SECONDS 內重試，直到 accept 成立；回傳是否成立與最後一次有結束的結果。
+
+        有 keys 時當成終端機的輸入，並保持開啟到命令結束。
+        """
+        limit = TERMINAL_SECONDS if keys else ATTEMPT_SECONDS
         end = time.monotonic() + LOGIN_SECONDS
         result = None
         while True:
             try:
-                result = execute(command, Deadline(min(ATTEMPT_SECONDS, self._deadline.remaining())), stdin)
+                with _typed(keys) as stdin:
+                    result = execute(command, Deadline(min(limit, self._deadline.remaining())), stdin)
                 if accept(result):
                     return True, result
             except Timeout:

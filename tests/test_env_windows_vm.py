@@ -256,7 +256,7 @@ class WindowsMachineTest(unittest.TestCase):
         self.stub(
             "ssh",
             'for last; do :; done\nif [ "$last" = hostname ]; then echo provision-test; exit; fi\n'
-            f'cat >"$LOG/typed"\n{body}',
+            f"sed '/^exit/q' >\"$LOG/typed\"\n{body}",
         )
 
     def stub_rdp(self) -> None:
@@ -667,11 +667,16 @@ class WindowsMachineTest(unittest.TestCase):
                 session.run("power.ps1", [], via="ssh")
 
     def test_ssh_login(self) -> None:
-        self.stub_terminal(r"printf '\033[2Jecho provision-%%USERNAME%%\r\nprovision-BigRed\r\n\377'")
+        # 登入結束前關閉輸入時，Windows 11 的 sshd 會提早結束終端機
+        self.stub_terminal(
+            'timeout 0.2 cat >/dev/null; echo $? >"$LOG/input"\n'
+            r"printf '\033[2Jecho provision-%%USERNAME%%\r\nprovision-BigRed\r\n\377'"
+        )
         with self.open() as session:
             output = session.ssh_login("bigred")
             self.assertEqual(output, "\x1b[2Jecho provision-%USERNAME%\r\nprovision-BigRed\r\n\ufffd")
             self.assertEqual((self.log / "typed").read_bytes(), b"echo provision-%USERNAME%\r\nexit\r\n")
+            self.assertEqual((self.log / "input").read_text(encoding="utf-8"), "124\n")
             check, login = self.calls("ssh")
             self.assertEqual(check[-2:], ["Administrator@127.0.0.1", "hostname"])
             self.assertEqual((login[0], login[-1]), ("-tt", "bigred@127.0.0.1"))
@@ -696,7 +701,7 @@ class WindowsMachineTest(unittest.TestCase):
             self.assertNotRegex(str(caught.exception), r"[\x1b\r]")
             self.stub_terminal("exec sleep 60")
             with (
-                mock.patch.object(windows_vm, "ATTEMPT_SECONDS", 0.05),
+                mock.patch.object(windows_vm, "TERMINAL_SECONDS", 0.05),
                 self.assertRaisesRegex(CreateFailed, "時限"),
             ):
                 session.ssh_login("alice")
