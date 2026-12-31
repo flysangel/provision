@@ -136,6 +136,8 @@ plan 階段沒有啟動任何 Windows VM。標「實測」的內容是實作時�
   - 備案（沒有用到）：`Taskband` 的 `NumThumbnails`。
   - 查證：微軟有文件的做法是使用者政策 `TaskbarNoThumbnail`。它在政策機碼內，一般使用者不能自行改回，只作為最後的選擇，並要把限制寫回本文件。
   - 三者在某個系統都無效時，FR-007 在該系統做不到，實作 MUST 停止並回報，不得宣稱支援。
+- **實測（T012，四個系統）**: Active Setup 對每個登入的帳號各執行一次（同時登入的三個帳號也是），三個值都寫入使用者的登錄，
+  檔案總管開啟「此電腦」。`ExtendedUIHoverTime` 有效：在工作列圖示停留 4 秒，有值時只有文字提示，刪除值並重新啟動檔案總管後同樣的動作出現縮圖。
 - **還原**: 移除元件與小程式，不碰任何使用者的值。使用者的已執行記號會留下，所以還原後再套用，已套用過的使用者不會再次套用，符合「只套用一次」。
 - **Alternatives considered**: 登入時的排程工作加自己的記號（桌面已出現，要重新啟動檔案總管）；修改預設使用者的登錄檔（既有使用者不會套用）；
   群組原則（每次都強制）。
@@ -145,8 +147,10 @@ plan 階段沒有啟動任何 Windows VM。標「實測」的內容是實作時�
 - **Decision**: 設定 `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer` 的 `NoClose` 為 1，套用後新登入的工作階段生效。
 - **Rationale**:
   - 查證（Policy CSP「ADMX_StartMenu」）：`NoClose` 會移除開始功能表與安全性畫面的關機、重新啟動、睡眠與休眠，正是 FR-014 的範圍。
-  - 文件只列為使用者層級。寫在 HKLM 是否對全部使用者有效待實測；006 的 `NoRecentDocsHistory` 是相同的情形，已實測有效。
-- **無效時**: 改用同一機碼的 `HidePowerOptions`。查證：文件列為裝置層級，但也會移除登入畫面的電源按鈕；FR-014 不包含登入畫面，所以只作為備案，採用時要寫明。
+  - 文件只列為使用者層級。寫在 HKLM 對全部使用者有效（實測）。
+- **實測（T012，四個系統，以截圖確認）**: 開始功能表的電源選單沒有關機與重新啟動，遠端工作階段只剩「中斷連線」（Windows 11 與 Server 2025 另有鎖定或登入選項）；
+  刪除值後兩者重新出現。Ctrl+Alt+Del 畫面仍有電源圖示，按下後顯示「There are currently no power options available」。
+- **沒有用到的備案**: 同一機碼的 `HidePowerOptions`。查證：文件列為裝置層級，但也會移除登入畫面的電源按鈕，超出 FR-014。
 - **Alternatives considered**: 移除使用者的關機權限（會限制指令，FR-014 明文排除）。
 
 ## R8. `termwrap`
@@ -230,14 +234,28 @@ plan 階段沒有啟動任何 Windows VM。標「實測」的內容是實作時�
   | `PROVISION_RDS_MULTIPLE_SESSIONS` | `allow` 或 `deny` | `fSingleSessionPerUser` 為 0 或 1 |
 
   - 都寫在 `HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services`。查證：前兩項的政策與 `fSingleSessionPerUser` 都在這個機碼；
-    `LicenseServers` 的值名稱與型別待確認，實作時由系統內的 `TerminalServer.admx` 核對。
+    由系統內的 `TerminalServer.admx` 核對：`LicenseServers` 是 `text` 元素，也就是 `REG_SZ`，多個伺服器以逗號分隔；
+    `LicensingMode` 是 `DWORD` 2 或 4；`fSingleSessionPerUser` 啟用是 1、停用是 0。
   - 前兩項要一起帶入。沒有帶入或空字串時不改動；值不正確時在改動前停止。
 - **讀回**: 除了機碼，另以 `Win32_TerminalServiceSetting` 讀取實際的授權模式與授權伺服器；重開機後兩者都要相符。
 - **寬限期**: 套用後沒有任何授權伺服器時，結尾提醒需要 RDS CAL、寬限期 120 天，以及到期後會拒絕連線（查證：微軟文件寫明 120 天）。
   能讀到剩餘天數時一併印出，已過期時說明連線會被拒絕。只讀取，不刪除或重設。離線檢查禁止腳本出現寬限期的機碼路徑 `RCM\GracePeriod`；讀取剩餘天數使用 `Win32_TerminalServiceSetting` 的方法，不讀機碼。
 - **每使用者模式**: 沒有加入網域時警告該模式需要 Active Directory，仍依指定設定。
 - **沒有 Connection Broker**: 查證：微軟文件支援這個做法，但不提供 RemoteApp 與網頁入口，spec 也不需要它們。
-- **待實測**: 在沒有網域的 2022 與 2025，只裝這個角色時三個帳號能否同時連線。
+- **實測（T011，沒有網域）**:
+  | 項目 | `windows-server-2022` | `windows-server-2025` |
+  |---|---|---|
+  | 新增的功能 | `Remote-Desktop-Services`、`RDS-RD-Server` | 相同 |
+  | 安裝後、重開機前 | `InstallState` 已是 `Installed`，`TerminalServerMode` 仍是 0 | 相同 |
+  | 重開機後三個帳號同時使用中 | 是 | 是 |
+  | 三人連線時的可用記憶體（共 4 GiB） | 約 1.2 GB | 約 1.6 GB |
+  | `GetGracePeriodDays` | `DaysLeft`=119 | 相同 |
+  | `GetSpecifiedLicenseServerList`，沒有設定時 | `ReturnValue`=0，空清單 | 相同 |
+
+  - 所以是否等待重開機要比對 `InstallState` 與 `TerminalServerMode`，只看前者會誤判。
+  - 授權的三個政策值寫入後，`Win32_TerminalServiceSetting` 立即讀到，不需要重新啟動服務；沒有設定時 `LicensingType` 是 5。
+    允許多個工作階段後，同一帳號的兩個連線得到兩個工作階段。
+  - 重開機後 Server 2025 會先顯示「Customizing features for you」；第一次登入因此較慢，最久約 3 分鐘才全部可用。
 - **Alternatives considered**: 完整的 RDS 部署（需要網域與 Connection Broker）；`Add-RDServer`（同樣需要部署）。
 
 ## R10. 整批執行、選單與狀態檢查
@@ -260,8 +278,31 @@ plan 階段沒有啟動任何 Windows VM。標「實測」的內容是實作時�
 - **測試密碼**: 每台 VM 隨機產生，只經環境變數送入 VM，不寫入案例、紀錄或輸出。
 - **不支援的內部版本與防毒攔截**: 不能在 VM 內真的製造，所以以替換固定位元組的腳本複本，以及在放入後立即刪除 DLL 來模擬。案例名稱與紀錄不得宣稱是真正的攔截。
 - **每個項目在每個系統的要求**: 適用的系統至少一個 `roundtrip`；不適用的系統至少一個驗證拒絕的 `script`（FR-017）。
-- **資源**: 查證：四個底層都已存在，可用空間 45 GB。`rds-host` 的三個工作階段在 4 GiB 記憶體是否足夠待實測。
+- **資源**: 查證：四個底層都已存在，可用空間 45 GB。實測：`rds-host` 的三個工作階段在 4 GiB 記憶體足夠（R9）。
 - **Alternatives considered**: 由 VM 內連到自己（Windows 用戶端會拒絕連到本機，也不經過網路）；只檢查機碼（FR-017 要求實際連線）。
+
+## 實測：原始值
+
+2026-12-31 由四個乾淨的底層讀取，供「記錄遺失時的預設值」內嵌。四個系統都相同的：
+
+| 項目 | 值 |
+|---|---|
+| `HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server` 的 `fDenyTSConnections`、`fSingleSessionPerUser` | `DWORD` 1 |
+| `HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services` | 機碼存在；`LicensingMode`、`LicenseServers`、`fSingleSessionPerUser` 不存在 |
+| `HKLM\SOFTWARE\Microsoft\Command Processor` 的 `AutoRun` | 機碼存在，值不存在 |
+| `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer` 的 `NoClose` | 機碼存在，值不存在 |
+| `TermService` 的 `ServiceDll` | `REG_EXPAND_SZ`，`%SystemRoot%\System32\termsrv.dll` |
+| `TermService` 的類型、啟動方式、狀態 | `Type`=32（共用）、手動、已停止；開啟遠端桌面後才執行 |
+| 登入設定的三個元件、`%ProgramFiles%\provision` | 不存在 |
+
+不同的（影響密碼的檢查）：
+
+| 系統 | `PasswordComplexity` | 最短長度 | 帳號鎖定門檻 |
+|---|---|---|---|
+| `windows-10-22h2` | 0 | 0 | 0（不鎖定） |
+| `windows-11-24h2` | 0 | 0 | 10 |
+| `windows-server-2022` | 1 | 0 | 0（不鎖定） |
+| `windows-server-2025` | 1 | 0 | 10 |
 
 ## 查證的來源
 

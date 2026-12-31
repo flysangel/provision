@@ -513,7 +513,7 @@ function Get-ProvisionTermWrapState {
 
 # ---- 工作階段主機的狀態 ----
 
-# 還沒有重開機時角色的狀態與實際的模式不同。待實測：安裝後、重開機前 InstallState 的值
+# 還沒有重開機時角色的狀態與實際的模式不同。實測：安裝後、重開機前 InstallState 已是 Installed
 function Get-ProvisionSessionHostRole {
     param([bool]$IsApplicationServer)
     $features = @(Get-WindowsFeature -Name 'RDS-RD-Server' -ErrorAction Stop)
@@ -526,7 +526,7 @@ function Get-ProvisionSessionHostRole {
     return '否'
 }
 
-# 服務實際使用的授權伺服器。待實測：沒有設定時的 ReturnValue
+# 服務實際使用的授權伺服器。實測：沒有設定時 ReturnValue 是 0，清單是空的
 function Get-ProvisionActiveLicenseServer {
     param([object]$Setting)
     $result = Invoke-CimMethod -InputObject $Setting -MethodName 'GetSpecifiedLicenseServerList' -ErrorAction Stop
@@ -535,7 +535,7 @@ function Get-ProvisionActiveLicenseServer {
     if ($null -ne $list) { $list.Value | Where-Object { $_ } | ForEach-Object { [string]$_ } }
 }
 
-# 政策機碼的授權伺服器。值的型別待實測，所以字串與多字串都接受
+# 政策機碼的授權伺服器。群組原則寫入的是以逗號分隔的字串；多字串也接受
 function Get-ProvisionPolicyLicenseServer {
     $value = Get-ProvisionRegistryValue $ProvisionTerminalPolicyKey 'LicenseServers'
     if (-not $value.exists) { return }
