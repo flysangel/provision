@@ -5,5 +5,6 @@
   "ipv6": true,
   "power": true,
   "openssh": true,
-  "windows-update": true
+  "windows-update": true,
+  "accounts": true
 }
