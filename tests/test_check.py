@@ -305,10 +305,8 @@ class WindowsTest(RepoCopy):
             ("windows/x.exe", "binary"),
             ("cases/windows/power.json", "cases"),
             ("windows/menu.json", "windows-items"),
+            # 不認得的項目只回報一次，不再列出它缺少的檔案
             ("windows/tls2.ps1", "windows-items"),
-            ("windows/tls2.verify.ps1", "windows-items"),
-            ("cases/windows/tls2.json", "windows-items"),
-            ("windows/flags.json", "windows-items"),
         )
         self.assertEqual(problems, sorted(set(problems)))
         self.assertEqual(sum(problem.code == "cases" for problem in problems), 1)
