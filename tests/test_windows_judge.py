@@ -438,20 +438,20 @@ class WindowsJudgeTest(unittest.TestCase):
                 # 中途不成立就重新計算
                 ([(0, [ALICE, BOB]), (20, [ALICE, BOB_OFF]), (40, [ALICE, BOB])], "", 70),
                 # 期限內開始成立就走完
-                ([(180, [ALICE, BOB])], "", 210),
-                ([(182, [ALICE, BOB])], failed, 180),
-                ([], failed, 180),
-                ([(0, [ALICE_OFF, BOB_OFF, ("provision", True)])], failed, 180),
-                ([(0, [ALICE])], mismatch, 180),
-                ([(10, [ALICE]), (20, [])], mismatch, 180),
-                ([(170, [ALICE, BOB]), (190, [ALICE])], mismatch, 190),
+                ([(300, [ALICE, BOB])], "", 330),
+                ([(302, [ALICE, BOB])], failed, 300),
+                ([], failed, 300),
+                ([(0, [ALICE_OFF, BOB_OFF, ("provision", True)])], failed, 300),
+                ([(0, [ALICE])], mismatch, 300),
+                ([(10, [ALICE]), (20, [])], mismatch, 300),
+                ([(290, [ALICE, BOB]), (310, [ALICE])], mismatch, 310),
             ),
         )
         # 同一個帳號列兩次時要有兩個
         self.assert_connect(
             ["alice", "Alice"],
             "together",
-            (([(0, [ALICE, ALICE])], "", 30), ([(0, [ALICE, ALICE_OFF, BOB])], mismatch, 180)),
+            (([(0, [ALICE, ALICE])], "", 30), ([(0, [ALICE, ALICE_OFF, BOB])], mismatch, 300)),
         )
 
     def test_not_together(self):
@@ -461,10 +461,10 @@ class WindowsJudgeTest(unittest.TestCase):
             (
                 ([(0, [ALICE])], "", 90),
                 ([(30, [ALICE, BOB_OFF]), (60, [ALICE_OFF, BOB]), (80, [])], "", 120),
-                ([(180, [ALICE])], "", 270),
+                ([(300, [ALICE])], "", 390),
                 ([(10, [ALICE]), (50, [ALICE, BOB]), (52, [ALICE])], records.SESSIONS_MISMATCH, 50),
-                ([(182, [ALICE])], records.RDP_LOGIN_FAILED, 180),
-                ([(0, [ALICE_OFF, ("provision", True)])], records.RDP_LOGIN_FAILED, 180),
+                ([(302, [ALICE])], records.RDP_LOGIN_FAILED, 300),
+                ([(0, [ALICE_OFF, ("provision", True)])], records.RDP_LOGIN_FAILED, 300),
             ),
         )
 
@@ -477,8 +477,8 @@ class WindowsJudgeTest(unittest.TestCase):
                 ([(20, [ALICE]), (40, [ALICE_OFF]), (42, [ALICE])], "", 110),
                 ([(10, [ALICE]), (40, [ALICE, ("ALICE", False)])], records.SESSIONS_MISMATCH, 40),
                 ([(10, [ALICE]), (40, [ALICE, ALICE])], records.SESSIONS_MISMATCH, 40),
-                ([(0, [ALICE_OFF])], records.RDP_LOGIN_FAILED, 180),
-                ([], records.RDP_LOGIN_FAILED, 180),
+                ([(0, [ALICE_OFF])], records.RDP_LOGIN_FAILED, 300),
+                ([], records.RDP_LOGIN_FAILED, 300),
             ),
         )
 
