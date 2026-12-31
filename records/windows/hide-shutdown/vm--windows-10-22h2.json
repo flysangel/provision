@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "windows/hide-shutdown.ps1",
+  "environment": "vm",
+  "platform": "windows-10-22h2",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "1a460a2bdd2cce931ccb6d28b04944f1626113fbdae2dbcdcf86eabf4ba8f94b",
+  "image": "ef7312733a9f5d7d51cfa04ac497671995674ca5e1058d5164d6028f0938d668",
+  "finished_at": "2026-12-31T13:25:22Z"
+}
