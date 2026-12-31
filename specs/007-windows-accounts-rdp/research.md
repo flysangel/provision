@@ -219,6 +219,9 @@ plan 階段沒有啟動任何 Windows VM。標「實測」的內容是實作時�
   「transitioning from CsrConnected in response to EvCsrInitialized」，代碼 `0x80004001`。
   錯開時間，以及之後兩次再同時連線都成功。原因沒有查明；發生時重新連線即可。實測工具改為每個用戶端間隔 5 秒。
 
+- **實測（T029，兩個用戶端）**: 在遠端桌面工作階段內安裝與還原時連線會中斷，但 SYSTEM 工作都完成並清除自己；刪除兩個 DLL 後仍能還原；
+  模擬的不支援版本與檔案被移除都回到套用前的狀態，之後仍可遠端登入。乾淨系統還原後服務停在「已停止、手動」。
+
 - **Alternatives considered**: 替換磁碟上的 `termsrv.dll`（FR-010 禁止）；只設定 `fDenyTSConnections` 與單一工作階段的值（不能讓兩人同時連線）；
   自行編譯 TermWrap 最新的原始碼（repo 不放執行檔，目標機器也沒有編譯環境）。
 
@@ -259,6 +262,8 @@ plan 階段沒有啟動任何 Windows VM。標「實測」的內容是實作時�
   - 移除角色時 Windows 會在 `HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server` 寫入 `fDenyTSConnectionsBackup`=0，重開機時把 `fDenyTSConnections` 改成 0。
     沒有查到微軟的文件。逐一實測（Server 2025）：先關閉遠端桌面再移除角色、還原後刪除這個值，重開機後都仍被開啟；把它改成 1 才維持關閉，而且重開機後它會消失。
     所以開啟與還原遠端桌面的共用函式在這個值存在時把它改成目前的設定；放在共用函式是因為整批還原時 `accounts` 在 `rds-host` 之後才關閉遠端桌面。
+  - 移除角色後，重開機前的 `InstallState` 是 `Available`；重開機後兩個功能與套用前相同。不允許多個工作階段的設定不必重開機就生效。
+  - 剛開機時 `Get-WindowsFeature` 偶爾失敗（DISM `0xc0040009`，Server 2025 出現一次），所以讀取功能時重試，最多約 50 秒。
   - 重開機後 Server 2025 會先顯示「Customizing features for you」；第一次登入因此較慢，最久約 3 分鐘才全部可用。
 - **Alternatives considered**: 完整的 RDS 部署（需要網域與 Connection Broker）；`Add-RDServer`（同樣需要部署）。
 

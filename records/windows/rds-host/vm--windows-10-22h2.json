@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "script": "windows/rds-host.ps1",
+  "environment": "vm",
+  "platform": "windows-10-22h2",
+  "result": "pass",
+  "reason": "",
+  "fingerprint": "3587a57fcf70d6b5d545b5a4ad42210e4d8ac14daff81f60d5deec6872c2f624",
+  "image": "ef7312733a9f5d7d51cfa04ac497671995674ca5e1058d5164d6028f0938d668",
+  "finished_at": "2026-12-31T12:56:32Z"
+}
