@@ -28,6 +28,19 @@ function Get-RegistryText {
 $server = 'SYSTEM\CurrentControlSet\Control\Terminal Server'
 $policy = 'SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services'
 $termService = 'SYSTEM\CurrentControlSet\Services\TermService'
+# 剛開機時元件服務可能還不能使用（實測：DISM 0xc0040009），所以重試
+function Get-Feature {
+    param([string]$Name)
+    for ($attempt = 1; ; $attempt++) {
+        try {
+            return @(Get-WindowsFeature -Name $Name -ErrorAction Stop)
+        } catch {
+            if ($attempt -ge 6) { throw }
+        }
+        Start-Sleep -Seconds 10
+    }
+}
+
 foreach ($name in 'fDenyTSConnections', 'fSingleSessionPerUser') { $state["server.$name"] = Get-RegistryText $server $name }
 foreach ($name in 'fDenyTSConnections', 'fSingleSessionPerUser', 'LicensingMode', 'LicenseServers') {
     $state["policy.$name"] = Get-RegistryText $policy $name
@@ -51,7 +64,7 @@ if ([IO.Directory]::Exists($directory)) {
 }
 
 if ((Get-RegistryText 'SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'InstallationType') -ceq 'String Server') {
-    $state['role'] = (Get-WindowsFeature -Name 'RDS-RD-Server' -ErrorAction Stop).InstallState
+    $state['role'] = @(Get-Feature 'RDS-RD-Server')[0].InstallState
 }
 
 # provision 記下的項目狀態

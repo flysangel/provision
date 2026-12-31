@@ -61,12 +61,25 @@ foreach ($name in 'LicensingMode', 'LicenseServers', 'fSingleSessionPerUser') {
     $state["policy.$name.data"] = $value.Data
 }
 
+# 剛開機時元件服務可能還不能使用（實測：DISM 0xc0040009），所以重試
+function Get-Feature {
+    param([string]$Name)
+    for ($attempt = 1; ; $attempt++) {
+        try {
+            return @(Get-WindowsFeature -Name $Name -ErrorAction Stop)
+        } catch {
+            if ($attempt -ge 6) { throw }
+        }
+        Start-Sleep -Seconds 10
+    }
+}
+
 # Windows 10／11 沒有 Get-WindowsFeature
 $isServer = (Read-Value 'SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'InstallationType').Data -eq 'Server'
 foreach ($name in 'Remote-Desktop-Services', 'RDS-RD-Server') {
     $state["feature.$name"] = 'unsupported'
     if ($isServer) {
-        $features = @(Get-WindowsFeature -Name $name -ErrorAction Stop)
+        $features = @(Get-Feature $name)
         $state["feature.$name"] = if ($features.Count -eq 1) { [string]$features[0].InstallState } else { 'missing' }
     }
 }

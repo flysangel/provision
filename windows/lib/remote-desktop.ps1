@@ -24,6 +24,7 @@
 #   Active      是、否、無法確認；檢查生效時的任何失敗都是「無法確認」，MUST NOT 當成生效
 #   Reason      Active 不是「是」時的原因
 #   服務剛啟動時可能還沒有接聽，要等待的呼叫端自行重複讀取。
+# Get-ProvisionWindowsFeature [名稱...]               只用於 Windows Server；Get-WindowsFeature 的結果，暫時失敗時重試
 # Get-ProvisionSessionHostState                       只用於 Windows Server，回傳物件：
 #   Role              是、否、等待重開機（安裝或移除都算）
 #   LicensingMode     每裝置、每使用者、沒有設定
@@ -531,9 +532,22 @@ function Get-ProvisionTermWrapState {
 # ---- 工作階段主機的狀態 ----
 
 # 還沒有重開機時角色的狀態與實際的模式不同。實測：安裝後、重開機前 InstallState 已是 Installed
+# 省略 Name 時是全部功能。剛開機時元件服務可能還不能使用（實測 Windows Server 2025：DISM 0xc0040009），所以重試
+function Get-ProvisionWindowsFeature {
+    param([string[]]$Name = @('*'))
+    for ($attempt = 1; ; $attempt++) {
+        try {
+            return @(Get-WindowsFeature -Name $Name -ErrorAction Stop)
+        } catch {
+            if ($attempt -ge 6) { throw }
+        }
+        Start-Sleep -Seconds 10
+    }
+}
+
 function Get-ProvisionSessionHostRole {
     param([bool]$IsApplicationServer)
-    $features = @(Get-WindowsFeature -Name 'RDS-RD-Server' -ErrorAction Stop)
+    $features = @(Get-ProvisionWindowsFeature 'RDS-RD-Server')
     if ($features.Count -ne 1) { throw '無法讀取 RDS-RD-Server 的安裝狀態' }
     $install = [string]$features[0].InstallState
     if (@('InstallPending', 'UninstallPending') -contains $install) { return '等待重開機' }
