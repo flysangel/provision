@@ -133,7 +133,7 @@ docs/scripts.md、README.md        # 修改：用法、授權風險與限制
 | `NoClose` 在機器層級無效 | 改用 `HidePowerOptions`，並寫明也會影響登入畫面（R7） |
 | 沒有網域的 Server 不能讓三人連線 | 停止並回報維護者；不得以其他方式繞過授權（R9） |
 | 底層的評估期限 | 用戶端是 90 天；過期要重建，而相同的映像可能已無法取得（006 的 research） |
-| 磁碟空間 | 可用 45 GB，一次只執行一台 VM；角色安裝的用量未量測 |
+| 磁碟與記憶體 | 可用 45 GB。原定一次只執行一台 VM，量測後改為最多同時兩台，以 `--platform` 分開執行（research.md R11「資源」） |
 
 ## Complexity Tracking
 
