@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "clean",
+      "flow": "roundtrip",
+      "platforms": ["windows-server-2022", "windows-server-2025"],
+      "change": true
+    },
+    {
+      "name": "changed",
+      "flow": "roundtrip",
+      "platforms": ["windows-server-2022", "windows-server-2025"],
+      "setup": true,
+      "environment": {
+        "PROVISION_RDS_LICENSING_MODE": "per-device",
+        "PROVISION_RDS_LICENSE_SERVERS": "license.example.invalid,192.0.2.10",
+        "PROVISION_RDS_MULTIPLE_SESSIONS": "allow"
+      }
+    },
+    {
+      "name": "record-lost",
+      "flow": "roundtrip",
+      "platforms": ["windows-server-2022", "windows-server-2025"],
+      "lose_record": true,
+      "environment": {
+        "PROVISION_RDS_LICENSING_MODE": "per-device",
+        "PROVISION_RDS_LICENSE_SERVERS": "license.example.invalid,192.0.2.10",
+        "PROVISION_RDS_MULTIPLE_SESSIONS": "deny"
+      }
+    },
+    {
+      "name": "sessions",
+      "flow": "steps",
+      "platforms": ["windows-server-2022", "windows-server-2025"],
+      "steps": [
+        {"run": "prepare"},
+        {"reboot": true},
+        {"connect": ["alice", "bob", "carol"]},
+        {"run": "licensed"},
+        {"connect": ["alice", "alice"]},
+        {"reboot": true},
+        {"run": "settings"},
+        {"run": "deny"},
+        {"run": "settings"},
+        {"connect": ["alice", "alice"], "expect": "one-session"}
+      ]
+    },
+    {
+      "name": "role-kept",
+      "flow": "steps",
+      "platforms": ["windows-server-2022", "windows-server-2025"],
+      "steps": [
+        {"run": "prepare"},
+        {"reboot": true},
+        {"run": "restore"},
+        {"reboot": true},
+        {"run": "kept"},
+        {"connect": ["alice"]}
+      ]
+    },
+    {
+      "name": "invalid",
+      "flow": "script",
+      "platforms": ["windows-server-2022", "windows-server-2025"],
+      "setup": true
+    },
+    {
+      "name": "client",
+      "flow": "script",
+      "platforms": ["windows-10-22h2", "windows-11-24h2"],
+      "setup": true
+    }
+  ]
+}

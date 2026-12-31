@@ -122,12 +122,12 @@
 
 **Independent Test**: 用戶端兩個、Server 三個帳號同時連線，還原後回到原狀；沒有確認風險、校驗碼不符、不支援與不適用時沒有改動。
 
-- [ ] T022 [P] [US3] TermWrap 項目（research.md R8；FR-009 到 FR-012）：新檔 `windows/termwrap.ps1`、`windows/termwrap.verify.ps1`。下載與雜湊依 `data-model.md`「TermWrap 的固定值」，生效的三個條件依 research.md R8；`PROVISION_TERMWRAP_ACCEPT_RISK`、檢查順序與結束碼依 `contracts/scripts.md`；切換服務由一次性的 SYSTEM 工作執行，失敗時設回且狀態為 `restored`（`data-model.md`「各項目的預期狀態」）
-- [ ] T023 [P] [US3] TermWrap 的案例（contracts/test-cases.md「必要的案例」的 `termwrap` 五列與 `roundtrip`，模擬的案例以 `simulated-` 開頭並寫明不是真的）：新檔 `cases/windows/termwrap.json` 與 `cases/windows/termwrap.*.ps1`；需要確認風險的案例以 `environment` 帶入
-- [ ] T024 [P] [US3] 工作階段主機項目（research.md R9；FR-018 到 FR-020）：新檔 `windows/rds-host.ps1`、`windows/rds-host.verify.ps1`，檔頭 `reboot` 是 `yes`（`data-model.md` 設定項目.重開機）。環境變數依 `contracts/scripts.md`，用戶端在改動前以 3 結束；寬限期提醒寫入 `PROVISION_NOTICE_FILE`，單獨執行時在結尾印出
-- [ ] T025 [P] [US3] 工作階段主機的案例（contracts/test-cases.md「必要的案例」的 `rds-host` 五列與 `roundtrip`）：新檔 `cases/windows/rds-host.json` 與 `cases/windows/rds-host.*.ps1`
-- [ ] T026 [P] [US3] 狀態檢查入口（contracts/scripts.md「remote-desktop-status.ps1」；FR-013、US3-18）：新檔 `windows/remote-desktop-status.ps1`、`windows/remote-desktop-status.verify.ps1`、`cases/windows/remote-desktop-status.json` 與 `cases/windows/remote-desktop-status.*.setup.ps1`（兩種系統各有沒有安裝、已安裝的案例，用戶端另有檔案遺失；前後狀態不變）
-- [ ] T027 [P] [US3] 在 `windows/menu.ps1` 勾選 `termwrap` 套用時顯示授權風險與確認方塊，依 `contracts/scripts.md`「選單」產生指令；不加密碼欄位，只說明環境變數（FR-011、US3-4）
+- [X] T022 [P] [US3] TermWrap 項目（research.md R8；FR-009 到 FR-012）：新檔 `windows/termwrap.ps1`、`windows/termwrap.verify.ps1`。下載與雜湊依 `data-model.md`「TermWrap 的固定值」，生效的三個條件依 research.md R8；`PROVISION_TERMWRAP_ACCEPT_RISK`、檢查順序與結束碼依 `contracts/scripts.md`；切換服務由一次性的 SYSTEM 工作執行，失敗時設回且狀態為 `restored`（`data-model.md`「各項目的預期狀態」）
+- [X] T023 [P] [US3] TermWrap 的案例（contracts/test-cases.md「必要的案例」的 `termwrap` 五列與 `roundtrip`，模擬的案例以 `simulated-` 開頭並寫明不是真的）：新檔 `cases/windows/termwrap.json` 與 `cases/windows/termwrap.*.ps1`；需要確認風險的案例以 `environment` 帶入
+- [X] T024 [P] [US3] 工作階段主機項目（research.md R9；FR-018 到 FR-020）：新檔 `windows/rds-host.ps1`、`windows/rds-host.verify.ps1`，檔頭 `reboot` 是 `yes`（`data-model.md` 設定項目.重開機）。環境變數依 `contracts/scripts.md`，用戶端在改動前以 3 結束；寬限期提醒寫入 `PROVISION_NOTICE_FILE`，單獨執行時在結尾印出
+- [X] T025 [P] [US3] 工作階段主機的案例（contracts/test-cases.md「必要的案例」的 `rds-host` 五列與 `roundtrip`）：新檔 `cases/windows/rds-host.json` 與 `cases/windows/rds-host.*.ps1`
+- [X] T026 [P] [US3] 狀態檢查入口（contracts/scripts.md「remote-desktop-status.ps1」；FR-013、US3-18）：新檔 `windows/remote-desktop-status.ps1`、`windows/remote-desktop-status.verify.ps1`、`cases/windows/remote-desktop-status.json` 與 `cases/windows/remote-desktop-status.*.setup.ps1`（兩種系統各有沒有安裝、已安裝的案例，用戶端另有檔案遺失；前後狀態不變）
+- [X] T027 [P] [US3] 在 `windows/menu.ps1` 勾選 `termwrap` 套用時顯示授權風險與確認方塊，依 `contracts/scripts.md`「選單」產生指令；不加密碼欄位，只說明環境變數（FR-011、US3-4）
 - [ ] T028 [US3] 收尾：在 `windows/flags.json`（`termwrap`、`rds-host` 是 `false`）、`windows/menu.json`（適用系統依 `data-model.md` 設定項目.適用的系統）加入兩項，執行 `tools embed`，修正 `check` 與單元測試的問題（依賴 T022 到 T027）
 - [ ] T029 [US3] 依序執行 `uv run python -m tools test windows-vm --script windows/termwrap.ps1` 與 `windows/rds-host.ps1`、`windows/remote-desktop-status.ps1`，修正這三項的腳本與案例直到四個系統通過，commit `records/windows/termwrap/`、`records/windows/rds-host/`、`records/windows/remote-desktop-status/`（SC-005 到 SC-007；依賴 T028）
 
