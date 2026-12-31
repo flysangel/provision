@@ -331,6 +331,7 @@ class ClientTest(Case):
         arguments = self.read("stdin").splitlines()
         for expected in ("/v:127.0.0.1:1234", "/u:bigred", f"/p:{PASSWORD}"):
             self.assertIn(expected, arguments)
+        self.assertFalse([argument for argument in arguments if argument.startswith("/timeout")])
         self.assertEqual(self.read("arguments"), "/args-from:stdin\n")
         self.assertEqual(self.read("display"), ":7\n")
         self.assertNotIn(PASSWORD, repr(process.args))

@@ -455,6 +455,8 @@ class WindowsMachineTest(unittest.TestCase):
                 sorted(client[:3] for client in self.clients(2)),
                 [[server, "/u:alice", "/p:other-value"], [server, "/u:bigred", f"/p:{password}"]],
             )
+            # 授權伺服器無法連線時，伺服器較晚才回應
+            self.assertTrue(all("/timeout:120000" in client for client in self.clients(2)))
             self.assertEqual(self.alive(session), 3)
             self.assertEqual(session.connection_log(), "/p:***\n/p:***")
             self.assertEqual(self.guest.arguments, [["logoff-console"]])

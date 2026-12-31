@@ -87,6 +87,8 @@ LOGIN_SECONDS = 60  # 重開機後 sshd 可能較晚啟動
 ATTEMPT_SECONDS = 20
 TERMINAL_SECONDS = 60  # 有終端機的 SSH 登入，包含登入時執行的提醒
 CLIENT_SECONDS = 5  # 兩個遠端桌面用戶端的間隔；同一瞬間連線時 Windows 10 偶爾會拒絕其中一個
+# 用戶端等伺服器回應的上限。實測：授權伺服器無法連線時，Windows Server 2022 超過用戶端預設的 9 秒才完成連線
+CLIENT_WAIT_SECONDS = 120
 STOP_SECONDS = 5
 
 VIAS = ("serial", "desktop", "ssh")
@@ -924,7 +926,9 @@ class Session:
                         time.sleep(min(CLIENT_SECONDS, self._deadline.remaining()))
                     log = directory / f"client-{number}.log"
                     self._client_logs.append((log, password))
-                    stack.enter_context(rdp.client(display, self._machine.rdp_port, user, password, log))
+                    stack.enter_context(
+                        rdp.client(display, self._machine.rdp_port, user, password, log, CLIENT_WAIT_SECONDS)
+                    )
                 self._clients = stack.pop_all()
         except (OSError, rdp.DesktopFailed) as error:
             raise CreateFailed(f"無法啟動遠端桌面用戶端：{self._tail(str(error))}") from error

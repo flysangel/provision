@@ -324,8 +324,13 @@ def _check_credentials(user: str, password: str) -> None:
 
 
 @contextmanager
-def client(display: str, port: int, user: str, password: str, log: Path) -> Iterator[subprocess.Popen]:
-    """啟動用戶端，連到 127.0.0.1 的 port；全部參數由標準輸入傳入，每行一個。離開時結束整個程序群組。"""
+def client(
+    display: str, port: int, user: str, password: str, log: Path, seconds: int = 0
+) -> Iterator[subprocess.Popen]:
+    """啟動用戶端，連到 127.0.0.1 的 port；全部參數由標準輸入傳入，每行一個。離開時結束整個程序群組。
+
+    seconds 是用戶端等伺服器回應的上限；0 是用戶端的預設值（FreeRDP 3 約 9 秒）。
+    """
     _check_credentials(user, password)
     arguments = [
         f"/v:127.0.0.1:{port}",
@@ -334,6 +339,7 @@ def client(display: str, port: int, user: str, password: str, log: Path) -> Iter
         "/cert:ignore",
         f"/size:{SIZE}",
         f"/t:{WINDOW}",
+        *([f"/timeout:{seconds * 1000}"] if seconds else []),
     ]
     with log.open("wb") as output:
         process = subprocess.Popen(
