@@ -141,8 +141,8 @@
 
 **Independent Test**: 套用後以遠端桌面登入檢查，還原後再檢查一次。
 
-- [ ] T030 [US4] 關機選項項目（research.md R7，做法用 T012 的結果；FR-014）：新檔 `windows/hide-shutdown.ps1`、`windows/hide-shutdown.verify.ps1`、`cases/windows/hide-shutdown.json` 與 `cases/windows/hide-shutdown.*.ps1`（`roundtrip` 與遠端登入後讀回政策的 `steps`）
-- [ ] T031 [US4] 收尾：在 `windows/flags.json`、`windows/menu.json` 把 `hide-shutdown` 加在 `accounts` 之後、`termwrap` 之前，執行 `tools embed`（依賴 T030）
+- [X] T030 [US4] 關機選項項目（research.md R7，做法用 T012 的結果；FR-014）：新檔 `windows/hide-shutdown.ps1`、`windows/hide-shutdown.verify.ps1`、`cases/windows/hide-shutdown.json` 與 `cases/windows/hide-shutdown.*.ps1`（`roundtrip` 與遠端登入後讀回政策的 `steps`）
+- [X] T031 [US4] 收尾：在 `windows/flags.json`、`windows/menu.json` 把 `hide-shutdown` 加在 `accounts` 之後、`termwrap` 之前，執行 `tools embed`（依賴 T030）
 - [ ] T032 [US4] 執行 `uv run python -m tools test windows-vm --script windows/hide-shutdown.ps1`，修正到四個系統通過，commit `records/windows/hide-shutdown/`（依賴 T031）
 
 **Checkpoint**: 五個項目都可單獨套用與還原。

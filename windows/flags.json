@@ -8,6 +8,7 @@
   "windows-update": true,
   "logon-settings": true,
   "accounts": true,
+  "hide-shutdown": true,
   "termwrap": false,
   "rds-host": false
 }
