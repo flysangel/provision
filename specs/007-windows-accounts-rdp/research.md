@@ -256,6 +256,9 @@ plan 階段沒有啟動任何 Windows VM。標「實測」的內容是實作時�
   - 所以是否等待重開機要比對 `InstallState` 與 `TerminalServerMode`，只看前者會誤判。
   - 授權的三個政策值寫入後，`Win32_TerminalServiceSetting` 立即讀到，不需要重新啟動服務；沒有設定時 `LicensingType` 是 5。
     允許多個工作階段後，同一帳號的兩個連線得到兩個工作階段。
+  - 移除角色時 Windows 會在 `HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server` 寫入 `fDenyTSConnectionsBackup`=0，重開機時把 `fDenyTSConnections` 改成 0。
+    沒有查到微軟的文件。逐一實測（Server 2025）：先關閉遠端桌面再移除角色、還原後刪除這個值，重開機後都仍被開啟；把它改成 1 才維持關閉，而且重開機後它會消失。
+    所以開啟與還原遠端桌面的共用函式在這個值存在時把它改成目前的設定；放在共用函式是因為整批還原時 `accounts` 在 `rds-host` 之後才關閉遠端桌面。
   - 重開機後 Server 2025 會先顯示「Customizing features for you」；第一次登入因此較慢，最久約 3 分鐘才全部可用。
 - **Alternatives considered**: 完整的 RDS 部署（需要網域與 Connection Broker）；`Add-RDServer`（同樣需要部署）。
 

@@ -36,7 +36,8 @@ function Get-Status {
 # 檔案不存在或還在寫入時是空字串
 function Get-Note {
     param([string]$Name)
-    return ([string](Get-Content -LiteralPath "$work\$Name" -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)).Trim()
+    # 沒有輸出的管線以 [string] 轉換時仍是 $null，所以放在字串內
+    return "$(Get-Content -LiteralPath "$work\$Name" -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)".Trim()
 }
 
 # 完成：狀態是 applied，工作階段內的執行已結束，而且腳本自己的一次性工作已註銷。

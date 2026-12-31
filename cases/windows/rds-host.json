@@ -43,7 +43,11 @@
         {"run": "settings"},
         {"run": "deny"},
         {"run": "settings"},
-        {"connect": ["alice", "alice"], "expect": "one-session"}
+        {"connect": ["alice", "alice"], "expect": "one-session"},
+        {"disconnect": true},
+        {"run": "restore"},
+        {"reboot": true},
+        {"run": "closed"}
       ]
     },
     {

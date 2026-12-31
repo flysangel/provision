@@ -1629,6 +1629,20 @@ function Remove-ProvisionRemoteDesktopRule {
     Find-ProvisionRemoteDesktopRule $Item | Remove-NetFirewallRule -ErrorAction Stop
 }
 
+# 實測（Windows Server 2025）：移除 RDS-RD-Server 時 Windows 寫入 fDenyTSConnectionsBackup=0，重開機時據此開啟遠端桌面。
+# 微軟文件沒有說明這個值；存在而與目前的設定不同時改成相同，重開機後才會維持目前的設定（research.md R9）
+function Test-ProvisionRemoteDesktopBackupStale {
+    $backup = Get-ProvisionRegistryValue $ProvisionTerminalServerKey 'fDenyTSConnectionsBackup'
+    $now = Get-ProvisionRemoteDesktopOriginal
+    return $backup.exists -and $now.exists -and $now.kind -eq 'DWord' -and [string]$backup.data -ne [string]$now.data
+}
+
+function Sync-ProvisionRemoteDesktopBackup {
+    if (-not (Test-ProvisionRemoteDesktopBackupStale)) { return }
+    $now = Get-ProvisionRemoteDesktopOriginal
+    Set-ProvisionRegistryValue $ProvisionTerminalServerKey 'fDenyTSConnectionsBackup' 'DWord' $now.data
+}
+
 function Enable-ProvisionRemoteDesktop {
     param([string]$Item)
     $name = Get-ProvisionRemoteDesktopRuleName $Item
@@ -1636,6 +1650,7 @@ function Enable-ProvisionRemoteDesktop {
     if (-not (Test-ProvisionRemoteDesktopOpen (Get-ProvisionRemoteDesktopOriginal))) {
         Set-ProvisionRegistryValue $ProvisionTerminalServerKey 'fDenyTSConnections' 'DWord' 0
     }
+    Sync-ProvisionRemoteDesktopBackup
     Start-ProvisionTermService
     if (@(Get-ProvisionRemoteDesktopRuleUnmet $Item).Count -gt 0) {
         # 這個名稱只由本專案使用，內容不符時重建
@@ -1660,6 +1675,7 @@ function Restore-ProvisionRemoteDesktop {
     param([string]$Item, [object]$Original)
     Remove-ProvisionRemoteDesktopRule $Item
     if (-not (Test-ProvisionRemoteDesktopOpen $Original)) { Restore-ProvisionRegistryValue $Original }
+    Sync-ProvisionRemoteDesktopBackup
 }
 
 function Get-ProvisionRemoteDesktopRestoreUnmet {
@@ -1670,6 +1686,7 @@ function Get-ProvisionRemoteDesktopRestoreUnmet {
     if (-not (Test-ProvisionRemoteDesktopOpen $Original) -and -not (Test-ProvisionRegistryValue $Original)) {
         'fDenyTSConnections 與原值不同'
     }
+    if (Test-ProvisionRemoteDesktopBackupStale) { 'fDenyTSConnectionsBackup 與目前的設定不同，重開機後會改變遠端桌面的設定' }
 }
 
 # 只確認本機有行程接聽這個埠，不確認是哪一個行程
