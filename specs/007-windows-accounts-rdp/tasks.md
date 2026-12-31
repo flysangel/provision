@@ -156,7 +156,7 @@
 - [X] T035 [P] 執行 `uv run python -m tools index` 更新 `docs/scripts.md`；依 `contracts/tools-cli.md` 核對各項目適用系統與入口的輸出，不符時修正 `tools/index.py` 與 `tests/test_index.py`
 - [X] T036 依 `quickstart.md` 第 1 節執行單元測試、`check`、`selftest`，修正未通過的項目；確認 `linux/`、`windows/lib/common.ps1` 沒有改動、006 七個項目的 28 份紀錄仍有效（依賴 T033 到 T035）
 - [X] T037 執行 `uv run python -m tools test windows-vm --script windows/provision.ps1` 與 `windows/menu.ps1`，修正到四個系統通過，commit `records/windows/provision/`、`records/windows/menu/`（依賴 T036）
-- [ ] T038 執行 `uv run python -m tools affected`，重測指紋已改變的 Windows 腳本，直到 `records/windows/` 的 60 份紀錄都是有效的通過紀錄（quickstart.md 第 4、5 節）；把仍待確認的事與實測結果寫回 `specs/007-windows-accounts-rdp/research.md`（依賴 T037）
+- [X] T038 執行 `uv run python -m tools affected`，重測指紋已改變的 Windows 腳本，直到 `records/windows/` 的 60 份紀錄都是有效的通過紀錄（quickstart.md 第 4、5 節）；把仍待確認的事與實測結果寫回 `specs/007-windows-accounts-rdp/research.md`（依賴 T037）
 
 ---
 
