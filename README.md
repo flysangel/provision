@@ -3,9 +3,10 @@
 在 Linux（Alpine、Ubuntu LTS）主機上安裝軟體與設定系統，以及設定 Windows 的腳本。下游是 `images`（建置映像時執行）與 `infra`（VM 首次開機時執行）。
 repo 是公開的，取用腳本不需登入。
 
-> **目前還沒有發佈任何版本。下列取用指令在 `0.1.0` 發佈後才能使用。** 文中的 `0.1.0` 是示例版本。
+> **本文的用法適用 `0.2.0` 以後的版本。** `0.1.0` 與 `0.1.1` 只有示範腳本（`demo-*.sh`），沒有其他 Linux 腳本與 Windows 腳本。
+> 文中的 `0.2.0` 是示例版本；已發佈的版本見 [Releases](https://github.com/flysangel/provision/releases)。
 >
-> Windows 的腳本已在四個支援的版本實測，但還沒有發佈；用法見 [Windows 系統設定](#windows-系統設定)。
+> Windows 的用法見 [Windows 系統設定](#windows-系統設定)。
 
 ## 支援的系統
 
@@ -20,7 +21,7 @@ repo 是公開的，取用腳本不需登入。
 
 其他系統版本、架構，或腳本的發行版與系統不符時，會在改動系統前拒絕執行。
 
-Windows 需要內建的 64 位元 Windows PowerShell 5.1（不支援 PowerShell 7），並以系統管理員或 SYSTEM 執行。四個 Windows 版本都已實機驗證，但還沒有發佈。
+Windows 需要內建的 64 位元 Windows PowerShell 5.1（不支援 PowerShell 7），並以系統管理員或 SYSTEM 執行。四個 Windows 版本都已在 VM 實測。
 
 ## 取用單支腳本
 
@@ -36,21 +37,21 @@ sh run.sh --help
 Alpine：
 
 ```sh
-wget -O run.sh https://github.com/flysangel/provision/releases/download/v0.1.0/run.sh
-sh run.sh -v 0.1.0 alpine/demo-chain.sh
+wget -O run.sh https://github.com/flysangel/provision/releases/download/v0.2.0/run.sh
+sh run.sh -v 0.2.0 alpine/demo-chain.sh
 ```
 
 Ubuntu（需要已有 curl 與 CA 憑證）：
 
 ```sh
-curl -fsSL -o run.sh https://github.com/flysangel/provision/releases/download/v0.1.0/run.sh
-sh run.sh -v 0.1.0 ubuntu/demo-chain.sh
+curl -fsSL -o run.sh https://github.com/flysangel/provision/releases/download/v0.2.0/run.sh
+sh run.sh -v 0.2.0 ubuntu/demo-chain.sh
 ```
 
 `-v` 接受 `X.Y.Z` 或 `vX.Y.Z`，也可改用環境變數 `PROVISION_VERSION`；兩者都有時以 `-v` 為準，空字串視為沒有指定。
 
 ```sh
-PROVISION_VERSION=0.1.0 sh run.sh alpine/demo-chain.sh
+PROVISION_VERSION=0.2.0 sh run.sh alpine/demo-chain.sh
 ```
 
 ### 最新的已發佈版本
@@ -67,8 +68,8 @@ sh run.sh alpine/demo-chain.sh
 每趟印出一次版本行，串接的腳本都使用同一個版本：
 
 ```text
-provision 版本：0.1.0（指定）
-provision 版本：0.1.0（自動選）
+provision 版本：0.2.0（指定）
+provision 版本：0.2.0（自動選）
 ```
 
 - 缺少 bash、curl 或 CA 憑證時會自動補裝，此時需要 root。腳本本身需要 root 時也一樣。
@@ -95,8 +96,8 @@ provision 版本：0.1.0（自動選）
 全新的 Ubuntu 容器沒有 curl、wget 與 CA 憑證，要由 `ADD` 放入 `run.sh`：
 
 ```dockerfile
-ADD https://github.com/flysangel/provision/releases/download/v0.1.0/run.sh /tmp/run.sh
-RUN sh /tmp/run.sh -v 0.1.0 ubuntu/demo-chain.sh && rm /tmp/run.sh
+ADD https://github.com/flysangel/provision/releases/download/v0.2.0/run.sh /tmp/run.sh
+RUN sh /tmp/run.sh -v 0.2.0 ubuntu/demo-chain.sh && rm /tmp/run.sh
 ```
 
 Alpine 可用相同寫法，腳本路徑改為 `alpine/<名稱>.sh`。供映像建置使用的腳本見[腳本清單](docs/scripts.md)。
@@ -107,14 +108,14 @@ Alpine 可用相同寫法，腳本路徑改為 `alpine/<名稱>.sh`。供映像�
 
 ```yaml
 runcmd:
-  - wget -O /root/run.sh https://github.com/flysangel/provision/releases/download/v0.1.0/run.sh && sh /root/run.sh -v 0.1.0 alpine/demo-chain.sh
+  - wget -O /root/run.sh https://github.com/flysangel/provision/releases/download/v0.2.0/run.sh && sh /root/run.sh -v 0.2.0 alpine/demo-chain.sh
 ```
 
 Ubuntu cloud image 用 `curl`：
 
 ```yaml
 runcmd:
-  - curl -fsSL -o /root/run.sh https://github.com/flysangel/provision/releases/download/v0.1.0/run.sh && sh /root/run.sh -v 0.1.0 ubuntu/demo-chain.sh
+  - curl -fsSL -o /root/run.sh https://github.com/flysangel/provision/releases/download/v0.2.0/run.sh && sh /root/run.sh -v 0.2.0 ubuntu/demo-chain.sh
 ```
 
 ## 下載整組
@@ -122,8 +123,8 @@ runcmd:
 在對應發行版的受支援系統上執行。沿用上面取得的 `run.sh`：
 
 ```sh
-sh run.sh -v 0.1.0 download ubuntu
-sh run.sh -v 0.1.0 download alpine
+sh run.sh -v 0.2.0 download ubuntu
+sh run.sh -v 0.2.0 download alpine
 ```
 
 結果放在目前目錄的 `provision-<發行版>/`，`.sh` 檔都有執行權限，可直接執行：
@@ -138,7 +139,7 @@ sh run.sh -v 0.1.0 download alpine
 確定要覆蓋（目錄內的修改與多出的檔案都會消失）才加 `--force`：
 
 ```sh
-sh run.sh -v 0.1.0 download ubuntu --force
+sh run.sh -v 0.2.0 download ubuntu --force
 ```
 
 下載或替換失敗時，原有的目錄維持原狀。
@@ -150,8 +151,8 @@ sh run.sh -v 0.1.0 download ubuntu --force
 以 root 執行，把主機一次設定到可用的狀態：常用工具、`bigred` 使用者、網路、校時、SSH 與 sudo 等。
 
 ```sh
-sh run.sh -v 0.1.0 ubuntu/baseline.sh
-sh run.sh -v 0.1.0 alpine/baseline.sh
+sh run.sh -v 0.2.0 ubuntu/baseline.sh
+sh run.sh -v 0.2.0 alpine/baseline.sh
 ```
 
 - 可重複執行；中途失敗時，排除原因後重跑即可。
@@ -189,7 +190,7 @@ sh run.sh -v 0.1.0 alpine/baseline.sh
 
 ```sh
 read -rs PROVISION_BIGRED_PASSWORD && export PROVISION_BIGRED_PASSWORD
-sudo --preserve-env=PROVISION_BIGRED_PASSWORD sh run.sh -v 0.1.0 ubuntu/baseline.sh
+sudo --preserve-env=PROVISION_BIGRED_PASSWORD sh run.sh -v 0.2.0 ubuntu/baseline.sh
 ```
 
 已在 root shell 時，第一行相同，第二行不需要 `sudo`。MUST NOT 寫成 `sudo 變數=值 ...`，密碼會出現在行程清單。
@@ -199,9 +200,9 @@ sudo --preserve-env=PROVISION_BIGRED_PASSWORD sh run.sh -v 0.1.0 ubuntu/baseline
 `baseline.sh` 不供映像建置使用，改為逐支執行。Alpine 沒有 `locale`：
 
 ```dockerfile
-ADD https://github.com/flysangel/provision/releases/download/v0.1.0/run.sh /tmp/run.sh
+ADD https://github.com/flysangel/provision/releases/download/v0.2.0/run.sh /tmp/run.sh
 RUN for name in base bigred time locale ssh sudo; do \
-      sh /tmp/run.sh -v 0.1.0 "ubuntu/$name.sh" || exit 1; \
+      sh /tmp/run.sh -v 0.2.0 "ubuntu/$name.sh" || exit 1; \
     done && rm /tmp/run.sh
 ```
 
@@ -217,7 +218,7 @@ RUN for name in base bigred time locale ssh sudo; do \
 RUN --mount=type=secret,id=bigred_password,required=true \
     export PROVISION_BIGRED_PASSWORD="$(cat /run/secrets/bigred_password)" && \
     for name in base bigred time locale ssh sudo; do \
-      sh /tmp/run.sh -v 0.1.0 "ubuntu/$name.sh" || exit 1; \
+      sh /tmp/run.sh -v 0.2.0 "ubuntu/$name.sh" || exit 1; \
     done && rm /tmp/run.sh
 ```
 
@@ -232,9 +233,9 @@ Ubuntu 的 `baseline.sh` 與 `cloud-init-remove.sh` 會等 cloud-init 結束，�
 
 ```yaml
 runcmd:
-  - curl -fsSL -o /root/run.sh https://github.com/flysangel/provision/releases/download/v0.1.0/run.sh
+  - curl -fsSL -o /root/run.sh https://github.com/flysangel/provision/releases/download/v0.2.0/run.sh
   - [systemd-run, --no-block, --unit=provision-baseline,
-     --property=EnvironmentFile=/root/provision.env, sh, /root/run.sh, -v, "0.1.0", ubuntu/baseline.sh]
+     --property=EnvironmentFile=/root/provision.env, sh, /root/run.sh, -v, "0.2.0", ubuntu/baseline.sh]
 ```
 
 `runcmd` 不會等它完成；結果以 `systemctl status provision-baseline` 或 `journalctl -u provision-baseline` 查看。
@@ -243,8 +244,8 @@ Alpine 的 `baseline.sh` 不等 cloud-init，可直接在 `runcmd` 內執行：
 
 ```yaml
 runcmd:
-  - wget -O /root/run.sh https://github.com/flysangel/provision/releases/download/v0.1.0/run.sh
-  - export PROVISION_BIGRED_PASSWORD="$(cut -d= -f2- /root/provision.env)" && sh /root/run.sh -v 0.1.0 alpine/baseline.sh
+  - wget -O /root/run.sh https://github.com/flysangel/provision/releases/download/v0.2.0/run.sh
+  - export PROVISION_BIGRED_PASSWORD="$(cut -d= -f2- /root/provision.env)" && sh /root/run.sh -v 0.2.0 alpine/baseline.sh
 ```
 
 ## 容器與 Kubernetes
@@ -255,8 +256,8 @@ runcmd:
 ### 容器引擎
 
 ```sh
-sh run.sh -v 0.1.0 ubuntu/docker.sh
-sh run.sh -v 0.1.0 ubuntu/podman.sh
+sh run.sh -v 0.2.0 ubuntu/docker.sh
+sh run.sh -v 0.2.0 ubuntu/podman.sh
 ```
 
 - `docker.sh` 安裝 Docker 與 Compose（Ubuntu 另含 buildx），啟動服務並設為開機啟動。
@@ -266,7 +267,7 @@ sh run.sh -v 0.1.0 ubuntu/podman.sh
 ### Kubernetes 節點
 
 ```sh
-sh run.sh -v 0.1.0 ubuntu/kubernetes.sh
+sh run.sh -v 0.2.0 ubuntu/kubernetes.sh
 ```
 
 - 只準備節點：安裝 CRI-O、kubeadm、kubelet、kubectl 與 etcd 客戶端並完成設定。
@@ -280,7 +281,7 @@ sh run.sh -v 0.1.0 ubuntu/kubernetes.sh
 
 ```sh
 export PROVISION_KUBERNETES_VERSION=1.36
-sudo --preserve-env=PROVISION_KUBERNETES_VERSION sh run.sh -v 0.1.0 ubuntu/kubernetes.sh
+sudo --preserve-env=PROVISION_KUBERNETES_VERSION sh run.sh -v 0.2.0 ubuntu/kubernetes.sh
 ```
 
 已在 root shell 時，第一行相同，第二行不需要 `sudo`。
@@ -296,8 +297,8 @@ sudo --preserve-env=PROVISION_KUBERNETES_VERSION sh run.sh -v 0.1.0 ubuntu/kuber
 ### Kubernetes 工具
 
 ```sh
-sh run.sh -v 0.1.0 ubuntu/k8s-tools.sh
-sh run.sh -v 0.1.0 ubuntu/kubectl.sh
+sh run.sh -v 0.2.0 ubuntu/k8s-tools.sh
+sh run.sh -v 0.2.0 ubuntu/kubectl.sh
 ```
 
 - `k8s-tools.sh` 依序安裝 kind、kubectl、krew、kustomize、kube-linter、helm 與 hadolint，任一失敗就停止。
@@ -322,7 +323,7 @@ sh run.sh -v 0.1.0 ubuntu/kubectl.sh
 下列腳本以 root 執行，不接受參數；Alpine 把路徑的 `ubuntu/` 改為 `alpine/`。
 
 ```sh
-sh run.sh -v 0.1.0 ubuntu/nodejs.sh
+sh run.sh -v 0.2.0 ubuntu/nodejs.sh
 ```
 
 | 名稱 | 發行版 | 內容 |
@@ -357,8 +358,8 @@ sh run.sh -v 0.1.0 ubuntu/nodejs.sh
 ### 桌面
 
 ```sh
-sh run.sh -v 0.1.0 ubuntu/lxqt.sh
-sh run.sh -v 0.1.0 ubuntu/xfce.sh
+sh run.sh -v 0.2.0 ubuntu/lxqt.sh
+sh run.sh -v 0.2.0 ubuntu/xfce.sh
 ```
 
 - `lxqt.sh` 安裝 LXQt、遠端桌面、注音輸入法與[勾選安裝器](#勾選安裝器)。
@@ -392,7 +393,7 @@ sh run.sh -v 0.1.0 ubuntu/xfce.sh
 
 ```sh
 read -rs PROVISION_RDP_PASSWORD && export PROVISION_RDP_PASSWORD
-sudo --preserve-env=PROVISION_RDP_PASSWORD sh run.sh -v 0.1.0 ubuntu/lxqt.sh
+sudo --preserve-env=PROVISION_RDP_PASSWORD sh run.sh -v 0.2.0 ubuntu/lxqt.sh
 ```
 
 已在 root shell 時，第一行相同，第二行不需要 `sudo`。MUST NOT 把密碼寫在 `sudo` 後面。
@@ -400,7 +401,7 @@ sudo --preserve-env=PROVISION_RDP_PASSWORD sh run.sh -v 0.1.0 ubuntu/lxqt.sh
 ### 桌面軟體
 
 ```sh
-sh run.sh -v 0.1.0 ubuntu/chrome.sh
+sh run.sh -v 0.2.0 ubuntu/chrome.sh
 ```
 
 | 名稱 | 內容 |
@@ -433,8 +434,8 @@ sh run.sh -v 0.1.0 ubuntu/chrome.sh
 `lxqt.sh` 與 `xfce.sh` 可供映像建置使用：
 
 ```dockerfile
-ADD https://github.com/flysangel/provision/releases/download/v0.1.0/run.sh /tmp/run.sh
-RUN sh /tmp/run.sh -v 0.1.0 ubuntu/lxqt.sh && rm /tmp/run.sh
+ADD https://github.com/flysangel/provision/releases/download/v0.2.0/run.sh /tmp/run.sh
+RUN sh /tmp/run.sh -v 0.2.0 ubuntu/lxqt.sh && rm /tmp/run.sh
 ```
 
 映像內不含遠端桌面的 TLS 與 RSA 私鑰。使用遠端桌面的映像 MUST 在容器第一次啟動時、xrdp 啟動之前，以 root 執行下列指令；它不需網路，也不覆寫既有金鑰：
@@ -461,8 +462,7 @@ RUN sh /tmp/run.sh -v 0.1.0 ubuntu/lxqt.sh && rm /tmp/run.sh
 
 ## Windows 系統設定
 
-> **還沒有發佈。** 腳本已在四個支援的 Windows 版本實測。
-> 下列取用指令要等含 Windows 的版本發佈後才能使用；`0.2.0` 是示例版本。
+> 腳本已在四個支援的 Windows 版本實測。`0.2.0` 以後的版本才有 Windows 腳本；文中的 `0.2.0` 是示例版本。
 
 項目依套用順序如下，內容見[腳本清單](docs/scripts.md#windows)。腳本不等待操作，也不會自行重開機。
 
@@ -850,13 +850,13 @@ uv run python -m unittest discover -s tests -t .
 
    ```sh
    uv run python -m tools affected
-   uv run python -m tools release 0.1.0 --dry-run
+   uv run python -m tools release 0.2.0 --dry-run
    ```
 
 7. 發佈（以 `gh` 建立 Release 並標為最新）：
 
    ```sh
-   uv run python -m tools release 0.1.0
+   uv run python -m tools release 0.2.0
    ```
 
    有不相容的改動時加上 `--breaking`，可重複：
